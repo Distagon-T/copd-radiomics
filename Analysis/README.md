@@ -1,8 +1,14 @@
-# COPD 多序列影像组学 + AirQuant 气道特征分析
+# COPD 多序列影像与纵向心肺事件分析脚本总览
 
-> 📖 研究说明/方法论/结果详见 **`../docs/README.md`**。
+> 📖 研究背景、方法与主要结论详见 **[../docs/README.md](../docs/README.md)**；核心模块逻辑与代码审计见 **[../docs/ARCHITECTURE_AND_DEEP_DIVE.md](../docs/ARCHITECTURE_AND_DEEP_DIVE.md)**。
 
-本目录存放 **2026-01 / 2026-02 / 2026-05** 三个慢阻肺(COPD) CT 序列的**跨序列外部验证**分析脚本。
+本目录按研究推进阶段存放 **五条临床分析主线** 的可执行脚本与研究文档：
+
+1. **三队列（2026-01 / 02 / 05）COPD 跨序列外部验证**（§1–§2）
+2. **2026-04 哮喘队列探索入口**（§6）
+3. **四序列阶梯式 AE 风险（Ordinal 0/1/2 · Strategy A/B · 保护区工程）**（§7）
+4. **`cohort848` 纵向心肺事件与 CT 表型增量价值研究**（§8，**最新主线**）
+5. **`2026-05` 单队列早期专项探索**（§9）
 
 ## 0. 环境与数据
 
@@ -91,3 +97,63 @@
 - 本机有"长时程重 DataFrame 操作会被静默 kill"的问题 → 大表读写建议用分块(chunksize)；避免逐特征 scipy 循环（用向量化 rank AUC 或 sklearn）。
 - 2026-05 的 AECOPD 标签只在 J44 内定义（758 例 J47 为 NaN），建模前先过滤。
 - 报告输出到 `E:\DICOM\reports\`（HTML 自包含，图已 base64 内嵌）。
+
+---
+
+## 6. 2026-04 哮喘队列分析（`analyze_2026_04.py`）
+
+- [`analyze_2026_04.py`](analyze_2026_04.py)：调用根目录 [`../analyze_2026_04.py`](../analyze_2026_04.py) 执行 493 例哮喘患者的单变量 AUC 与标签分布统计，并将生成的 [`../report_2026_04.md`](../report_2026_04.md) 转为独立嵌入图像的 HTML 报告。
+
+---
+
+## 7. 四序列阶梯式 AE 风险、Strategy A/B 与保护区工程
+
+### 7.1 队列构建与单变量评估
+| 脚本 / 文档 | 用途 |
+|---|---|
+| `build_ordinal_risk_cohort.py` | 合并 `2026-01 / 02 / 04 / 05` 四序列并按 PatientID 对齐，输出 `ordinal_risk_all_patients_feature_label.csv` |
+| `ordinal_feature_auc_report.py` / `ordinal_feature_auc.R` | 三分类 AE 风险单变量 OVR AUC、两两 AUC、Wilcoxon / Kruskal-Wallis 与 BH-FDR 报告（说明见 [README_ordinal_feature_analysis.md](README_ordinal_feature_analysis.md)） |
+
+### 7.2 嵌套留一队列（LOCO）建模与 Strategy A/B
+| 脚本 / 文档 | 用途 |
+|---|---|
+| `lasso_svm_ordinal.py` / `lasso_svm_nested.py` | 三分类 LASSO → SVM（嵌套 LOCO 验证，含 `is_feature()` 白名单与 FDR+Spearman 筛选；说明见 [README_lasso_svm_ordinal.md](README_lasso_svm_ordinal.md)） |
+| `xgboost_ordinal.py` / `xgboost_strategy_ab.py` | 对应三分类与 Strategy A/B 的 XGBoost 对照模型（说明见 [README_xgboost_ordinal.md](README_xgboost_ordinal.md)） |
+| `lasso_svm_binary.py` / `lasso_svm_strategy_ab.py` | 二分类 Strategy A（`0 vs 1+2`）与 Strategy B（`0 vs 2`，`Label 1` 作灰区风险评分） |
+| `run_strategy_A_alert.py` / `run_strategy_B_drop_predict.py` | Strategy A 与 Strategy B 的快捷调用入口 |
+| `finalize_lasso_svm_nested.py` / `generate_lasso_svm_initial_report.py` / `full_feature_selection_report.py` | 嵌套 LASSO-SVM 汇总与初版/全量特征筛选报告 |
+
+### 7.3 强度混杂排查、敏感性分析与保护区特征工程
+| 脚本 | 用途 |
+|---|---|
+| `intensity_confounder_check.py` / `scan_param_audit.py` | 排查 `firstorder_Energy/TotalEnergy` 扫描协议混杂与四序列 CT 扫描参数审计 |
+| `harmonize_retrain_report.py` / `smote_sensitivity_ordinal.py` / `finalize_smote_sensitivity.py` | 跨队列协调重训及折内 SMOTE 过采样敏感性对比 |
+| `top25_glmnet_vs_svm.py` / `svm_lasso_topk_alpha.py` / `svm_opt_experiment.py` / `topk_svm_full_report.py` | Fixed Top-25、Elastic-Net `alpha` 与 SVM 预处理/核参数对照实验（对应 [../Rscripts/svm_lasso_top25_strategy_ab.R](../Rscripts/svm_lasso_top25_strategy_ab.R)） |
+| `optimize_lasso_svm_binary.py` / `report_optimized_lasso_svm.py` | 基于 `RobustScaler` / L1 / Elastic-Net 与 `PROTECTED` 保护区的受控优化与报告 |
+| `declared_eng.py` / `optimize_declared_eng.py` | 将 9 项申报特征压缩为 5 项 z-score 复合分（+ `Pi10/BV5/BV10` 组成 8 项保护区） |
+| `report_declared_protected.py` / `report_final.py` | 保护区联合组学+AQ 综合报告（单变量 AUC、ROC、混淆矩阵、相关热图、灰区分布与临床意义表） |
+
+---
+
+## 8. `cohort848` 纵向心肺事件与 CT 表型增量研究（最新）
+
+> 核心方法与前瞻计划见 [`cohort848_longitudinal_collection_plan.md`](cohort848_longitudinal_collection_plan.md)。
+
+| 脚本 | 用途 | 输出目录 |
+|---|---|---|
+| `analyze_cohort848_events.py` | 对 848 例队列（2026-05 + 2026-02）直接用全量 2280 维组学做全期/1年/`late_vs_early_cp` 嵌套 CV 与跨队列验证 | `cohort848_event_radiomics/`、`cohort848_one_year_radiomics/`、`cohort848_late_vs_early_cp_radiomics/` |
+| `cohort848_ct_phenotype_incremental.py` | **主基座**：10 项临床变量 vs 预设 4 轴 17 项 CT 表型（实质/气道/血管/心脏）在 180 天/1 年事件上的配对嵌套 CV、DeLong、NRI/IDI、DCA 与构造效度分析 | `cohort848_ct_phenotype_incremental/` |
+| `cohort848_one_year_incremental.py` | 1 年呼吸 / 心血管 / 并集事件专项配对嵌套 CV + May 训练 → Feb 外部验证 | `cohort848_one_year_incremental/` |
+| `cohort848_all_event_incremental.py` | 全随访期呼吸 / 心血管 / 并集事件的临床 vs CT 增量分析与 DCA | `cohort848_all_event_incremental/` |
+| `cohort848_may_train_feb_validate.py` | 严格时间/批次留出验证（`2026-05` 全量调参训练 → `2026-02` 独立验证） | `cohort848_may_train_feb_validate/` |
+| `build_cohort848_longitudinal_summary_report.py` | 汇总 1 年与全期增量对比及样本量测算，生成自包含 HTML 汇总报告 | `cohort848_longitudinal_summary_report.html` |
+
+---
+
+## 9. `2026-05` 单队列专项早期探索脚本
+
+从根目录归集至本目录的单队列早期分析脚本（读取 `seg_results` 等早期中间产物）：
+- `run_bcos_2026_05.py` / `run_bcos_phenotype_2026_05.py`：BCOS（慢阻肺合并支扩）表型及急性加重判别
+- `run_copd_acute_2026_05.py` / `run_copd_ae_cause_2026_05.py` / `run_aecause_topmodel_2026_05.py`：COPD 急性期与加重诱因判别
+- `run_bronch_hemoptysis_2026_05.py` / `run_hemoptysis_topmodel_2026_05.py`：支气管扩张伴咯血风险模型
+- `run_vessel_boost_2026_05.py` / `run_nsfc_2026_05.py` / `run_night_seg.py`：肺血管特征增强、基金预实验与夜间批量分割脚本

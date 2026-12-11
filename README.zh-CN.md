@@ -4,6 +4,16 @@
 
 > **English**: 请参见 [README.md](README.md)
 
+## 📌 快速导航
+
+| 链接 | 内容 |
+|---|---|
+| 📖 **研究说明总览** | [docs/README.md](docs/README.md) — 三队列验证、Ordinal/Strategy A-B、检查文本量化、`cohort848` 纵向增量研究 |
+| 🧪 **分析脚本索引** | [Analysis/README.md](Analysis/README.md) — 全部临床建模与报告脚本用法索引 |
+| 🏗️ **核心模块深剖与代码审计** | [docs/ARCHITECTURE_AND_DEEP_DIVE.md](docs/ARCHITECTURE_AND_DEEP_DIVE.md) — 特征口径、嵌套建模逻辑与重构建议 |
+| 🩺 **检查文本量化标准** | [quantified_exam_scoring_standards.md](quantified_exam_scoring_standards.md) — ECG / 心超 / 支气管镜文本量化规则 |
+| 📋 **纵向队列收集方案** | [Analysis/cohort848_longitudinal_collection_plan.md](Analysis/cohort848_longitudinal_collection_plan.md) — 前瞻性 COPD 重复住院与心肺事件研究方案 |
+
 ## 项目背景与目的
 
 慢性气道疾病患者常合并较高的心血管事件与严重呼吸系统不良事件（合称**心肺事件**）风险，而现有风险评估工具的准确性有限。胸部 CT 蕴含肺、气道、心脏与大血管的丰富结构与功能信息，但尚缺大规模、自动化的定量分析方法。
@@ -27,9 +37,11 @@ flowchart TD
     C --> D[影像组学特征<br/>PyRadiomics 多维定量特征]
     C --> E[COPD 结构-功能表型<br/>肺叶气肿 · 气道-肺叶耦合 · 心肺 · 膈肌]
     C --> F[肺血管高级特征<br/>Vessel_* 分支 / 密度 / 迂曲 / 分形]
+    C --> F2[申报清单补算特征<br/>CAC · 心包脂肪 · FAI · CTR · 主动脉壁 · 血管CSA]
     B --> G[气道三维建模与量化<br/>AirQuant · Pi10 · 壁厚 · FWHM]
-    D & E & F & G --> H[特征筛选与多模态融合<br/>LASSO / 单变量 / 多模型]
-    H --> I[模型评估<br/>分层 K 折交叉验证 · bootstrap · SHAP]
+    T[临床检查文本<br/>ECG · 心超 · 支气管镜] --> T1[检查文本规则量化<br/>extract_exam_quantified_csv.py]
+    D & E & F & F2 & G & T1 --> H[特征筛选与多模态融合<br/>LASSO / Linear SVM / XGBoost / 预设表型]
+    H --> I[模型评估<br/>嵌套 CV · 留一队列 / 外验 · DeLong · NRI/IDI · DCA]
     I --> J[报告生成<br/>ROC · 单变量表 · 森林图 · 校准曲线]
 ```
 
@@ -132,6 +144,27 @@ python normalize_ct_batch.py -i E:/DICOM/2026-05-nifti
 | `Vessel_Branching_Density_per_mm` | 分支点密度 |
 | `Vessel_Tortuosity_Mean / _Max` | 迂曲度（弧长 / 直线距离） |
 
+### 5.1 申报清单补算特征（钙化 / 脂肪 / FAI / 心胸比 / 主动脉 / 血管 CSA）
+
+基于已有 16 个靶区掩膜与原始 HU CT，由共享模块 [`declared_features_lib.py`](declared_features_lib.py) 内联在 PyRadiomics 脚本（[`compute_patient_radiomics.py`](compute_patient_radiomics.py) / `_lite` / `_fast`）中一并输出，并同步封装至 `mac_pyradiomics/`、`docker-radiomics-full/` 与 `docker-radiomics-seg/`。批处理补算与合并见 [`compute_declared_features.py`](compute_declared_features.py) 和 [`merge_declared_features.py`](merge_declared_features.py)；`BronchoArtery_Ratio` 则在 MATLAB [`compute_airway_features.m`](AirQuant/compute_airway_features.m) 中基于 `Din_mean_all` 与主肺动脉等效直径计算。
+
+| 特征 | 含义 | 口径说明 |
+|---|---|---|
+| `Vessel_Volume_mm3` / `Vessel_CSA_mean_mm2` | 肺血管总容积 / 平均单层截面积 | — |
+| `PA_Equivalent_Diameter_mm` | 主肺动脉等效直径 | 来自 `pulmonary_artery` 掩膜 |
+| `BronchoArtery_Ratio` | 支气管-动脉比（代理值） | 由 AirQuant MATLAB 计算 |
+| `CAC_Agatston` / `CAC_Mass_mg` | 整心掩膜钙化 Agatston / 质量积分（HU≥130） | 含瓣膜/主动脉根钙化，数值高于纯冠脉标准 |
+| `EpiFat_Volume_mm3` / `EpiFat_Mean_HU` / `FAI_pericoronary_HU` | 心包/冠周脂肪体积与衰减代理（HU∈[-190,-30]） | 基于心脏膨胀区域代理，非冠脉中心线追踪 |
+| `Aorta_Outer_Mean_Diameter_mm` / `Aorta_Wall_Fraction` / `Aorta_Wall_Thickness_mm_approx` | 主动脉外径 / 壁占比 / 形态学壁厚代理 | 平扫无管腔分割的形态学代理 |
+| `CardioThoracic_Ratio` | 心胸比 | 最大心脏宽度 / 肺宽度 |
+
+### 5.2 临床检查文本量化（`extract_exam_quantified_csv.py`）
+
+针对心电图、心脏超声和支气管镜非结构化检查文本，[`extract_exam_quantified_csv.py`](extract_exam_quantified_csv.py) 使用分句与局部否定词过滤（`is_negated()`）以及正则提取生成结构化量化表，并由 [`make_compact_exam_features.py`](make_compact_exam_features.py) 依 [`quantified_exam_scoring_standards.md`](quantified_exam_scoring_standards.md) 输出精简分析表：
+
+- 明确阳性记 `1`，明确否定记 `0`，未提及留空（不与正常混淆）；
+- 提取瓣膜反流 1–6 级有序严重度、QRS 时限（含比较符）、PASP、支气管镜生命体征、灌洗回收率与活检次数。
+
 ### 6. 建模与评估
 
 - **特征筛选**：单变量分析（AUC / 效应量）+ LASSO 正则化 + 相关性去冗余（r > 0.9）
@@ -146,11 +179,11 @@ python normalize_ct_batch.py -i E:/DICOM/2026-05-nifti
 
 | 任务 | 说明 |
 |---|---|
-| COPD 急性加重 vs 稳定期 | 纯 COPD 患者急性加重表型判别 |
-| BCOS 表型 | 慢阻肺合并支气管扩张 vs 单纯慢阻肺 |
-| 支扩咯血 | 支气管扩张伴咯血 vs 无咯血 |
-| 急慢性气道炎症 | 基于文本诊断关键词的急性 vs 稳定 |
-| 心肺事件相关特征关联 | 肺血管 / 气道 / 钙化等标志物的临床关联 |
+| 三队列 COPD 跨序列验证 | `2026-05` 训练 → `2026-01` / `2026-02` 外验（`AECOPD`、`COPD_BCOS`、`J44.0 vs J44.9`） |
+| 四序列阶梯风险与 Strategy A/B | 合并四队列（n=1536）做嵌套 LASSO/SVM/XGBoost（`0 vs 1+2`、`0 vs 2` 与灰区 `Label 1`）及申报特征保护区工程 |
+| `2026-04` 哮喘队列探索 | 493 例 J45/J46 患者单变量 AUC 分析（`asthma_acute_text` 等） |
+| `cohort848` 纵向心肺事件增量研究 | 848 例 COPD（`2026-05` + `2026-02`）对比 `Clinical`（10 维）、预设 `CT_all`（17 维）与 `Clinical+CT` 在 1 年及全期呼吸/心血管/并集事件上的增量价值 |
+| `2026-05` 单队列专项任务 | BCOS 表型、支扩咯血、急慢性气道炎症、急性加重诱因 |
 
 各任务统一输出 Markdown / HTML 报告（ROC 曲线、单变量表、bootstrap 一致性森林图等）。
 
@@ -158,16 +191,26 @@ python normalize_ct_batch.py -i E:/DICOM/2026-05-nifti
 
 ```
 .
-├── 分析脚本/           # 批量分割、特征提取、建模、报告等 Python / MATLAB 脚本
-├── normalize_ct_batch.py   # 1×1×1 mm 各向同性 CT 重采样归一化 + JSON 标记
-├── AirQuant/           # 气道量化库（第三方，含自定义量化脚本）
-├── Connectivity-Aware-Airway-Segmentaion/  # 气道分割模型（第三方，含批量推理）
-├── pulmonary-tree-labeling/                # 支气管树标记（第三方）
-├── AirMorph/            # 气道形态分析（第三方）
-├── docker-airway-seg/   # 容器化部署：气道分割
-├── docker-radiomics-seg/    # 容器化部署：分割 + 影像组学（快速版）
-├── docker-radiomics-full/   # 容器化部署：分割 + 影像组学（全量版）
-├── tests/               # 测试用例（含小型匿名测试数据）
+├── Analysis/                          # 正式分析与报告脚本（三队列外验 / Ordinal & Strategy A-B / cohort848 纵向 / 2026-04 哮喘 / 2026-05 专项）
+├── Rscripts/                          # R 统计检验、校准曲线与 DCA 脚本（glmnet / SVM / HLtest / dca）
+├── docs/                              # 研究说明（docs/README.md）与核心模块深度剖析（ARCHITECTURE_AND_DEEP_DIVE.md）
+├── archive/                           # 归档目录（早期实验 MATLAB、一次性排查脚本、本地备份与样例 PDF）
+├── normalize_ct_batch.py              # 1×1×1 mm 各向同性 CT 重采样、高斯平滑与 25-HU 离散化
+├── batch_segment_*.py                 # TotalSegmentator 三引擎分割（含归一化版与对比剂版）
+├── resample_masks_to_normalized.py    # 已有 16 掩膜最近邻重采样至归一化 CT 网格
+├── compute_patient_radiomics*.py      # PyRadiomics 特征提取（Full / Fast / Lite + 补算特征）
+├── declared_features_lib.py           # 12 项申报清单补算特征共享库（Windows / Mac / Docker 同步）
+├── extract_exam_quantified_csv.py     # 心电图 / 心超 / 支气管镜文本规则量化（+ make_compact_exam_features.py）
+├── AirQuant/                          # 气道量化库（MATLAB，含自定义 batch_airway_quant.m / compute_airway_features.m）
+├── Connectivity-Aware-Airway-Segmentaion/  # 气道分割模型（含批量推理）
+├── pulmonary-tree-labeling/           # 支气管树与肺血管解剖标注（IPGN）
+├── AirMorph/                          # 气道形态分析
+├── MurineAirwaySegmentation/          # 气道 nnU-Net 增强训练参考实现
+├── mac_airway_seg/ & mac_pyradiomics/ # Apple Silicon (MPS/CPU) 气道分割与组学流水线包
+├── docker-airway-seg/                 # 容器化部署：气道分割
+├── docker-radiomics-seg/              # 容器化部署：分割 + 影像组学（快速版）
+├── docker-radiomics-full/             # 容器化部署：分割 + 影像组学（全量版）
+├── tests/                             # 测试用例与小型匿名测试数据
 └── README.md
 ```
 

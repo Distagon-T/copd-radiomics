@@ -6,8 +6,11 @@ A chest CT imaging phenotyping and cardiopulmonary-event risk prediction study f
 
 | 链接 | 内容 |
 |---|---|
-| 📖 **研究说明 / Study overview** | [docs/README.md](docs/README.md) — 队列 / 标签口径 / 特征工程 / 方法 / 结果汇总 / 结论局限 |
-| 🧪 **分析脚本与使用规范** | [Analysis/README.md](Analysis/README.md) — 22 个正式可复用脚本、用法、执行流程 ①→⑦ |
+| 📖 **研究说明 / Study overview** | [docs/README.md](docs/README.md) — 三队列验证 / 阶梯风险 / 检查文本量化 / `cohort848` 纵向增量研究 |
+| 🧪 **分析脚本与使用规范** | [Analysis/README.md](Analysis/README.md) — 三队列验证、Ordinal/Strategy A/B、2026-04 哮喘、`cohort848` 纵向研究脚本全览 |
+| 🏗️ **核心模块深剖与重构指南** | [docs/ARCHITECTURE_AND_DEEP_DIVE.md](docs/ARCHITECTURE_AND_DEEP_DIVE.md) — 特征口径、嵌套建模逻辑、代码审计与重构建议 |
+| 🩺 **检查文本量化标准** | [quantified_exam_scoring_standards.md](quantified_exam_scoring_standards.md) — ECG / 心超 / 支气管镜文本量化规则 |
+| 📋 **纵向队列收集方案** | [Analysis/cohort848_longitudinal_collection_plan.md](Analysis/cohort848_longitudinal_collection_plan.md) — 前瞻性 COPD 重复住院与心肺事件研究方案 |
 | 🇨🇳 **中文版** | [README.zh-CN.md](README.zh-CN.md) |
 
 ## Background & Aims
@@ -35,8 +38,9 @@ flowchart TD
     C --> F[Advanced pulmonary vessel features<br/>Vessel_* branching / density / tortuosity / fractal]
     C --> F2[Declared grant features<br/>CAC Agatston/MS · epicardial fat · FAI · CTR · aorta wall · vessel CSA]
     B --> G[3D airway modeling & quantification<br/>AirQuant · Pi10 · wall thickness · FWHM]
-    D & E & F & F2 & G --> H[Feature selection & multimodal fusion<br/>LASSO / univariate / multiple models]
-    H --> I[Model evaluation<br/>stratified K-fold CV · bootstrap · SHAP]
+    T[Clinical exam text<br/>ECG · Echo · Bronchoscopy] --> T1[Rule-based exam quantification<br/>extract_exam_quantified_csv.py]
+    D & E & F & F2 & G & T1 --> H[Feature selection & multimodal fusion<br/>LASSO / Linear SVM / XGBoost / prespecified phenotypes]
+    H --> I[Model evaluation<br/>nested CV · LOCO / external validation · DeLong · NRI/IDI · DCA]
     I --> J[Report generation<br/>ROC · univariate tables · forest plots · calibration]
 ```
 
@@ -155,6 +159,14 @@ To cover the grant-application feature checklist (calcium score, epicardial fat,
 
 All 12 columns are whitelisted in `is_feature()` (prefixes `EpiFat_/FAI_/Aorta_/BronchoArtery_/CardioThoracic_` added) so downstream LASSO/SVM modeling picks them up automatically.
 
+### 5.2 Clinical Exam Text Quantification (`extract_exam_quantified_csv.py`)
+
+To turn unstructured Chinese clinical examination text (ECG, echocardiography, bronchoscopy) into structured predictors without LLM hallucination, [`extract_exam_quantified_csv.py`](extract_exam_quantified_csv.py) applies clause-level negation filtering (`is_negated()`) and regex unit/value extraction:
+
+- **Three-valued binary flags** (`1` = explicit positive, `0` = explicit negation, empty = unmentioned — never conflated with normal).
+- **Ordered valve regurgitation severity** (1–6 scale from trace to severe) and **continuous metrics** (QRS duration with inequality operator, PASP, bronchoscopy vitals, BAL recovery ratio, and biopsy counts).
+- [`make_compact_exam_features.py`](make_compact_exam_features.py) condenses the full table into `quantified_exam_features_compact.csv` according to [`quantified_exam_scoring_standards.md`](quantified_exam_scoring_standards.md).
+
 ### 6. Modeling & Evaluation
 
 - **Feature selection**: univariate analysis (AUC / effect size) + LASSO regularization + correlation-based de-redundancy (r > 0.9)
@@ -169,11 +181,11 @@ The pipeline has been applied to the following clinical discrimination tasks:
 
 | Task | Description |
 |---|---|
-| COPD exacerbation vs stable | acute-exacerbation phenotype discrimination in pure COPD |
-| BCOS phenotype | COPD with bronchiectasis vs pure COPD |
-| Bronchiectasis hemoptysis | bronchiectasis with vs without hemoptysis |
-| Acute vs chronic airway inflammation | acute vs stable from text-based diagnostic keywords |
-| Cardiopulmonary-event feature associations | clinical associations of vascular / airway / calcium biomarkers |
+| 3-cohort COPD external validation | `2026-05` train → `2026-01` / `2026-02` validate (`AECOPD`, `COPD_BCOS`, `J44.0 vs J44.9`) |
+| Ordinal AE risk & Strategy A/B | 4-cohort merged (`n=1536`) nested LASSO/SVM/XGBoost (`0 vs 1+2`, `0 vs 2` with gray-zone `Label 1`) & protected declared-feature engineering |
+| Asthma cohort (`2026-04`) | `n=493` J45/J46 univariate AUC screening for `asthma_acute_text` and ICD phenotypes |
+| `cohort848` longitudinal cardiopulmonary events | `n=848` (`2026-05` + `2026-02`) paired nested CV & temporal validation of 1-year and full-history respiratory, cardiovascular, and composite events (`Clinical` vs `CT_all` vs `Clinical+CT`) |
+| Single-cohort (`2026-05`) exploratory tasks | BCOS phenotype, bronchiectasis hemoptysis, acute vs chronic inflammation, AE cause |
 
 Each task uniformly outputs Markdown / HTML reports (ROC curves, univariate tables, bootstrap-consistency forest plots, etc.).
 
@@ -181,18 +193,26 @@ Each task uniformly outputs Markdown / HTML reports (ROC curves, univariate tabl
 
 ```
 .
-├── Analysis/              # 正式分析脚本（标签、整合、对齐、外验、报告）+ README 使用规范
-├── normalize_ct_batch.py  # isotropic 1×1×1 mm CT resampling + JSON tagging
-├── docs/                  # 研究说明文档（队列/方法/结果/局限）
-├── Rscripts/              # R 分析脚本（KM / glmnet / svm 等）
-├── AirQuant/              # airway-quantification library (third-party, with custom quantification scripts)
-├── Connectivity-Aware-Airway-Segmentaion/  # airway-segmentation model (third-party, with batch inference)
-├── pulmonary-tree-labeling/                # bronchial-tree labeling (third-party)
-├── AirMorph/              # airway-morphology analysis (third-party)
-├── docker-airway-seg/     # containerized deployment: airway segmentation
-├── docker-radiomics-seg/     # containerized deployment: segmentation + radiomics (fast)
-├── docker-radiomics-full/    # containerized deployment: segmentation + radiomics (full)
-├── tests/                 # test cases (with small anonymized test data)
+├── Analysis/                          # 正式分析与报告脚本（三队列外验 / Ordinal & Strategy A-B / cohort848 纵向 / 2026-04 哮喘 / 2026-05 专项）
+├── Rscripts/                          # R 统计检验、校准曲线与 DCA 脚本（glmnet / SVM / HLtest / dca）
+├── docs/                              # 研究说明（docs/README.md）与核心模块深度剖析（ARCHITECTURE_AND_DEEP_DIVE.md）
+├── archive/                           # 归档目录（早期实验 MATLAB、一次性排查脚本、本地备份与样例 PDF）
+├── normalize_ct_batch.py              # 各向同性 1×1×1 mm CT 重采样、高斯滤波与 25-HU 离散化
+├── batch_segment_*.py                 # TotalSegmentator 三引擎分割（含归一化版与对比剂版）
+├── resample_masks_to_normalized.py    # 已有 16 掩膜最近邻重采样至归一化 CT 网格
+├── compute_patient_radiomics*.py      # PyRadiomics 特征提取（Full / Fast / Lite + 补算特征）
+├── declared_features_lib.py           # 12 项申报清单补算特征共享库（Windows / Mac / Docker 同步）
+├── extract_exam_quantified_csv.py     # 心电图 / 心超 / 支气管镜文本规则量化（+ make_compact_exam_features.py）
+├── AirQuant/                          # 气道量化库（MATLAB，含自定义 batch_airway_quant.m / compute_airway_features.m）
+├── Connectivity-Aware-Airway-Segmentaion/  # 气道分割模型（含批量推理）
+├── pulmonary-tree-labeling/           # 支气管树与肺血管解剖标注（IPGN）
+├── AirMorph/                          # 气道形态分析
+├── MurineAirwaySegmentation/          # 气道 nnU-Net 增强训练参考实现
+├── mac_airway_seg/ & mac_pyradiomics/ # Apple Silicon (MPS/CPU) 气道分割与组学流水线包
+├── docker-airway-seg/                 # 容器化部署：气道分割
+├── docker-radiomics-seg/              # 容器化部署：分割 + 影像组学（快速版）
+├── docker-radiomics-full/             # 容器化部署：分割 + 影像组学（全量版）
+├── tests/                             # 单元测试与小型匿名测试数据
 └── README.md
 ```
 

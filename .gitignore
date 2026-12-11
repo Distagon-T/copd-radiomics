@@ -43,8 +43,12 @@ tests/test_output/
 *.eps
 .Rhistory
 *.Rhistory
+*.RData
+*.sav
 *.png
 *.svg
+*.html
+*.bak
 
 # ============ 模型权重 ============
 *.pth
@@ -76,10 +80,18 @@ docker-airway-seg/weights/
 docker-radiomics-full/weights/
 docker-radiomics-seg/weights/
 
+# ============ 演示数据 / 审计 JSON / 归档产物 ============
+demoDICOM/
+Analysis/cohort848_*/*.json
+Rscripts/*.json
+archive/backups/
+archive/demo_outputs/
+
 # ============ 日志 / 临时 / 杂项 ============
 *.log
 *.tmp
 *.pdf
+._*
 .idea/
 .vscode/
 .DS_Store

@@ -124,3 +124,44 @@
 | `clinical_uni_aligned.csv` | 93 临床特征 × 3 任务单变量 AUC |
 | `copd_bcos_radtop100_features.csv` / `copd_bcos_aqtop20_features.csv` | 最优模型特征清单 |
 | `missing_patients.csv` / `missing_stats.log` | 缺失/补跑清单 |
+
+---
+
+## 10. 后续演进研究（2026-08-30 ~ 2026-11-12）
+
+在完成上述三序列（2026-01/02/05）横断面外部验证后，项目围绕**病种拓展、阶梯风险分层、临床检查文本结构化、以及纵向随访事件预测**推进了四个阶段的工作：
+
+### 10.1 2026-04 哮喘队列初步探索（2026-08-30）
+
+- **数据与对齐**：`2026-04` 组学表 500 行中有 **493 例**成功与 `Asthma.xlsx` 患者 ID 匹配，主诊断均属 `J45.x/J46.x` 哮喘编码。
+- **分析入口**：根目录 [analyze_2026_04.py](../analyze_2026_04.py) 与 [Analysis/analyze_2026_04.py](../Analysis/analyze_2026_04.py)，输出 [report_2026_04.md](../report_2026_04.md)。
+- **主要结果**：在 2250 个候选特征中，主标签 `asthma_acute_text`（52/493 阳性）经 BH-FDR 校正后无 `<0.05` 特征；探索性编码表型 `J45_903_vs_other`（287/493）有 639 个 FDR `<0.05` 特征。
+
+### 10.2 四序列阶梯式 AE 风险、Strategy A/B 与保护区工程（2026-08-30 ~ 09-01）
+
+- **研究重构**：合并 `2026-01 / 02 / 04 / 05` 四序列（`n=1536`、2267 维对齐特征，[build_ordinal_risk_cohort.py](../Analysis/build_ordinal_risk_cohort.py)），构建阶梯标签 `0/1/2` 并在**留一队列交叉验证（LOCO）**下对比 LASSO、Linear/RBF SVM 与 XGBoost。
+- **两套临床部署策略**（[lasso_svm_strategy_ab.py](../Analysis/lasso_svm_strategy_ab.py)、[Rscripts/strategy_ab_summary.json](../Rscripts/strategy_ab_summary.json)）：
+  - **Strategy A（`Label 0 vs 1+2` 积极筛查，n=1536）**：LASSO AUC `0.732`（95%CI `[0.706, 0.759]`），SVM AUC `0.731`（`[0.705, 0.758]`）。
+  - **Strategy B（仅用 `0 vs 2` 训练并将 `Label 1` 视为灰区，n=1432）**：LASSO AUC `0.738`（`[0.712, 0.765]`），SVM AUC `0.679`（`[0.651, 0.706]`）；held-out `Label 1`（`n=104`）预测风险均值 `0.504`，其中 `37.5%` 落在 `[0.4, 0.6]` 灰区。
+- **关键方法学发现**：
+  - **扫描协议强度混杂**（[intensity_confounder_check.py](../Analysis/intensity_confounder_check.py)、[optimize_lasso_svm_binary.py](../Analysis/optimize_lasso_svm_binary.py)）：朴素全局 top-25 筛选会被 `firstorder_Energy / TotalEnergy` 霸占，做队内标准化后 AUC 塌缩至 `~0.55`；采用 `RobustScaler` + 折内 Mann-Whitney/FDR + Spearman `r < 0.90` 去冗余 + L1 LASSO 后显著缓解。
+  - **保护区复合工程**（[declared_eng.py](../Analysis/declared_eng.py)、[report_declared_protected.py](../Analysis/report_declared_protected.py)、[report_final.py](../Analysis/report_final.py)）：将 9 项申报补算特征压缩为 5 个临床域 z-score 复合分（`PAH_vascular`、`CAC_score`、`FatInflam_score`、`CTR_score`、`BAR_score`），再联合 `Pi10`、`Vessel_BV5_pct`、`Vessel_BV10_pct` 构成 8 项保护区强制进入模型，避免冗余信号稀释线性边界。
+
+### 10.3 临床检查文本规则量化管线（2026-09-28）
+
+- **脚本与标准**：[extract_exam_quantified_csv.py](../extract_exam_quantified_csv.py) → [make_compact_exam_features.py](../make_compact_exam_features.py)，评分规范见 [quantified_exam_scoring_standards.md](../quantified_exam_scoring_standards.md)。
+- **提取范围**：从心电图（ECG）、心脏超声（Echo）与支气管镜报告文本中，经分句与局部否定过滤提取三值状态标志（`1` 明确存在 / `0` 明确否定 / 空值未提及）、瓣膜反流 1–6 级有序严重度、QRS 时限（含比较符）、`PASP`、支气管镜生命体征、灌洗回收率与活检次数，输出宽表与精简表。
+
+### 10.4 `cohort848` 纵向心肺事件与 CT 表型增量价值研究（2026-11-11 ~ 11-12）
+
+- **队列与结局**（[cohort848_ct_phenotype_incremental.py](../Analysis/cohort848_ct_phenotype_incremental.py)、[cohort848_one_year_incremental.py](../Analysis/cohort848_one_year_incremental.py)、[cohort848_all_event_incremental.py](../Analysis/cohort848_all_event_incremental.py)）：
+  - 基于医师整理的 848 例纯 COPD 队列（`2026-05` 482 例 + `2026-02` 366 例），精确 1:1 对齐至 2089 行特征合并表。
+  - **1 年事件（≤365 天）**：呼吸事件 `y_resp` 230/848（27.1%）、心血管事件 `y_cardio` 31/848（3.7%）、心肺并集 `cp_365` 254/848（30.0%）。
+  - **全随访期事件**：呼吸 448/848、心血管 127/848、心肺并集 501/848（注：400 例呼吸对照和 721 例心血管对照缺失精确事件/删失日期）。
+- **核心发现（为何从“全量组学”收敛到“预设 4 轴表型”）**：
+  1. **直接用全量 2280 维组学预测 1 年事件泛化弱**（[analyze_cohort848_events.py](../Analysis/analyze_cohort848_events.py)）：嵌套 5 折 CV 下 1 年 `y_cp` AUC `0.541–0.557`、`y_resp` `0.545–0.570`、`y_cardio` `0.581–0.619`；时间分化任务 `late_vs_early_cp` 仅 `0.502–0.537`。
+  2. **预设 17 项 CT 结构-功能表型（肺实质 / 气道 / 血管 / 心脏四轴）联合 10 项临床变量展现出真实增量价值**（[cohort848_one_year_incremental/nested_cv_metrics.csv](../Analysis/cohort848_one_year_incremental/nested_cv_metrics.csv)）：
+     - **1 年呼吸事件（LASSO-Logistic）**：`Clinical` AUC `0.568`（`0.521–0.615`）→ `Clinical+CT` **`0.616`**（`0.574–0.658`），配对 **ΔAUC `+0.047`（`0.005–0.090`），DeLong `p = 0.0355`**，连续 NRI `0.257`，IDI `0.019`；`2026-05` 训练 → `2026-02` 外验 `0.564 → 0.600`。
+     - **1 年心血管事件（LASSO-Logistic）**：`Clinical` AUC `0.642` → `Clinical+CT` **`0.699`**（`0.610–0.775`），ΔAUC `+0.057`（`-0.001–0.126`，DeLong `p = 0.0887`，受限于 31 例事件）；May→Feb 外验 `0.665 → 0.682`。
+     - **全随访期事件**（[cohort848_all_event_incremental.py](../Analysis/cohort848_all_event_incremental.py)）：纯 `CT_all` 在全期呼吸（`0.609` vs `0.548`）与全期心血管（`0.612` vs `0.584`）上亦高于 `Clinical` 基线。
+- **前瞻性转化规划**：基于现有局限（对照组缺少随访删失时间、1 年心血管事件率仅 ~3.7%），形成 [cohort848_longitudinal_collection_plan.md](../Analysis/cohort848_longitudinal_collection_plan.md) 与总结报告生成脚本 [build_cohort848_longitudinal_summary_report.py](../Analysis/build_cohort848_longitudinal_summary_report.py)，明确安定/急性入组时间锚点、Andersen–Gill / PWP 重复住院建模与多中心扩充目标。

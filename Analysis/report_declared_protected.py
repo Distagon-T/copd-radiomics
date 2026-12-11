@@ -34,6 +34,7 @@ from sklearn.metrics import roc_auc_score, roc_curve
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lasso_svm_nested import is_feature  # noqa: E402
+from declared_eng import PROTECTED_ENG, build_eng, engineered_feature_names  # noqa: E402
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -41,25 +42,37 @@ except Exception:
     pass
 
 _ap = argparse.ArgumentParser()
-_ap.add_argument("--parent", default=r"E:\DICOM\reports\feature_selection_ordinal_ae\pi10bv_declared9")
+_ap.add_argument("--parent", default=r"E:\DICOM\reports\feature_selection_ordinal_ae\pi10bv_declared9\old_std_l1")
 _ap.add_argument("--tag", default="pi10bv_declared9")
+_ap.add_argument("--eng", action="store_true", help="工程化保护区模式（复合分）")
+_ap.add_argument("--engparent", default=r"E:\DICOM\reports\feature_selection_ordinal_ae\pi10bv_declared_eng\old_std_l1")
 _args = _ap.parse_args()
-
-BASE = Path(_args.parent)
+ENG_MODE = _args.eng
+BASE = Path(_args.engparent if ENG_MODE else _args.parent)
 OUT = BASE / "report_declared_protected"
+TAG = _args.tag
+
 INPUT = r"E:\DICOM\results\patients_feature_label.csv"
 GRAY_LOW, GRAY_HIGH = 0.4, 0.6
 SEED = 20260830
 COHORT_MAP = {"Jan-26": "2026-01", "Feb-26": "2026-02", "Apr-26": "2026-04", "May-26": "2026-05"}
 
-# 保护区 12 项（申报 9 项 + Pi10 + BV5 + BV10；无 Fractal）
-PROTECTED = ["Pi10", "Vessel_BV5_pct", "Vessel_BV10_pct",
-             "CAC_Agatston", "CAC_Mass_mg", "EpiFat_Volume_mm3", "EpiFat_Mean_HU",
-             "FAI_pericoronary_HU", "CardioThoracic_Ratio", "BronchoArtery_Ratio",
-             "Vessel_CSA_mean_mm2", "PA_Equivalent_Diameter_mm"]
+# 保护区：默认原始 12 项（申报 9 项 + Pi10 + BV5 + BV10）；--eng 用工程化复合分 8 项
+if ENG_MODE:
+    PROTECTED = list(PROTECTED_ENG)
+else:
+    PROTECTED = ["Pi10", "Vessel_BV5_pct", "Vessel_BV10_pct",
+                 "CAC_Agatston", "CAC_Mass_mg", "EpiFat_Volume_mm3", "EpiFat_Mean_HU",
+                 "FAI_pericoronary_HU", "CardioThoracic_Ratio", "BronchoArtery_Ratio",
+                 "Vessel_CSA_mean_mm2", "PA_Equivalent_Diameter_mm"]
 
 # 临床意义词典：key 为特征名前缀/正则（按顺序匹配）；value = (类别, 临床含义, 病理生理与COPD/急性加重关联, 风险升高方向)
 CLIN = [
+    (r"^PAH_vascular$", ("肺血管/肺高压", "肺血管+肺动脉复合分 z(CSA)+z(PA径)", "合并肺血管截面积与主肺动脉直径：反映肺血管床丢失与肺动脉高压负荷，是本批声明特征中单变量最强的两个信号的组合", "异常即风险")),
+    (r"^CAC_score$", ("钙化", "冠脉钙化复合分 z(Agatston)", "冠脉粥样硬化钙化负荷（去掉与 Agatston r≈0.99 的 Mass 冗余）；COPD 心血管共病与急性事件风险", "CAC ↑ 风险↑")),
+    (r"^FatInflam_score$", ("心包脂肪", "心包脂肪炎症复合分 z(体积)+z(FAI)+z(密度)", "心外膜脂肪体积、冠周脂肪衰减指数(FAI)与脂肪密度的联合：代谢/炎症性脂肪堆积", "↑ 风险↑")),
+    (r"^CTR_score$", ("心脏", "心胸比复合分 z(CTR)", "心脏扩大/心衰负荷，COPD 肺心病相关", "↑ 风险↑")),
+    (r"^BAR_score$", ("气道", "支气管-血管比复合分 z(BAR)", ">1 提示支气管扩张；比值升高提示气道扩张性病变", "↑ 风险↑")),
     (r"^Pi10$", ("气道重塑", "气道壁厚度@内周长10mm", "气道壁增厚是 COPD 气道重塑/炎症的核心标志，与气流受限(FEV1↓)和急性加重风险↑独立相关；Pi10↑→风险↑", "Pi10 ↑ 风险↑")),
     (r"Vessel_BV5_pct|Vessel_BV10_pct", ("肺血管", "小血管(<5/<10mm²)血容量占比", "COPD 肺泡毛细血管床破坏/修剪→小血管减少→BV5/BV10 下降；低值提示肺血管床丢失与肺气肿", "BV ↓ 风险↑(反向)")),
     (r"Vessel_Fractal_Dim", ("肺血管", "肺血管网分形维度", "血管网空间复杂度：远端修剪→维度↓；畸形增生→维度↑", "双向")),
@@ -171,6 +184,9 @@ def load_work():
     work["Label"] = pd.to_numeric(work[label_col], errors="coerce").astype(int)
     work["cohort"] = work[cohort_col].astype(str).map(COHORT_MAP).fillna(work[cohort_col].astype(str))
     work = work.drop_duplicates(pid).reset_index(drop=True)
+    if ENG_MODE:
+        work = build_eng(work)
+        feature_names = engineered_feature_names(feature_names)
     return work, feature_names
 
 
@@ -279,7 +295,7 @@ def main():
 
     # ---- 汇总 JSON ----
     summary = {
-        "tag": _args.tag, "protected": PROTECTED, "input": INPUT,
+        "tag": TAG, "eng_mode": ENG_MODE, "protected": PROTECTED, "input": INPUT,
         "strategy_A": {"n": len(oofA), "n_selected": len(selA_final), "composition": compA},
         "strategy_B": {"n_train": int(len(ob)), "n_label1": int((oofB["Label"] == 1).sum()),
                        "n_selected": len(selB_final), "composition": compB,
@@ -297,12 +313,21 @@ def main():
     .prot{background:#eef7ff;font-weight:600}.ok{background:#e8f6e8}.warn{background:#fff3cd}code{background:#f3f3f3;padding:2px 4px}
     .sig{background:#d4edda}.nonsig{background:#fff}.mini{font-size:11px;color:#666}</style>"""
     h = ["<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'>",
-         f"<title>申报补算特征保护区 + LASSO/SVM 综合分析报告 ({_args.tag})</title>{css}</head><body>"]
-    h.append(f"<h1>申报清单补算特征保护区 + 旧版 LASSO 选择 + Linear SVM 综合分析</h1>")
-    h.append(f"<p class='note'>保护区 12 项：<b>{'、'.join(PROTECTED[:6])}、…</b>（申报 9 项 + Pi10 + BV5/BV10，去掉 Fractal），"
-             "结合已算好的 radiomics 特征（16 掩膜）+ AirQuant 气道特征（AQ），每外层折内做 "
-             "Mann-Whitney+BH-FDR 单变量筛选 → Spearman 去冗余 → <b>L1 logistic LASSO</b> → <b>Linear SVM</b>（C∈{0.01..100} 折内选 C）。"
-             "保护区特征无论单变量/LASSO 结果如何都强制进入候选并保留在最终模型。留一队列外验证（2026-01/02/04/05）。AUC 用 decision function。</p>")
+         f"<title>申报补算特征保护区 + LASSO/SVM 综合分析报告 ({TAG})</title>{css}</head><body>"]
+    if ENG_MODE:
+        h.append(f"<h1>申报补算特征保护区（工程化复合分）+ 旧版 LASSO 选择 + Linear SVM 综合分析</h1>")
+        h.append(f"<p class='note'>保护区 {len(PROTECTED)} 项（<b>工程化降维</b>）：{PROTECTED_ENG[0]}={{z(Vessel_CSA)+z(PA径)}}、CAC_score=z(Agatston)、"
+                 "FatInflam_score=z(体积)+z(FAI)+z(密度)、CTR_score、BAR_score，加 Pi10/BV5/BV10。"
+                 "复合分=等权 z-score 和（固定权重、非数据驱动），解决原始 12 项保护区冗余(CAC 对)与噪声(FAI/脂肪密度)强制进线性 SVM 导致的判别力下降。"
+                 "结合 radiomics 特征（16 掩膜）+ AirQuant 气道特征（AQ），每外层折内做 "
+                 "Mann-Whitney+BH-FDR 筛选 → Spearman 去冗余 → <b>L1 LASSO</b> → <b>Linear SVM</b>（C∈{0.01..100} 折内选 C）。"
+                 "留一队列外验证（2026-01/02/04/05）。AUC 用 decision function。</p>")
+    else:
+        h.append(f"<h1>申报清单补算特征保护区 + 旧版 LASSO 选择 + Linear SVM 综合分析</h1>")
+        h.append(f"<p class='note'>保护区 12 项：<b>{'、'.join(PROTECTED[:6])}、…</b>（申报 9 项 + Pi10 + BV5/BV10，去掉 Fractal），"
+                 "结合已算好的 radiomics 特征（16 掩膜）+ AirQuant 气道特征（AQ），每外层折内做 "
+                 "Mann-Whitney+BH-FDR 单变量筛选 → Spearman 去冗余 → <b>L1 logistic LASSO</b> → <b>Linear SVM</b>（C∈{0.01..100} 折内选 C）。"
+                 "保护区特征无论单变量/LASSO 结果如何都强制进入候选并保留在最终模型。留一队列外验证（2026-01/02/04/05）。AUC 用 decision function。</p>")
 
     # ---- 1. 单变量 AUC ----
     h.append("<h2>1. 单变量 AUC 分析（候选特征）</h2>")
