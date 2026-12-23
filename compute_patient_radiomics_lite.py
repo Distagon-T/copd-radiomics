@@ -85,7 +85,7 @@ def resolve_ct_path(patient_meta, nifti_dir):
         try:
             with open(patient_meta["info_json"], encoding="utf-8") as f:
                 info = json.load(f)
-            sel = info.get("selected_nifti", "")
+            sel = info.get("selected_nifti") or info.get("normalized_nifti") or ""
             for cand in [sel,
                          os.path.join(info.get("input_dir", ""), sel),
                          os.path.join(nifti_dir, patient_meta["patient"], sel)]:

@@ -1,28 +1,24 @@
 # -*- coding: utf-8 -*-
 """
-旧版特征选择的优化版（基座 = lasso_svm_binary.py）
-=====================================================
-背景：当前 glmnet/elastic-net 的 top-25 特征被 firstorder_Energy/TotalEnergy 等
-强度特征主导（20/17 个），而这些强度特征受 CT 扫描协议混杂污染（队内标准化后
-AUC 塌到 ~0.55）。旧版 `lasso_svm_binary.py` 的嵌套筛选（Mann-Whitney + FDR +
-Spearman 去冗余 + L1 logistic LASSO）在 Strategy B 选出 17 个特征里只有 1 个
-强度特征，LASSO AUC=0.741 —— 特征组成健康得多。
-
-本脚本以旧版特征选择为基座，做如下优化并做受控对比：
-  1) scaler: standard vs robust（中位数/IQR）——阻止巨大方差强度特征霸占 L1 系数
-  2) penalty: l1 (LASSO) vs elasticnet (l1_ratio∈{0.5,0.8,1.0}，即 glmnet 的 alpha)
-  3) scoring: neg_log_loss vs roc_auc（折内选 λ 的准则）
-  4) SVM 核：linear（AUC 用 decision function；linear 只调 C）
-输出：每 config×strategy 的 pooled OOF 指标（LASSO+SVM，decision AUC）、
-每折选出的特征组成（强度/形态/纹理/气道血管）、跨折选择稳定性(Jaccard)，
-最后汇总对比报告。
+特征选择与正则化优化版（基座 = 纯 COPD / 按队列校准 lasso_svm_binary.py）
+==========================================================================
+2026-12 方法学修复：
+  1) 默认建模人群严格限定为纯 COPD 队列（2026-01 / 2026-02 / 2026-05），彻底剔除
+     2026-04 哮喘队列，停止跨疾病未校准分数拼接；
+  2) 默认排除 firstorder_Energy / TotalEnergy 器官体积-协议混杂特征；
+  3) 主评价指标改为按队列独立计算的 `macro_cohort_auc` / `weighted_cohort_auc` 与
+     折内校准概率 `brier_calibrated`（保留 `legacy_uncalibrated_pooled_auc` 仅作审计列）；
+  4) 支持可选的 `fold_transform_fn` 钩子，以便 `optimize_declared_eng.py` 在每个外层
+     及内层训练折内部无泄露拟合声明特征复合分。
 
 用法：
   python Analysis/optimize_lasso_svm_binary.py --configs old_std_l1,robust_l1,robust_enet_auc --strategies A,B
-输出目录：E:\DICOM\reports\feature_selection_ordinal_ae\optimize_lasso_svm\
+输出目录：E:\DICOM\reports\feature_selection_ordinal_ae\optimize_lasso_svm_pure_copd\
 """
+
+from __future__ import annotations
+
 import argparse
-import base64
 import json
 import re
 import sys
@@ -33,21 +29,25 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy import stats
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegressionCV
-from sklearn.metrics import (balanced_accuracy_score, confusion_matrix, roc_auc_score)
+from sklearn.metrics import balanced_accuracy_score
 from sklearn.model_selection import GroupKFold, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import RobustScaler, StandardScaler
 from sklearn.svm import SVC
 
-from lasso_svm_binary import (GRAY_HIGH, GRAY_LOW, binary_metrics, bootstrap_binary_ci,
-                              load_frame, risk_score_summary, screen_features_binary)
-from lasso_svm_nested import PARAM_GRID, SEED, bh_fdr, find_col, is_feature
+from lasso_svm_binary import (
+    binary_metrics,
+    calibrate_balanced_proba,
+    cohort_aware_oof_metrics,
+    load_frame,
+    positive_proba,
+    screen_features_binary,
+)
+from lasso_svm_nested import SEED
 
 warnings.filterwarnings("ignore")
 try:
@@ -56,7 +56,7 @@ except Exception:
     pass
 
 BASE_OUT = Path(r"E:\DICOM\reports\feature_selection_ordinal_ae")
-OUT = BASE_OUT / "optimize_lasso_svm"
+OUT = BASE_OUT / "optimize_lasso_svm_pure_copd"
 
 CONFIGS = {
     "old_std_l1": dict(scaler="standard", penalty="l1", scoring="neg_log_loss"),
@@ -64,11 +64,10 @@ CONFIGS = {
     "robust_enet_auc": dict(scaler="robust", penalty="elasticnet", scoring="roc_auc"),
 }
 
-# 保护区特征：无论单变量筛选/FDR/去冗余/LASSO 结果如何，都强制进入候选池并保留在最终模型里
-PROTECTED = []
+PROTECTED: list[str] = []
 
 
-def get_scaler(name):
+def get_scaler(name: str):
     return RobustScaler() if name == "robust" else StandardScaler()
 
 
@@ -83,28 +82,42 @@ def screen_protected(X, y, names, protected):
 
 
 def fit_lasso_cfg(X, y, names, cfg, protected=()):
-    """L1 或 elastic-net logistic 回归，可配置 scaler 与折内评分准则。
-    注意：调用方应传入<已筛选>的候选特征（~30 个），不要在全部 2267 特征上直接跑。
-    protected: 保护区特征名列表，即使 LASSO 系数为 0 也强制保留在最终选中集里。
-    """
+    """L1 或 elastic-net logistic 回归，可配置 scaler 与折内评分准则。"""
     inner = StratifiedKFold(n_splits=3, shuffle=True, random_state=SEED)
     if cfg["penalty"] == "elasticnet":
         lr = LogisticRegressionCV(
-            Cs=12, cv=inner, penalty="elasticnet", l1_ratios=[0.5, 0.8, 1.0],
-            solver="saga", class_weight="balanced", scoring=cfg["scoring"],
-            tol=1e-3, max_iter=3000, n_jobs=1, random_state=SEED, refit=True,
+            Cs=12,
+            cv=inner,
+            penalty="elasticnet",
+            l1_ratios=[0.5, 0.8, 1.0],
+            solver="saga",
+            class_weight="balanced",
+            scoring=cfg["scoring"],
+            tol=1e-3,
+            max_iter=3000,
+            n_jobs=1,
+            random_state=SEED,
+            refit=True,
         )
     else:
         lr = LogisticRegressionCV(
-            Cs=12, cv=inner, penalty="l1", solver="liblinear",
-            class_weight="balanced", scoring=cfg["scoring"],
-            max_iter=2000, random_state=SEED, refit=True,
+            Cs=12,
+            cv=inner,
+            penalty="l1",
+            solver="liblinear",
+            class_weight="balanced",
+            scoring=cfg["scoring"],
+            max_iter=2000,
+            random_state=SEED,
+            refit=True,
         )
-    pipe = Pipeline([
-        ("imputer", SimpleImputer(strategy="median", add_indicator=True)),
-        ("scale", get_scaler(cfg["scaler"])),
-        ("lasso", lr),
-    ])
+    pipe = Pipeline(
+        [
+            ("imputer", SimpleImputer(strategy="median", add_indicator=True)),
+            ("scale", get_scaler(cfg["scaler"])),
+            ("lasso", lr),
+        ]
+    )
     pipe.fit(X, y)
     coef = pipe.named_steps["lasso"].coef_[:, : len(names)]
     keep = np.flatnonzero(np.max(np.abs(coef), axis=0) > 1e-7)
@@ -124,35 +137,36 @@ SVM_KERNEL = "linear"
 
 
 def make_svm_cfg(C, cfg, probability=False):
-    return Pipeline([
-        ("imputer", SimpleImputer(strategy="median")),
-        ("scale", get_scaler(cfg["scaler"])),
-        ("svm", SVC(kernel=SVM_KERNEL, C=C, probability=probability,
-                    class_weight="balanced", random_state=SEED)),
-    ])
+    return Pipeline(
+        [
+            ("imputer", SimpleImputer(strategy="median")),
+            ("scale", get_scaler(cfg["scaler"])),
+            ("svm", SVC(kernel=SVM_KERNEL, C=C, probability=probability, class_weight="balanced", random_state=SEED)),
+        ]
+    )
 
 
-def tune_svm_cfg(X, y, feature_names, cfg, protected=()):
-    """折内 3-fold balanced accuracy 选 C（linear SVM）。
-    关键：先在训练折内做单变量筛选（~30 候选）→ LASSO 选择 → 再用选出的特征训 linear SVM。
-    旧版 bug 是在全部 2267 特征上直接跑 LogisticRegressionCV，导致极慢。
-    protected: 保护区特征（如 Pi10）强制进候选并保留。
-    """
+def tune_svm_cfg(X, y, feature_names, cfg, protected=(), fold_transform_fn=None):
+    """折内 3-fold balanced accuracy 选 C（linear SVM）；支持折内无泄露特征工程回调。"""
     inner = StratifiedKFold(n_splits=3, shuffle=True, random_state=SEED)
     scores = {C: [] for C in C_GRID_LINEAR}
     for tr, va in inner.split(X, y):
-        sel, _ = screen_protected(X[tr], y[tr], feature_names, protected)
+        if fold_transform_fn is not None:
+            X_tr_f, X_va_f, f_names = fold_transform_fn(X[tr], X[va], feature_names)
+        else:
+            X_tr_f, X_va_f, f_names = X[tr], X[va], feature_names
+        sel, _ = screen_protected(X_tr_f, y[tr], f_names, protected)
         if not sel:
-            sel = feature_names[:3]
-        idx = [feature_names.index(f) for f in sel]
-        _, lasso_sel = fit_lasso_cfg(X[tr][:, idx], y[tr], sel, cfg, protected)
+            sel = f_names[:3]
+        idx = [f_names.index(f) for f in sel]
+        _, lasso_sel = fit_lasso_cfg(X_tr_f[:, idx], y[tr], sel, cfg, protected)
         if not lasso_sel:
             lasso_sel = sel[:3]
         sv_idx = [sel.index(f) for f in lasso_sel]
         for C in C_GRID_LINEAR:
             m = make_svm_cfg(C, cfg)
-            m.fit(X[tr][:, idx][:, sv_idx], y[tr])
-            scores[C].append(balanced_accuracy_score(y[va], m.predict(X[va][:, idx][:, sv_idx])))
+            m.fit(X_tr_f[:, idx][:, sv_idx], y[tr])
+            scores[C].append(balanced_accuracy_score(y[va], m.predict(X_va_f[:, idx][:, sv_idx])))
     means = {C: float(np.mean(v)) if v else -np.inf for C, v in scores.items()}
     best_C = max(means, key=means.get)
     return {"C": float(best_C)}, means
@@ -162,7 +176,7 @@ def feature_composition(features):
     """把特征分为 强度(Energy/TotalEnergy)/其他firstorder/形态学shape/纹理/结构指标。"""
     n_intensity = n_shape = n_texture = n_fo_other = n_struct = 0
     for f in features:
-        if re.search(r"firstorder_(TotalEnergy|Energy)(?:_|$)", f) or re.search(r"firstorder_(Energy|TotalEnergy)$", f):
+        if re.search(r"firstorder_(TotalEnergy|Energy)(?:_|$)", f):
             n_intensity += 1
         elif "shape_" in f:
             n_shape += 1
@@ -172,67 +186,140 @@ def feature_composition(features):
             n_fo_other += 1
         else:
             n_struct += 1
-    return {"intensity": n_intensity, "shape": n_shape, "texture": n_texture,
-            "firstorder_other": n_fo_other, "structural": n_struct}
+    return {
+        "intensity": n_intensity,
+        "shape": n_shape,
+        "texture": n_texture,
+        "firstorder_other": n_fo_other,
+        "structural": n_struct,
+    }
 
 
-def nested_loco_cfg(work, feature_names, X, groups, y_bin, train_idx, cfg, strategy, protected=()):
-    """留一队列嵌套 LASSO/elastic-net -> SVM。返回 oof, fold_df, selection_df。"""
+def nested_loco_cfg(
+    work,
+    feature_names,
+    X,
+    groups,
+    y_bin,
+    train_idx,
+    cfg,
+    strategy,
+    protected=(),
+    fold_transform_fn=None,
+):
+    """留一队列嵌套 LASSO/elastic-net -> Linear SVM（含折内先验概率校准与可选折内复合分拟合）。"""
     train_groups = groups[train_idx]
-    outer = GroupKFold(n_splits=len(np.unique(train_groups)))
+    n_splits = len(np.unique(train_groups))
+    outer = GroupKFold(n_splits=n_splits)
     oof_rows, fold_rows, sel_rows = [], [], []
     label = work["Label"].to_numpy(int)
+    train_set = set(int(i) for i in train_idx)
+    out_feature_names = list(feature_names)
+
     for fold, (tr, te) in enumerate(outer.split(X[train_idx], y_bin, train_groups), 1):
         trr, ter = train_idx[tr], train_idx[te]
-        # 折内特征选择（旧版：screen + LASSO），保护区特征强制保留
-        best, _ = tune_svm_cfg(X[trr], y_bin[tr], feature_names, cfg, protected)
-        sel, screen_df = screen_protected(X[trr], y_bin[tr], feature_names, protected)
+        y_tr = y_bin[tr]
+        pi_tr = float(np.mean(y_tr == 1))
+
+        best, _ = tune_svm_cfg(X[trr], y_tr, feature_names, cfg, protected, fold_transform_fn=fold_transform_fn)
+
+        test_cohorts = set(groups[ter])
+        pred_idx = list(ter)
+        if strategy == "B":
+            extra = [i for i in range(len(work)) if i not in train_set and groups[i] in test_cohorts]
+            pred_idx = pred_idx + extra
+        pred_idx = np.array(pred_idx, dtype=int)
+
+        if fold_transform_fn is not None:
+            X_tr_f, X_pred_f, f_names = fold_transform_fn(X[trr], X[pred_idx], feature_names)
+            out_feature_names = f_names
+        else:
+            X_tr_f, X_pred_f, f_names = X[trr], X[pred_idx], feature_names
+
+        sel, screen_df = screen_protected(X_tr_f, y_tr, f_names, protected)
         screen_df["outer_fold"] = fold
-        idx = [feature_names.index(f) for f in sel]
-        lasso, lasso_sel = fit_lasso_cfg(X[trr][:, idx], y_bin[tr], sel, cfg, protected)
+        idx = [f_names.index(f) for f in sel]
+        lasso, lasso_sel = fit_lasso_cfg(X_tr_f[:, idx], y_tr, sel, cfg, protected)
         if not lasso_sel:
             lasso_sel = sel[:3]
         sv_idx = [sel.index(f) for f in lasso_sel]
         sel_rows.extend({"fold": fold, "feature": f} for f in lasso_sel)
-        # 测试折 + （策略B）held-out Label1
-        test_cohorts = set(groups[ter])
-        pred_idx = list(ter)
-        if strategy == "B":
-            extra = [i for i in range(len(work)) if i not in set(train_idx) and groups[i] in test_cohorts]
-            pred_idx = pred_idx + extra
-        pred_idx = np.array(pred_idx, dtype=int)
-        lasso_pred = lasso.predict(X[pred_idx][:, idx]).astype(int)
-        lasso_score = lasso.decision_function(X[pred_idx][:, idx])
-        svm = make_svm_cfg(best["C"], cfg).fit(X[trr][:, idx][:, sv_idx], y_bin[tr])
-        svm_pred = svm.predict(X[pred_idx][:, idx][:, sv_idx]).astype(int)
-        svm_score = svm.decision_function(X[pred_idx][:, idx][:, sv_idx])
+
+        lasso_pred = lasso.predict(X_pred_f[:, idx]).astype(int)
+        lasso_score = lasso.decision_function(X_pred_f[:, idx])
+        lasso_cal_proba = calibrate_balanced_proba(positive_proba(lasso, X_pred_f[:, idx]), pi_tr)
+
+        svm = make_svm_cfg(best["C"], cfg).fit(X_tr_f[:, idx][:, sv_idx], y_tr)
+        svm_pred = svm.predict(X_pred_f[:, idx][:, sv_idx]).astype(int)
+        svm_score = svm.decision_function(X_pred_f[:, idx][:, sv_idx])
+        svm_bal_p = 1.0 / (1.0 + np.exp(-np.clip(svm_score, -30.0, 30.0)))
+        svm_cal_proba = calibrate_balanced_proba(svm_bal_p, pi_tr)
+
         pos_of = {int(r): i for i, r in enumerate(pred_idx)}
         te_pos = np.array([pos_of[int(r)] for r in ter])
         y_te = y_bin[te]
-        lm = binary_metrics(y_te, lasso_pred[te_pos], lasso_score[te_pos])
-        sm = binary_metrics(y_te, svm_pred[te_pos], svm_score[te_pos])
+        lm = binary_metrics(y_te, lasso_pred[te_pos], lasso_score[te_pos], lasso_cal_proba[te_pos])
+        sm = binary_metrics(y_te, svm_pred[te_pos], svm_score[te_pos], svm_cal_proba[te_pos])
         for model, met in [("LASSO", lm), ("SVM", sm)]:
-            fold_rows.append({"fold": fold, "test_cohort": ";".join(sorted(test_cohorts)), "model": model,
-                              "best_params": json.dumps(best), "n_screened": len(sel), "n_lasso_selected": len(lasso_sel),
-                              "comp": json.dumps(feature_composition(lasso_sel)), **met})
+            fold_rows.append(
+                {
+                    "fold": fold,
+                    "test_cohort": ";".join(sorted(test_cohorts)),
+                    "model": model,
+                    "train_prevalence": pi_tr,
+                    "best_params": json.dumps(best),
+                    "n_screened": len(sel),
+                    "n_lasso_selected": len(lasso_sel),
+                    "comp": json.dumps(feature_composition(lasso_sel)),
+                    **met,
+                }
+            )
         for i, row_i in enumerate(pred_idx):
-            oof_rows.append({"row_index": int(row_i), "PatientID": str(work.iloc[row_i]["PatientID"]),
-                             "cohort": groups[row_i], "Label": int(label[row_i]),
-                             "in_train": bool(row_i in set(train_idx)),
-                             "lasso_pred": int(lasso_pred[i]), "svm_pred": int(svm_pred[i]),
-                             "lasso_score": float(lasso_score[i]), "svm_score": float(svm_score[i])})
+            oof_rows.append(
+                {
+                    "row_index": int(row_i),
+                    "PatientID": str(work.iloc[row_i]["PatientID"]),
+                    "cohort": groups[row_i],
+                    "Label": int(label[row_i]),
+                    "in_train": bool(int(row_i) in train_set),
+                    "lasso_pred": int(lasso_pred[i]),
+                    "svm_pred": int(svm_pred[i]),
+                    "lasso_score": float(lasso_score[i]),
+                    "svm_score": float(svm_score[i]),
+                    "lasso_proba": float(lasso_cal_proba[i]),
+                    "svm_proba": float(svm_cal_proba[i]),
+                }
+            )
+
     oof = pd.DataFrame(oof_rows).sort_values("row_index").reset_index(drop=True)
     fold_df = pd.DataFrame(fold_rows)
-    sf = pd.DataFrame({"feature": feature_names})
+    sf = pd.DataFrame({"feature": out_feature_names})
     counts = Counter(r["feature"] for r in sel_rows)
     sf["frequency"] = sf["feature"].map(counts).fillna(0).astype(int)
-    sf["selection_rate"] = sf["frequency"] / len(np.unique(train_groups))
+    sf["selection_rate"] = sf["frequency"] / n_splits
     sf.sort_values(["frequency", "feature"], ascending=[False, True], inplace=True)
     return oof, fold_df, sf
 
 
-def run_one(cfg_name, cfg, strategy, protected=()):
-    work, feature_names, pid, _ = load_frame()
+def summarize_oof_by_cohort(oof: pd.DataFrame, strategy: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    if strategy == "A":
+        oof_use = oof
+        y_eval = (oof_use["Label"].to_numpy(int) >= 1).astype(int)
+    else:
+        oof_use = oof[oof["in_train"]].reset_index(drop=True)
+        y_eval = (oof_use["Label"].to_numpy(int) == 2).astype(int)
+    cohs = oof_use["cohort"].to_numpy(str)
+    l_sum, l_per = cohort_aware_oof_metrics(
+        y_eval, cohs, oof_use["lasso_pred"].to_numpy(int), oof_use["lasso_score"].to_numpy(float), oof_use["lasso_proba"].to_numpy(float), "LASSO"
+    )
+    s_sum, s_per = cohort_aware_oof_metrics(
+        y_eval, cohs, oof_use["svm_pred"].to_numpy(int), oof_use["svm_score"].to_numpy(float), oof_use["svm_proba"].to_numpy(float), "SVM"
+    )
+    return pd.DataFrame([l_sum, s_sum]), pd.concat([l_per, s_per], ignore_index=True)
+
+
+def run_one(cfg_name, cfg, strategy, protected=(), pure_copd: bool = True, exclude_energy: bool = True):
+    work, feature_names, _, _ = load_frame(pure_copd=pure_copd, exclude_energy=exclude_energy)
     X = work[feature_names].apply(pd.to_numeric, errors="coerce").to_numpy(float)
     groups = work["cohort"].to_numpy(str)
     label = work["Label"].to_numpy(int)
@@ -243,22 +330,20 @@ def run_one(cfg_name, cfg, strategy, protected=()):
         train_idx = np.flatnonzero(np.isin(label, [0, 2]))
         y_bin = (label[train_idx] == 2).astype(int)
     oof, fold_df, sf = nested_loco_cfg(work, feature_names, X, groups, y_bin, train_idx, cfg, strategy, protected)
-    # pooled 指标：A 用全部；B 只用 train 折内的 0/2
-    if strategy == "A":
-        y_pool = (oof["Label"].to_numpy(int) >= 1).astype(int)
-        oof_use = oof
-    else:
-        oof_use = oof[oof["in_train"]].reset_index(drop=True)
-        y_pool = (oof_use["Label"].to_numpy(int) == 2).astype(int)
-    pooled = pd.DataFrame([
-        {"model": "LASSO", **binary_metrics(y_pool, oof_use["lasso_pred"].to_numpy(int), oof_use["lasso_score"].to_numpy(float))},
-        {"model": "SVM", **binary_metrics(y_pool, oof_use["svm_pred"].to_numpy(int), oof_use["svm_score"].to_numpy(float))},
-    ])
-    # 特征组成（按选择频率 top 取整折并集）
+    pooled, per_cohort = summarize_oof_by_cohort(oof, strategy)
     sel_final = sf[sf["frequency"] > 0]["feature"].tolist()
     comp = feature_composition(sel_final)
-    return {"config": cfg_name, "strategy": strategy, "pooled": pooled, "fold_df": fold_df,
-            "sf": sf, "sel_final": sel_final, "comp": comp, "oof": oof}
+    return {
+        "config": cfg_name,
+        "strategy": strategy,
+        "pooled": pooled,
+        "per_cohort": per_cohort,
+        "fold_df": fold_df,
+        "sf": sf,
+        "sel_final": sel_final,
+        "comp": comp,
+        "oof": oof,
+    }
 
 
 def main():
@@ -266,43 +351,58 @@ def main():
     ap.add_argument("--configs", default="old_std_l1,robust_l1,robust_enet_auc")
     ap.add_argument("--strategies", default="A,B")
     ap.add_argument("--protected", default="", help="逗号分隔的保护区特征名（如 Pi10），强制进候选并保留")
-    ap.add_argument("--tag", default="", help="输出子目录名（覆盖自动生成的长名），如 pi10bv_declared9")
+    ap.add_argument("--tag", default="", help="输出子目录名")
+    ap.add_argument("--include-asthma", action="store_true", help="Include 2026-04 asthma cohort (per-cohort comparison only)")
+    ap.add_argument("--keep-energy", action="store_true", help="Keep firstorder_Energy / TotalEnergy features (legacy audit only)")
     args = ap.parse_args()
+
+    pure_copd = not args.include_asthma
+    exclude_energy = not args.keep_energy
     protected = tuple(p.strip() for p in args.protected.split(",") if p.strip())
     global PROTECTED, OUT
     PROTECTED = list(protected)
-    if protected:
-        OUT = BASE_OUT / (args.tag if args.tag else "optimize_lasso_svm_" + "_".join(protected))
+    suffix = "_pure_copd" if pure_copd else "_all_cohorts_cal"
+    if args.tag:
+        OUT = BASE_OUT / args.tag
+    elif protected:
+        OUT = BASE_OUT / f"optimize_lasso_svm_{'_'.join(protected)}{suffix}"
+    else:
+        OUT = BASE_OUT / f"optimize_lasso_svm{suffix}"
+
     cfg_list = [c.strip() for c in args.configs.split(",") if c.strip() in CONFIGS]
     strat_list = [s.strip().upper() for s in args.strategies.split(",") if s.strip().upper() in ("A", "B")]
     OUT.mkdir(parents=True, exist_ok=True)
-    results = []
-    done = set()
     res_csv = OUT / "config_results.csv"
+    done = set()
     if res_csv.exists():
         try:
             done = set((str(r["config"]), str(r["strategy"])) for _, r in pd.read_csv(res_csv).iterrows())
             print("[cache] done:", done)
         except Exception:
             pass
+
     for cn in cfg_list:
         for st in strat_list:
             if (cn, st) in done:
                 continue
-            print(f"=== config={cn} strategy={st} protected={protected} ===", flush=True)
-            r = run_one(cn, CONFIGS[cn], st, protected)
+            print(f"=== config={cn} strategy={st} pure_copd={pure_copd} protected={protected} ===", flush=True)
+            r = run_one(cn, CONFIGS[cn], st, protected, pure_copd=pure_copd, exclude_energy=exclude_energy)
             sub = OUT / f"{cn}"
             sub.mkdir(exist_ok=True)
             r["pooled"].assign(config=cn, strategy=st).to_csv(sub / f"pooled_{st}.csv", index=False)
+            r["per_cohort"].assign(config=cn, strategy=st).to_csv(sub / f"per_cohort_{st}.csv", index=False)
             r["fold_df"].assign(config=cn, strategy=st).to_csv(sub / f"fold_{st}.csv", index=False)
             r["sf"].assign(config=cn, strategy=st).to_csv(sub / f"selection_{st}.csv", index=False)
             r["oof"].assign(config=cn, strategy=st).to_csv(sub / f"oof_{st}.csv", index=False)
-            results.append(r)
-            # 追加到汇总
-            row = {"config": cn, "strategy": st}
+
+            row = {"config": cn, "strategy": st, "pure_copd": pure_copd}
             for _, m in r["pooled"].iterrows():
-                row[f"{m['model']}_auc"] = m["auc"]
+                row[f"{m['model']}_macro_cohort_auc"] = m["macro_cohort_auc"]
+                row[f"{m['model']}_weighted_cohort_auc"] = m["weighted_cohort_auc"]
+                row[f"{m['model']}_calibrated_oof_auc"] = m["calibrated_oof_auc"]
+                row[f"{m['model']}_brier"] = m["brier_calibrated"]
                 row[f"{m['model']}_balacc"] = m["balanced_accuracy"]
+                row[f"{m['model']}_legacy_pooled_auc"] = m["legacy_uncalibrated_pooled_auc"]
             row.update({f"n_sel_{k}": v for k, v in r["comp"].items()})
             row["n_selected"] = len(r["sel_final"])
             pr = pd.DataFrame([row])
@@ -310,32 +410,37 @@ def main():
                 pr.to_csv(res_csv, mode="a", header=False, index=False)
             else:
                 pr.to_csv(res_csv, index=False)
-            print(f"  done: LASSO auc={row.get('LASSO_auc', float('nan')):.4f} SVM auc={row.get('SVM_auc', float('nan')):.4f} "
-                  f"n_selected={row['n_selected']} comp={r['comp']}", flush=True)
-    build_report(res_csv)
+            print(
+                f"  done: LASSO macro_cohort_auc={row.get('LASSO_macro_cohort_auc', float('nan')):.4f} "
+                f"SVM macro_cohort_auc={row.get('SVM_macro_cohort_auc', float('nan')):.4f} "
+                f"n_selected={row['n_selected']} comp={r['comp']}",
+                flush=True,
+            )
+    if res_csv.exists():
+        build_report(res_csv)
 
 
-def build_report(res_csv):
+def build_report(res_csv: Path):
     df = pd.read_csv(res_csv)
-    html = ["<!DOCTYPE html><html lang='zh'><head><meta charset='utf-8'>",
-            "<title>旧版特征选择优化对比</title>",
-            "<style>body{font-family:'Microsoft YaHei',Arial;margin:24px;color:#222}h1{font-size:22px}"
-            "h2{font-size:17px;border-bottom:2px solid #bbb;padding-bottom:4px;margin-top:30px}"
-            "table{border-collapse:collapse;font-size:13px;margin:10px 0}th,td{border:1px solid #ccc;padding:5px 8px}"
-            "th{background:#f0f0f0}.best{background:#d4edda}.warn{background:#fff3cd}.note{color:#555;font-size:13px}</style></head><body>"]
-    html.append("<h1>LASSO/glmnet 特征选择优化对比（基座：旧版 lasso_svm_binary.py）</h1>")
-    html.append("<p class='note'>对比配置：scaler(standard/robust) × penalty(l1/elasticnet) × 折内评分(neg_log_loss/roc_auc)。"
-                "AUC 均用 decision function；外层留一队列(2026-01/02/04/05)。</p>")
+    html_lines = [
+        "<!DOCTYPE html><html lang='zh'><head><meta charset='utf-8'>",
+        "<title>纯 COPD / 按队列校准特征选择优化对比</title>",
+        "<style>body{font-family:'Microsoft YaHei',Arial;margin:24px;color:#222}h1{font-size:22px}"
+        "h2{font-size:17px;border-bottom:2px solid #bbb;padding-bottom:4px;margin-top:30px}"
+        "table{border-collapse:collapse;font-size:13px;margin:10px 0}th,td{border:1px solid #ccc;padding:5px 8px}"
+        "th{background:#f0f0f0}.note{color:#555;font-size:13px}</style></head><body>",
+        "<h1>LASSO / Elastic-Net 特征选择优化对比（纯 COPD 队列 & 按队列校准评估）</h1>",
+        "<p class='note'>主指标为各测试队列独立计算后平均的 <code>macro_cohort_auc</code> 与 <code>weighted_cohort_auc</code>，已剔除 2026-04 哮喘混杂与 Energy 体积混杂。</p>",
+    ]
     for st in ["A", "B"]:
         sub = df[df["strategy"] == st]
-        html.append(f"<h2>Strategy {st}</h2>")
-        html.append(sub.to_html(index=False, border=0, classes="", float_format=lambda x: f"{x:.4f}"))
-    html.append("<h2>说明</h2><ul>")
-    html.append("<li>n_sel_intensity = 选中特征里 firstorder Energy/TotalEnergy 的数量；shape=形态学；texture=纹理；structural=气道/血管/肺叶等指标。</li>")
-    html.append("<li>优化目标：在 AUC 不降的前提下，让特征选择摆脱强度特征主导（即 n_sel_intensity 明显变小、组成更均衡），以降低扫描协议混杂风险。</li>")
-    html.append("</ul></body></html>")
+        if sub.empty:
+            continue
+        html_lines.append(f"<h2>Strategy {st}</h2>")
+        html_lines.append(sub.to_html(index=False, border=0, classes="", float_format=lambda x: f"{x:.4f}"))
+    html_lines.append("</body></html>")
     out_html = OUT / "optimize_lasso_svm_report.html"
-    out_html.write_text("\n".join(html), encoding="utf-8")
+    out_html.write_text("\n".join(html_lines), encoding="utf-8")
     print("report =", out_html)
 
 

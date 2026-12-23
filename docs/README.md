@@ -1,7 +1,7 @@
 # COPD 多序列影像组学 + AirQuant 气道特征研究说明
 
 > 研究主题：基于胸部 CT 的 **radiomics + AirQuant(气道/肺气肿/血管)** 特征，在慢阻肺(COPD)三序列队列上做**跨序列外部验证**。
-> 日期：2026-08-29　|　代码：见 `Analysis/`　|　报告：`E:\DICOM\reports\`
+> 日期：2026-08-29（2026-12 完整重启重算与审计报告见 **[VERIFICATION_REPORT_2026_12.md](VERIFICATION_REPORT_2026_12.md)**）　|　代码：见 `Analysis/`　|　报告：`E:\DICOM\reports\` & `E:\DICOM\verification_2026_12\`
 
 ---
 

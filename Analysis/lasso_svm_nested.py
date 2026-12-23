@@ -17,6 +17,7 @@ from __future__ import annotations
 import base64
 import html
 import json
+import re
 import warnings
 from collections import Counter
 from pathlib import Path
@@ -59,10 +60,26 @@ PARAM_GRID = list(ParameterGrid({"C": [0.1, 1, 10, 100], "gamma": ["scale", 0.01
 
 META = {"cohort", "PatientID", "info_match", "label", "label_name", "label_reason", "main_diagnosis", "main_icd", "other_diagnosis", "other_icd", "feature_source", "source_Patient_ID", "source_PatientID_raw", "source_CT_Series", "source_ICD", "source_AECOPD", "source_COPD_BCOS"}
 PREFIXES = ("TD_", "blur_", "wall_", "WA_", "Din_", "Dout_", "mean_", "Pi10", "Vessel_", "Lobe_", "Lung_", "Airway_", "PA_", "Diaphragm_", "pca_", "RV_", "LV_", "CAC_", "BronchoArtery_", "EpiFat_", "FAI_", "Aorta_", "CardioThoracic_", "tortuosity", "n_branches", "pruning", "max_generation", "terminal", "generation", "branch", "junction")
+COHORT_MAP = {"Jan-26": "2026-01", "Feb-26": "2026-02", "Apr-26": "2026-04", "May-26": "2026-05"}
+PURE_COPD_COHORTS = ("2026-01", "2026-02", "2026-05")
+ENERGY_CONFOUNDER_RE = re.compile(r"firstorder_(?:TotalEnergy|Energy)(?:$|_)")
 
 
-def is_feature(c: str) -> bool:
-    return c not in META and not c.startswith("info_") and ("::" in c or c.startswith(PREFIXES))
+def normalize_cohort_values(s: pd.Series) -> pd.Series:
+    raw = s.astype(str).str.strip()
+    return raw.map(COHORT_MAP).fillna(raw)
+
+
+def is_energy_confounder(c: str) -> bool:
+    return bool(ENERGY_CONFOUNDER_RE.search(str(c)))
+
+
+def is_feature(c: str, exclude_energy: bool = True) -> bool:
+    if c in META or c.startswith("info_"):
+        return False
+    if exclude_energy and is_energy_confounder(c):
+        return False
+    return "::" in c or c.startswith(PREFIXES)
 
 
 def find_col(df, names, required=True):

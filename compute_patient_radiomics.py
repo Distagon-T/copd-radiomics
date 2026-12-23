@@ -69,9 +69,9 @@ def resolve_ct_path(patient_meta, nifti_dir):
         try:
             with open(patient_meta["info_json"], encoding="utf-8") as f:
                 info = json.load(f)
-            # selected_nifti 可能是相对/绝对路径
-            sel = info.get("selected_nifti", "")
-            for cand in [sel, os.path.join(patient_meta["input_dir"] if "input_dir" in info else "", sel),
+            # selected_nifti / normalized_nifti 可能是相对/绝对路径
+            sel = info.get("selected_nifti") or info.get("normalized_nifti") or ""
+            for cand in [sel, os.path.join(info.get("input_dir", ""), sel),
                          os.path.join(nifti_dir, patient_meta["patient"], sel)]:
                 if cand and os.path.isfile(cand):
                     return cand
