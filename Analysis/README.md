@@ -162,11 +162,12 @@
 
 ## 10. 「一扫三轴」100% 归一化闭环、心肺四象限与床旁极简列线图联合研究（2026-12）
 
-> 详细实验结论见 [`../docs/UNIFIED_THREE_DIRECTION_STUDY_2026_12.md`](../docs/UNIFIED_THREE_DIRECTION_STUDY_2026_12.md)；队列级常驻进程池归一化组学批提取器见根目录 [`../compute_cohort_radiomics_batch.py`](../compute_cohort_radiomics_batch.py)。
+> 完整学术论文初稿见 [`../docs/MANUSCRIPT_SINGLE_SCAN_THREE_AXIS_CT_2026.md`](../docs/MANUSCRIPT_SINGLE_SCAN_THREE_AXIS_CT_2026.md)；详细实验结论见 [`../docs/UNIFIED_THREE_DIRECTION_STUDY_2026_12.md`](../docs/UNIFIED_THREE_DIRECTION_STUDY_2026_12.md)；队列级常驻进程池归一化组学批提取器见根目录 [`../compute_cohort_radiomics_batch.py`](../compute_cohort_radiomics_batch.py)。
 
 | 脚本 | 用途 | 输出目录 (`E:\DICOM\reports\feature_selection_ordinal_ae\`) |
 |---|---|---|
 | `run_icd_high_auc_phenotyping.py` | 纯疾病域内 ICD-10 客观器官失代偿表型高 AUC 无泄露嵌套建模、盲态外部队列校准与 Z-score 去中心化 LOCO 验证 | `icd_high_auc_phenotyping/` |
 | `run_unified_three_direction_study.py` | 三队列 `1,589` 例 100% 归一化闭环消融（`Set_Bio` 156 维 vs `Set_Full_100pctNorm` 2,212 维）、二维正交心肺四象限（`Q0–Q3`）、DCA 净获益与 `COPD → 支扩` 跨病种零样本迁移 | `unified_three_direction_study/` |
 | `run_three_axis_feature_clinical_report.py` | 三轴模型入选气道特征（`AirQuant` + 中央/分叶气道）与组学特征 5 折频次/权重提取、全集 2,212 维单变量 AUC+BH-FDR、Spearman/Pearson 相关性与临床意义双格式报告 | `unified_three_direction_study/feature_clinical_report/` |
+| `run_texture_radscore_and_lasso_catalog.py` | `1,425` 维纯高阶空间纹理组学（`GLCM/GLRLM/GLSZM/GLDM/NGTDM`）四方消融、折外无泄漏 `L1-LASSO Texture Rad-Score` 边际增益检验及 10 旗舰模型最终 `L1-LASSO` 精确非零系数导出 | `unified_three_direction_study/texture_and_lasso_catalog/` |
 | `run_case_atlas_and_bedside_nomogram.py` | 代表性患者真实 3D CT 16 靶区分割叠加 + 1mm LoG 滤波 + 六维表型雷达图谱（盲态 `2026-02` 四象限 & `2026-05` 气道连续谱），以及三轴 15 特征（每轴 5 项零重叠）临床床旁列线图外部验证 | `unified_three_direction_study/atlas_and_bedside_nomogram/` |

@@ -6,6 +6,8 @@ A chest CT imaging phenotyping and cardiopulmonary-event risk prediction study f
 
 | 链接 | 内容 |
 |---|---|
+| 📄 **论文初稿 / Flagship Manuscript (2026-12)** | [docs/MANUSCRIPT_SINGLE_SCAN_THREE_AXIS_CT_2026.md](docs/MANUSCRIPT_SINGLE_SCAN_THREE_AXIS_CT_2026.md) — *Single-Scan Three-Axis Quantitative Chest CT Phenotyping* (`N = 1,589`, Tables 1–6, PACS/HIS 15-feature closed-form nomogram) |
+| 🧭 **一扫三轴联合研究总结** | [docs/UNIFIED_THREE_DIRECTION_STUDY_2026_12.md](docs/UNIFIED_THREE_DIRECTION_STUDY_2026_12.md) & [docs/VERIFICATION_REPORT_2026_12.md](docs/VERIFICATION_REPORT_2026_12.md) — 100% 归一化闭环、高阶纹理四方消融、四象限分型、零样本迁移与方法学审计 |
 | 📖 **研究说明 / Study overview** | [docs/README.md](docs/README.md) — 三队列验证 / 阶梯风险 / 检查文本量化 / `cohort848` 纵向增量研究 |
 | 🧪 **分析脚本与使用规范** | [Analysis/README.md](Analysis/README.md) — 三队列验证、Ordinal/Strategy A/B、2026-04 哮喘、`cohort848` 纵向研究脚本全览 |
 | 🏗️ **核心模块深剖与重构指南** | [docs/ARCHITECTURE_AND_DEEP_DIVE.md](docs/ARCHITECTURE_AND_DEEP_DIVE.md) — 特征口径、嵌套建模逻辑、代码审计与重构建议 |

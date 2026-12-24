@@ -8,6 +8,8 @@
 
 | 链接 | 内容 |
 |---|---|
+| 📄 **旗舰论文完整初稿（2026-12）** | [docs/MANUSCRIPT_SINGLE_SCAN_THREE_AXIS_CT_2026.md](docs/MANUSCRIPT_SINGLE_SCAN_THREE_AXIS_CT_2026.md) — 单次平扫胸部 CT「一扫三轴」定量表型研究（`N = 1,589`、全套表 1–6 与 15 特征床旁闭式方程） |
+| 🧭 **一扫三轴联合研究与重算验证** | [docs/UNIFIED_THREE_DIRECTION_STUDY_2026_12.md](docs/UNIFIED_THREE_DIRECTION_STUDY_2026_12.md) & [docs/VERIFICATION_REPORT_2026_12.md](docs/VERIFICATION_REPORT_2026_12.md) — 100% 归一化闭环、高阶纹理四方消融、四象限分型、跨病种零样本迁移与方法学审计 |
 | 📖 **研究说明总览** | [docs/README.md](docs/README.md) — 三队列验证、Ordinal/Strategy A-B、检查文本量化、`cohort848` 纵向增量研究 |
 | 🧪 **分析脚本索引** | [Analysis/README.md](Analysis/README.md) — 全部临床建模与报告脚本用法索引 |
 | 🏗️ **核心模块深剖与代码审计** | [docs/ARCHITECTURE_AND_DEEP_DIVE.md](docs/ARCHITECTURE_AND_DEEP_DIVE.md) — 特征口径、嵌套建模逻辑与重构建议 |
