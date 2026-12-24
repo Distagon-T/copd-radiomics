@@ -48,6 +48,8 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import LinearSVC
 
+import cohort848_dual_branch_loader as db_loader
+
 
 WORKBOOK = Path(r"C:\Users\Administrator\Documents\cohort848.xlsx")
 FEATURE_TABLE = Path(r"E:\DICOM\results\ordinal_risk_all_patients_feature_label.csv")
@@ -109,13 +111,17 @@ def normalize_id(value):
     return s
 
 
-def is_radiomics_feature(name: str) -> bool:
+def is_radiomics_feature(name: str, ban_energy: bool = False) -> bool:
+    if ban_energy and db_loader.is_energy_confounded(name):
+        return False
     return name not in META and not str(name).startswith("info_") and (
         "::" in str(name) or str(name).startswith(PREFIXES)
     )
 
 
-def load_joined_data():
+def load_joined_data(feature_source: str = "legacy"):
+    if feature_source not in db_loader.FEATURE_SOURCE_CHOICES:
+        raise ValueError(f"Unsupported feature_source={feature_source}")
     if not WORKBOOK.is_file():
         raise FileNotFoundError(f"Workbook not found: {WORKBOOK}")
     if not FEATURE_TABLE.is_file():
@@ -146,6 +152,15 @@ def load_joined_data():
     if matched["__pid_key"].duplicated().any():
         repeats = int(matched["__pid_key"].duplicated(keep=False).sum())
         raise ValueError(f"Feature table has duplicate PatientID records among matched cases ({repeats} rows).")
+
+    db_info = {"feature_source": "legacy"}
+    if feature_source == "dual-branch-normalized":
+        matched, db_info = db_loader.build_dual_branch_full_radiomics_for_matched(
+            matched, folder_col="source_Patient_ID", ban_energy=True
+        )
+        feature_names = [c for c in matched.columns if is_radiomics_feature(c, ban_energy=True)]
+        if not feature_names:
+            raise ValueError("No normalized radiomics features found after dual-branch upgrade.")
 
     keep = ["__pid_key"] + feature_names + ([cohort_col] if cohort_col else [])
     merged = cohort.merge(matched[keep], on="__pid_key", how="inner", validate="one_to_one")
@@ -207,6 +222,7 @@ def load_joined_data():
         "features_with_over_50pct_missing": int((merged[feature_names].isna().mean() > 0.5).sum()),
         "constant_or_all_missing_features": int((merged[feature_names].nunique(dropna=True) <= 1).sum()),
         "feature_cohort_column": str(cohort_group_col),
+        "feature_source_info": db_info,
         **subset_audit,
         **one_year_audit,
     }
@@ -562,6 +578,9 @@ def main():
     parser.add_argument("--report-only", action="store_true", help="Regenerate HTML from existing CSV outputs without refitting models.")
     parser.add_argument("--one-year", action="store_true", help="Analyze y_cp/y_resp/y_cardio fixed one-year endpoints in a separate output directory.")
     parser.add_argument("--late-vs-early-cp", action="store_true", help="Among CP-event cases, classify first event after 365 versus by 365 days.")
+    parser.add_argument("--feature-source", choices=db_loader.FEATURE_SOURCE_CHOICES, default="legacy",
+                        help="Radiomics backend: 'legacy' (unnormalized) or 'dual-branch-normalized' (100%% 1x1x1mm normalized + continuous-HU CAC + rescued AirQuant, 0 Energy).")
+    parser.add_argument("--out-dir", type=Path, default=None, help="Optional custom output directory.")
     args = parser.parse_args()
     if args.one_year and args.late_vs_early_cp:
         parser.error("Choose only one target mode.")
@@ -571,9 +590,13 @@ def main():
     if args.late_vs_early_cp:
         TARGETS = LATE_FIRST_CP_TARGETS.copy()
         OUT = Path(__file__).resolve().parent / "cohort848_late_vs_early_cp_radiomics"
+    if args.out_dir is not None:
+        OUT = args.out_dir
+    elif args.feature_source != "legacy":
+        OUT = OUT.with_name(OUT.name + "_dual_branch_normalized")
     OUT.mkdir(parents=True, exist_ok=True)
     if args.report_only:
-        merged, feature_names, _pid_col, cohort_col, audit = load_joined_data()
+        merged, feature_names, _pid_col, cohort_col, audit = load_joined_data(feature_source=args.feature_source)
         class_counts = pd.read_csv(OUT / "cohort_event_distribution.csv")
         internal = pd.read_csv(OUT / "internal_nested_cv_metrics.csv")
         external = pd.read_csv(OUT / "cross_cohort_holdout_metrics.csv")
@@ -591,7 +614,7 @@ def main():
         print(f"Report regenerated: {OUT / report_filename()}")
         return
     fig_dir = OUT
-    merged, feature_names, pid_col, cohort_col, audit = load_joined_data()
+    merged, feature_names, pid_col, cohort_col, audit = load_joined_data(feature_source=args.feature_source)
     feature_groups = merged[cohort_col].astype(str).to_numpy()
     X = merged[feature_names].to_numpy(dtype=float)
     pid = merged["__pid_key"].astype(str).to_numpy()

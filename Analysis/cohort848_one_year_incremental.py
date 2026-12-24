@@ -21,6 +21,7 @@ from sklearn.metrics import roc_auc_score, roc_curve
 from sklearn.model_selection import GridSearchCV
 
 import cohort848_ct_phenotype_incremental as source
+import cohort848_dual_branch_loader as db_loader
 
 
 OUT = Path(__file__).resolve().parent / "cohort848_one_year_incremental"
@@ -275,11 +276,24 @@ def build_report(out, audit, metrics, increments, external, external_increments,
 
 
 def main():
+    global OUT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report-only", action="store_true", help="Rebuild plots and HTML from saved model outputs.")
+    parser.add_argument("--feature-source", choices=db_loader.FEATURE_SOURCE_CHOICES, default="legacy",
+                        help="CT feature backend: 'legacy' or 'dual-branch-normalized'.")
+    parser.add_argument("--include-bar", action="store_true", help="Include rescued BronchoArtery_Ratio (CT_18) in dual-branch-normalized mode.")
+    parser.add_argument("--out-dir", type=Path, default=None, help="Optional custom output directory.")
     args = parser.parse_args()
+    if args.out_dir is not None:
+        OUT = args.out_dir
+    elif args.feature_source != "legacy":
+        suffix = "_dual_branch_normalized_bar" if args.include_bar else "_dual_branch_normalized"
+        OUT = OUT.with_name(OUT.name + suffix)
     OUT.mkdir(parents=True, exist_ok=True)
-    data, loaded = source.load_data()
+    data, loaded = source.load_data(feature_source=args.feature_source, include_bar=args.include_bar)
+    FEATURE_BLOCKS["Clinical"] = source.FEATURE_SETS["Clinical"]
+    FEATURE_BLOCKS["CT_all"] = source.FEATURE_SETS["CT_all"]
+    FEATURE_BLOCKS["Clinical+CT"] = source.FEATURE_SETS["Clinical+CT"]
     targets = {
         "y_resp": loaded["targets"]["resp_365"],
         "y_cardio": loaded["targets"]["cardio_365"],

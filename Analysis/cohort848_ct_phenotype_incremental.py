@@ -35,6 +35,8 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import LinearSVC
 
+import cohort848_dual_branch_loader as db_loader
+
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKBOOK = Path(r"C:\Users\Administrator\Documents\cohort848.xlsx")
@@ -117,7 +119,9 @@ def normalize_id(value) -> str:
     return s
 
 
-def load_data() -> tuple[pd.DataFrame, dict]:
+def load_data(feature_source: str = "legacy", include_bar: bool = False) -> tuple[pd.DataFrame, dict]:
+    if feature_source not in db_loader.FEATURE_SOURCE_CHOICES:
+        raise ValueError(f"Unsupported feature_source={feature_source}; choose from {db_loader.FEATURE_SOURCE_CHOICES}")
     if not WORKBOOK.is_file():
         raise FileNotFoundError(f"Workbook not found: {WORKBOOK}")
     if not FEATURE_TABLE.is_file():
@@ -136,6 +140,8 @@ def load_data() -> tuple[pd.DataFrame, dict]:
     wanted = ["cohort", "main_icd", "source_COPD_BCOS"] + [
         "Lobe_RUL_LAA950_pct", "TD_slope_vs_gen", "mean_sibling_angle"
     ]
+    if "source_Patient_ID" in table.columns:
+        wanted.append("source_Patient_ID")
     missing = [c for c in wanted if c not in table.columns]
     if missing:
         raise KeyError(f"Required feature-table columns are missing: {missing}")
@@ -145,6 +151,22 @@ def load_data() -> tuple[pd.DataFrame, dict]:
     data = cohort.merge(matched, on="__pid_key", how="inner", validate="one_to_one")
     if len(data) != len(cohort):
         raise ValueError(f"Only {len(data)}/{len(cohort)} cohort patients matched to CT features.")
+
+    # Reset feature sets cleanly before optional BAR expansion
+    PHENOTYPES["Airway"] = ["IMG_Pi10", "IMG_WA_pct_gen3to6", "TD_slope_vs_gen", "mean_sibling_angle"]
+    db_info = {"feature_source": "legacy"}
+    if feature_source == "dual-branch-normalized":
+        if "source_Patient_ID" not in data.columns:
+            raise KeyError("source_Patient_ID is required in FEATURE_TABLE for dual-branch-normalized alignment.")
+        pid_to_folder = dict(zip(data["__pid_key"].astype(str), data["source_Patient_ID"].astype(str)))
+        data, db_info = db_loader.apply_dual_branch_normalized_To_phenotypes(
+            data, pid_to_folder, pid_key_col="__pid_key"
+        )
+        if include_bar:
+            PHENOTYPES["Airway"] = PHENOTYPES["Airway"] + ["BronchoArtery_Ratio"]
+    FEATURE_SETS["Airway"] = list(PHENOTYPES["Airway"])
+    FEATURE_SETS["CT_all"] = [f for group in PHENOTYPES.values() for f in group]
+    FEATURE_SETS["Clinical+CT"] = FEATURE_SETS["Clinical"] + FEATURE_SETS["CT_all"]
 
     data["__ever_smoking"] = data[["吸烟_现在", "吸烟_既往"]].apply(
         pd.to_numeric, errors="coerce"
@@ -174,6 +196,12 @@ def load_data() -> tuple[pd.DataFrame, dict]:
     available = []
     source_map = {"Lobe_RUL_LAA950_pct": "merged radiomics table"}
     source_map.update({"TD_slope_vs_gen": "merged radiomics table", "mean_sibling_angle": "merged radiomics table"})
+    if feature_source == "dual-branch-normalized":
+        for col in db_loader.PHENOTYPE_NORM_MAP:
+            source_map[col] = "1x1x1mm normalized CT (dual-branch)"
+        for col in db_loader.PHENOTYPE_AQ_MAP:
+            source_map[col] = "100% cycle-rescued AirQuant (k=0)"
+        source_map["IMG_CAC_Volume_mm3"] = "continuous-HU CT branch (pre-25HU floor)"
     for set_name, features in FEATURE_SETS.items():
         for feature in features:
             if feature in CLINICAL:
@@ -215,6 +243,7 @@ def load_data() -> tuple[pd.DataFrame, dict]:
             for col in ["time_to_first_resp", "time_to_first_cardio", "time_to_first_cp"]
         },
         "patient_id_exported": False,
+        "feature_source_info": db_info,
     }
     return data, {"targets": targets, "audit": audit, "availability": pd.DataFrame(available)}
 
@@ -623,11 +652,21 @@ def build_report(out: Path, data: pd.DataFrame, audit: dict, metrics: pd.DataFra
 
 
 def main():
+    global OUT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report-only", action="store_true", help="Regenerate plots and HTML from saved CSV results without refitting.")
+    parser.add_argument("--feature-source", choices=db_loader.FEATURE_SOURCE_CHOICES, default="legacy",
+                        help="CT feature backend: 'legacy' (workbook/unnormalized) or 'dual-branch-normalized' (1x1x1mm normalized + continuous-HU CAC + 100%% rescued AirQuant).")
+    parser.add_argument("--include-bar", action="store_true", help="Include rescued BronchoArtery_Ratio (CT_18) when using --feature-source dual-branch-normalized.")
+    parser.add_argument("--out-dir", type=Path, default=None, help="Optional custom output directory.")
     args = parser.parse_args()
+    if args.out_dir is not None:
+        OUT = args.out_dir
+    elif args.feature_source != "legacy":
+        suffix = "_dual_branch_normalized_bar" if args.include_bar else "_dual_branch_normalized"
+        OUT = OUT.with_name(OUT.name + suffix)
     OUT.mkdir(parents=True, exist_ok=True)
-    data, loaded = load_data()
+    data, loaded = load_data(feature_source=args.feature_source, include_bar=args.include_bar)
     if args.report_only:
         audit = loaded["audit"]
         availability = pd.read_csv(OUT / "predictor_availability.csv")

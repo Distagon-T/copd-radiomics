@@ -612,7 +612,7 @@ def plot_master_figures(
     fig1 = plt.figure(figsize=(16.5, 10.4), facecolor="white")
     gs1 = GridSpec(2, 2, figure=fig1, hspace=0.34, wspace=0.28)
     fig1.suptitle(
-        "三方向联合研究总图 1：100% 归一化全量组学闭环消融对比 (Set_Bio 156维 vs Set_Full_100pctNorm 2233维) 与跨病种零样本迁移\n"
+        "三方向联合研究总图 1：100% 归一化全量组学闭环消融对比 (Set_Bio 156维 vs Set_Full_100pctNorm 2,212维) 与跨病种零样本迁移\n"
         "纯 COPD 三队列 (2026-05 + 2026-02 + 2026-01, N=1,589) 全部完成 1×1×1 mm + 高斯平滑 + 25-HU 归一化全量提取（0 Energy）",
         fontsize=13.2, fontweight="bold", color="#16325c", y=0.975,
     )
@@ -625,7 +625,7 @@ def plot_master_figures(
     x = np.arange(len(piv))
     w = 0.37
     b_bio = ax1.bar(x - w / 2, piv["Set_Bio_156"], width=w, color="#2b6cb0", label="Set_Bio (156维纯物理可解释生物标志物，零纹理脆弱性)")
-    b_ful = ax1.bar(x + w / 2, piv["Set_Full_100pctNorm"], width=w, color="#ed8936", label="Set_Full_100pctNorm (2,233维 100%归一化全量小波/LoG/纹理+物理)")
+    b_ful = ax1.bar(x + w / 2, piv["Set_Full_100pctNorm"], width=w, color="#ed8936", label="Set_Full_100pctNorm (2,212维 100%归一化全量小波/LoG/纹理+物理)")
     for i in range(len(piv)):
         v1, v2 = piv["Set_Bio_156"].iloc[i], piv["Set_Full_100pctNorm"].iloc[i]
         ax1.text(i - w / 2, v1 + 0.008, f"{v1:.3f}", ha="center", va="bottom", fontsize=7.6, color="#1a365d", fontweight="bold")
@@ -634,7 +634,7 @@ def plot_master_figures(
     ax1.set_xticklabels([t.split(" (")[0] for t in order_titles], rotation=18, ha="right", fontsize=8.8)
     ax1.set_ylim(0.65, 1.05)
     ax1.set_ylabel("盲态外部队列 2026-02 / 时间后半程验证 AUC")
-    ax1.set_title("A. 三大研究轴（13项核心终点）盲态外部验证头对头对比：156维物理 Set_Bio 与 100%归一化 2,233维全量组学高度一致",
+    ax1.set_title("A. 三大研究轴（13项核心终点）盲态外部验证头对头对比：156维物理 Set_Bio 与 100%归一化 2,212维全量组学高度一致",
                   fontsize=11.5, fontweight="bold", color="#16325c")
     ax1.legend(loc="lower right", fontsize=9.2, frameon=True)
     ax1.grid(axis="y", alpha=0.2)

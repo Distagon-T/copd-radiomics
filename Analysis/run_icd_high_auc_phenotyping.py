@@ -71,6 +71,7 @@ ICD_RE = re.compile(r"[A-Z]\d{2}(?:\.[0-9xX]+|[xX]{1,2}\d+)?")
 ORD_CSV = Path(r"E:\DICOM\results\ordinal_risk_all_patients_feature_label.csv")
 NORM_PHENO_CSV = Path(r"E:\DICOM\verification_2026_12\normalized_radiomics\all4cohorts_normalized_phenotypes_firstorder.csv")
 AQ_RESCUED_CSV = Path(r"E:\DICOM\verification_2026_12\airquant_rescued\airway_features_all_rescued.csv")
+CALIB_DECLARED_CSV = Path(r"E:\DICOM\verification_2026_12\calibrated_declared_2088.csv")
 OTHER_XLSX = Path(r"E:\DICOM\results\other-info.xlsx")
 INFO05_XLSX = Path(r"E:\DICOM\results\2026-05-info.xlsx")
 DEFAULT_CACHE = Path(r"E:\DICOM\verification_2026_12\icd_high_auc_discovery\fused_2088_cache.pkl")
@@ -206,8 +207,19 @@ def load_or_build_dataset(cache_path: Path = DEFAULT_CACHE, rebuild: bool = Fals
         "Lung_LAA950_pct", "Lung_Perc15_HU",
         "Lobe_RUL_LAA950_pct", "Lobe_LLU_LAA950_pct", "Lobe_RLL_LAA950_pct", "Lobe_LLL_LAA950_pct",
     ]
+    calib_orig_idx = None
+    if CALIB_DECLARED_CSV.is_file():
+        _cdf = pd.read_csv(CALIB_DECLARED_CSV, low_memory=False)
+        calib_orig_idx = _cdf.drop_duplicates("Patient_ID").set_index("Patient_ID")
+    pfolders = df_ord["patient_folder"].astype(str)
     for c in cont_hu_cols:
-        if c in df_ord.columns:
+        calib_key = f"orig_hu::{c}"
+        if calib_orig_idx is not None and calib_key in calib_orig_idx.columns:
+            mapped = pd.to_numeric(pfolders.map(calib_orig_idx[calib_key]), errors="coerce")
+            if c in df_ord.columns:
+                mapped = mapped.combine_first(pd.to_numeric(df_ord[c], errors="coerce"))
+            feat_dict[f"orig_hu::{c}"] = mapped.to_numpy(float)
+        elif c in df_ord.columns:
             feat_dict[f"orig_hu::{c}"] = pd.to_numeric(df_ord[c], errors="coerce").to_numpy(float)
 
     aq_hop_cols = {
@@ -278,14 +290,40 @@ def load_or_build_dataset(cache_path: Path = DEFAULT_CACHE, rebuild: bool = Fals
     )
     hop_prefixed = {f"aq::{c}" for c in aq_hop_cols}
     set_full_cols = [c for c in X_df.columns if c not in hop_prefixed]
+    meta["all_icds_str"] = meta["all_icds"].map(lambda xs: "|".join(xs))
+    if cache_path.exists():
+        try:
+            with open(cache_path, "rb") as fh:
+                old_cache = pickle.load(fh)
+            old_meta = old_cache.get("meta")
+            if isinstance(old_meta, pd.DataFrame) and "patient_folder" in old_meta.columns:
+                extra_cols = [c for c in old_meta.columns if c not in meta.columns]
+                if extra_cols:
+                    meta = meta.merge(
+                        old_meta[["patient_folder"] + extra_cols].drop_duplicates("patient_folder"),
+                        on="patient_folder",
+                        how="left",
+                    )
+        except Exception:
+            pass
+
     tasks = build_flagship_tasks(meta)
-    return {
+    out_data = {
         "meta": meta,
         "X_df": X_df,
         "set_bio_cols": set_bio_cols,
         "set_full_cols": set_full_cols,
         "tasks": tasks,
     }
+    try:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_cache = cache_path.with_suffix(cache_path.suffix + f".tmp.{os.getpid()}")
+        with open(tmp_cache, "wb") as fh:
+            pickle.dump(out_data, fh, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(tmp_cache, cache_path)
+    except Exception:
+        pass
+    return out_data
 
 
 def build_flagship_tasks(meta: pd.DataFrame) -> list[dict]:

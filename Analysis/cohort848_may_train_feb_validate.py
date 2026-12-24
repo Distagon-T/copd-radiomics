@@ -30,6 +30,8 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.svm import LinearSVC
 
+import cohort848_dual_branch_loader as db_loader
+
 
 WORKBOOK = Path(r"C:\Users\Administrator\Documents\cohort848.xlsx")
 FEATURE_TABLE = Path(r"E:\DICOM\results\ordinal_risk_all_patients_feature_label.csv")
@@ -99,7 +101,9 @@ def norm_id(value):
     return s
 
 
-def load_data():
+def load_data(feature_source: str = "legacy"):
+    if feature_source not in db_loader.FEATURE_SOURCE_CHOICES:
+        raise ValueError(f"Unsupported feature_source={feature_source}")
     if not WORKBOOK.exists() or not FEATURE_TABLE.exists():
         raise FileNotFoundError("cohort848 workbook or PatientID feature table is missing.")
     cohort = pd.read_excel(WORKBOOK, sheet_name=0)
@@ -111,6 +115,8 @@ def load_data():
     table = pd.read_csv(FEATURE_TABLE, low_memory=False)
     table["__pid_key"] = table["PatientID"].map(norm_id)
     meta = ["__pid_key", "cohort", "main_icd", "main_diagnosis", "other_icd", "other_diagnosis"]
+    if "source_Patient_ID" in table.columns:
+        meta.append("source_Patient_ID")
     selected = meta + [c for c in CT_17 if c in table.columns]
     if any(c not in table.columns for c in meta):
         raise KeyError(f"Missing diagnostic metadata in feature table: {[c for c in meta if c not in table]}")
@@ -122,6 +128,13 @@ def load_data():
         raise ValueError(f"Expected 848 matched patients, found {len(data)}.")
     if set(data.cohort.dropna().unique()) != {TRAIN_SOURCE, TEST_SOURCE}:
         raise ValueError(f"Unexpected cohort sources: {data.cohort.value_counts().to_dict()}")
+
+    db_info = {"feature_source": "legacy"}
+    if feature_source == "dual-branch-normalized":
+        pid_to_folder = dict(zip(data["__pid_key"].astype(str), data["source_Patient_ID"].astype(str)))
+        data, db_info = db_loader.apply_dual_branch_normalized_To_phenotypes(
+            data, pid_to_folder, pid_key_col="__pid_key"
+        )
 
     data["main_icd"] = data["main_icd"].fillna("").astype(str).str.strip()
     data["icd_group"] = data.main_icd.str.slice(0, 5)
@@ -159,6 +172,7 @@ def load_data():
     data["event_group_365"] = group_1y
     audit = {
         "n": int(len(data)),
+        "feature_source_info": db_info,
         "source_counts": data.cohort.value_counts().sort_index().to_dict(),
         "icd_counts": pd.crosstab(data.icd_group, data.cohort).to_dict(),
         "target_counts": {
@@ -480,11 +494,19 @@ def build_report(data, audit, metrics, predictions, coefficients, comparisons, d
 
 
 def main():
+    global OUT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report-only", action="store_true", help="Rebuild plots/report from saved model results.")
+    parser.add_argument("--feature-source", choices=db_loader.FEATURE_SOURCE_CHOICES, default="legacy",
+                        help="CT feature backend: 'legacy' or 'dual-branch-normalized'.")
+    parser.add_argument("--out-dir", type=Path, default=None, help="Optional custom output directory.")
     args = parser.parse_args()
+    if args.out_dir is not None:
+        OUT = args.out_dir
+    elif args.feature_source != "legacy":
+        OUT = OUT.with_name(OUT.name + "_dual_branch_normalized")
     OUT.mkdir(parents=True, exist_ok=True)
-    data, targets, audit = load_data()
+    data, targets, audit = load_data(feature_source=args.feature_source)
     if args.report_only:
         metrics = pd.read_csv(OUT / "february_validation_metrics.csv")
         predictions = pd.read_csv(OUT / "february_validation_predictions.csv")

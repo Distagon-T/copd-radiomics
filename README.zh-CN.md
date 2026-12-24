@@ -152,13 +152,13 @@ python normalize_ct_batch.py -i E:/DICOM/2026-05-nifti
 
 | 特征 | 含义 | 口径说明 |
 |---|---|---|
-| `Vessel_Volume_mm3` / `Vessel_CSA_mean_mm2` | 肺血管总容积 / 平均单层截面积 | — |
-| `PA_Equivalent_Diameter_mm` | 主肺动脉等效直径 | 来自 `pulmonary_artery` 掩膜 |
+| `Vessel_Volume_mm3` / `Vessel_CSA_mean_mm2` | 肺血管总容积 / 平均轴向截面积（`V / (n_slices * dz)`） | 按真实轴向物理长度 `n_slices * dz` 归一，消除层厚差异 |
+| `PA_Equivalent_Diameter_mm` | 主肺动脉等效直径（`2*sqrt(V / (π * n_slices * dz))`） | 来自 `pulmonary_artery` 掩膜，跨层厚不变 |
 | `BronchoArtery_Ratio` | 支气管-动脉比（代理值） | 由 AirQuant MATLAB 计算 |
-| `CAC_Agatston` / `CAC_Mass_mg` | 整心掩膜钙化 Agatston / 质量积分（HU≥130） | 含瓣膜/主动脉根钙化，数值高于纯冠脉标准 |
+| `CAC_Agatston` / `CAC_Mass_mg` | 整心掩膜钙化 Agatston / 质量积分（`HU≥130`、连通斑块面积 `≥1.0 mm²` 并乘 `dz/3.0`） | 含瓣膜/主动脉根钙化，须在连续 HU 图（未做 `25-HU` 向下取整）上提取 |
 | `EpiFat_Volume_mm3` / `EpiFat_Mean_HU` / `FAI_pericoronary_HU` | 心包/冠周脂肪体积与衰减代理（HU∈[-190,-30]） | 基于心脏膨胀区域代理，非冠脉中心线追踪 |
 | `Aorta_Outer_Mean_Diameter_mm` / `Aorta_Wall_Fraction` / `Aorta_Wall_Thickness_mm_approx` | 主动脉外径 / 壁占比 / 形态学壁厚代理 | 平扫无管腔分割的形态学代理 |
-| `CardioThoracic_Ratio` | 心胸比 | 最大心脏宽度 / 肺宽度 |
+| `CardioThoracic_Ratio` | 心胸比（有效胸腔层最大心脏横径 / 肺横径，保护范围 `[0.15, 1.00]`） | 自动屏蔽肺底极窄残余肺尖伪影层（要求该层肺宽 `>= max(80 mm, 0.5*最大肺宽)`） |
 
 ### 5.2 临床检查文本量化（`extract_exam_quantified_csv.py`）
 

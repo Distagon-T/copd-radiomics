@@ -151,13 +151,13 @@ To cover the grant-application feature checklist (calcium score, epicardial fat,
 
 | Feature | Meaning | Caveat |
 |---|---|---|
-| `Vessel_Volume_mm3` / `Vessel_CSA_mean_mm2` | pulmonary-vessel volume / mean per-slice cross-sectional area | — |
-| `PA_Equivalent_Diameter_mm` | main-PA equivalent diameter (from `pulmonary_artery` mask) | computed in radiomics |
+| `Vessel_Volume_mm3` / `Vessel_CSA_mean_mm2` | pulmonary-vessel volume / mean axial cross-sectional area (`V / (n_slices * dz)`) | normalized by true axial physical length (`n_slices * dz`) for slice-thickness invariance |
+| `PA_Equivalent_Diameter_mm` | main-PA equivalent diameter (`2*sqrt(V / (π * n_slices * dz))` from `pulmonary_artery` mask) | computed in radiomics; invariant to slice spacing `dz` |
 | `BronchoArtery_Ratio` | bronchus–artery ratio (proxy = airway `Din_mean_all` / PA equivalent diameter) | **computed in AirQuant MATLAB** (`compute_airway_features.m`), not in radiomics; ratio is a proxy |
-| `CAC_Agatston` / `CAC_Mass_mg` | coronary-calcium Agatston & mass score on whole-heart mask (HU≥130, per-slice connected lesions) | whole-heart definition includes valve/aortic-root calcification → larger than clinical coronary Agatston |
+| `CAC_Agatston` / `CAC_Mass_mg` | coronary-calcium Agatston & mass score on whole-heart mask (`HU≥130`, connected lesion area `≥1.0 mm²`, scaled by `dz/3.0`) | whole-heart definition includes valve/aortic-root calcification; must be computed on continuous-HU CT (pre-`25-HU` floor) |
 | `EpiFat_Volume_mm3` / `EpiFat_Mean_HU` / `FAI_pericoronary_HU` | epicardial/pericoronary fat volume & attenuation (HU∈[−190,−30] within dilated heart) | FAI is a regional proxy; needs coronary centerlines for clinical-grade FAI |
 | `Aorta_Outer_Mean_Diameter_mm` / `Aorta_Wall_Fraction` / `Aorta_Wall_Thickness_mm_approx` | aorta outer diameter; wall fraction; morphological wall-thickness proxy | wall thickness is a morphology proxy (non-contrast CT lacks lumen segmentation) |
-| `CardioThoracic_Ratio` | cardiothoracic ratio (max heart width / lung width) | — |
+| `CardioThoracic_Ratio` | cardiothoracic ratio (max heart width / valid mid-thoracic lung width, clipped to `[0.15, 1.00]`) | filters basal narrow-lung-tip slices (`lung width >= max(80 mm, 0.5 * max_lung_width)`) |
 
 All 12 columns are whitelisted in `is_feature()` (prefixes `EpiFat_/FAI_/Aorta_/BronchoArtery_/CardioThoracic_` added) so downstream LASSO/SVM modeling picks them up automatically.
 

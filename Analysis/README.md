@@ -137,15 +137,17 @@
 
 ## 8. `cohort848` 纵向心肺事件与 CT 表型增量研究（最新）
 
-> 核心方法与前瞻计划见 [`cohort848_longitudinal_collection_plan.md`](cohort848_longitudinal_collection_plan.md)。
+> 核心方法与前瞻计划见 [`cohort848_longitudinal_collection_plan.md`](cohort848_longitudinal_collection_plan.md)。  
+> **双分支归一化与 100% 破环气道统一底座（`cohort848_dual_branch_loader.py`）**：以下五支分析脚本默认保持 `--feature-source legacy`（100% 复现历史未归一化基线，不覆盖既有目录），传入 **`--feature-source dual-branch-normalized`**（可选加 `--include-bar` 纳入 `BronchoArtery_Ratio` 构成 18 项表型）即可一键切换至「`1×1×1 mm³ + σ=0.5 mm + 25-HU` 100% 归一化组学 + 连续 HU 钙化双分支保护 + `kernel=0` 树干优先破环 100% 恢复 `AirQuant` + `0 Energy` 去混杂」统一新特征底座，并自动输出至 `*_dual_branch_normalized/` 独立子目录。
 
 | 脚本 | 用途 | 输出目录 |
 |---|---|---|
-| `analyze_cohort848_events.py` | 对 848 例队列（2026-05 + 2026-02）直接用全量 2280 维组学做全期/1年/`late_vs_early_cp` 嵌套 CV 与跨队列验证 | `cohort848_event_radiomics/`、`cohort848_one_year_radiomics/`、`cohort848_late_vs_early_cp_radiomics/` |
-| `cohort848_ct_phenotype_incremental.py` | **主基座**：10 项临床变量 vs 预设 4 轴 17 项 CT 表型（实质/气道/血管/心脏）在 180 天/1 年事件上的配对嵌套 CV、DeLong、NRI/IDI、DCA 与构造效度分析 | `cohort848_ct_phenotype_incremental/` |
-| `cohort848_one_year_incremental.py` | 1 年呼吸 / 心血管 / 并集事件专项配对嵌套 CV + May 训练 → Feb 外部验证 | `cohort848_one_year_incremental/` |
-| `cohort848_all_event_incremental.py` | 全随访期呼吸 / 心血管 / 并集事件的临床 vs CT 增量分析与 DCA | `cohort848_all_event_incremental/` |
-| `cohort848_may_train_feb_validate.py` | 严格时间/批次留出验证（`2026-05` 全量调参训练 → `2026-02` 独立验证） | `cohort848_may_train_feb_validate/` |
+| `cohort848_dual_branch_loader.py` | 共享双分支特征升级加载器：将 848 例患者无损对齐至 `05+02` 100% 归一化组学与 100% 破环 `AirQuant` 表，保护连续 HU 钙化并施加 `CTR` 边界保护与 `0 Energy` 过滤 | —（供下述 5 支管线调用） |
+| `analyze_cohort848_events.py` | 对 848 例队列（2026-05 + 2026-02）直接用全量组学做全期/1年/`late_vs_early_cp` 嵌套 CV 与跨队列验证（支持 `--feature-source dual-branch-normalized`） | `cohort848_event_radiomics*/`、`cohort848_one_year_radiomics*/` |
+| `cohort848_ct_phenotype_incremental.py` | **主基座**：10 项临床变量 vs 预设 4 轴 17/18 项 CT 表型（实质/气道/血管/心脏）在 180 天/1 年事件上的配对嵌套 CV、DeLong、NRI/IDI、DCA 与构造效度分析（支持 `--feature-source dual-branch-normalized --include-bar`） | `cohort848_ct_phenotype_incremental*/` |
+| `cohort848_one_year_incremental.py` | 1 年呼吸 / 心血管 / 并集事件专项配对嵌套 CV + May 训练 → Feb 外部验证（支持 `--feature-source dual-branch-normalized --include-bar`） | `cohort848_one_year_incremental*/` |
+| `cohort848_all_event_incremental.py` | 全随访期呼吸 / 心血管 / 并集事件的临床 vs CT 增量分析与 DCA（支持 `--feature-source dual-branch-normalized --include-bar`） | `cohort848_all_event_incremental*/` |
+| `cohort848_may_train_feb_validate.py` | 严格时间/批次留出验证（`2026-05` 全量调参训练 → `2026-02` 独立验证，支持 `--feature-source dual-branch-normalized`） | `cohort848_may_train_feb_validate*/` |
 | `build_cohort848_longitudinal_summary_report.py` | 汇总 1 年与全期增量对比及样本量测算，生成自包含 HTML 汇总报告 | `cohort848_longitudinal_summary_report.html` |
 
 ---
