@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-新版论文初稿（Word .docx + Markdown 升级）与 961 例清洁四象限实测得分/真实 CT 图谱生成器
+新版论文初稿（Word .docx + Markdown 升级）与 961 例清洁+V2 四象限实测得分/真实 CT 图谱生成器
 (export_forensic_patient_scores_and_docx.py)
 =========================================================================================
-1. 从 P0–P2 清洁特征空间重新导出 961 例 J44 患者的逐例清洁 P_RH / P_AF / Quadrant / 物理指标 /
-   共病病因学（高血压、冠心病、慢性肾病、糖尿病、机械通气、否定词感知放射科报告与 cohort848 指标）表
+1. 从 CleanBio_V2 物理精确特征空间重新导出 961 例 J44 患者的逐例 P_RH / P_AF / Quadrant /
+   清洁解剖与任务书 V2 指标（球开运算 BV5/TBV%、去噪非门控 CAC、局部伴行 BAR、三维膈穹窿高度）/
+   共病病因学（高血压、冠心病、慢性肾病、糖尿病、机械通气、否定词感知报告与 cohort848 指标）表
    (`forensic_j44_961_patient_scores.csv`) 及汇总 JSON (`forensic_quadrant_etiology_and_cases.json`)；
 2. 从内部留出批次 2026-02 (n=370) 遴选 Q0 / Q1 / Q2 / Q3 各 1 例典型脱敏患者，加载其真实 1×1×1 mm³
    平扫胸部 CT 与 TotalSegmentator 掩膜，渲染 300-DPI 出版级 **图 3**
-   (`fig_forensic3_representative_4quadrant_ct_atlas.png`，仅标注 100% 清洁物理指标：LA/RA 容积、
-   RV/LV、横断面 Wells PA/AscAo、隆突上横断面气管指数 TI、原始连续 HU LAA-950%)；
-3. 自动升级 `docs/MANUSCRIPT_SINGLE_SCAN_THREE_AXIS_CT_2026.md`（补充 Figure 3 图注、研究流程图及伦理/代码声明），
-   并直接编译生成排版精美的 **Microsoft Word (.docx) 学术论文初稿**（三线表、中英文双语摘要、IMRaD 全文、
-   Tables 1–6、嵌入式 300-DPI Figures 1–3、附录 A 与 34 条核实文献），保存于：
+   (`fig_forensic3_representative_4quadrant_ct_atlas.png`，标注 LA/RA 容积、RV/LV、横断面 Wells PA/AscAo、
+   V2 球开运算 BV5/TBV%、隆突上横断面气管指数 TI 与原始连续 HU LAA-950%)；
+3. 自动升级 `docs/MANUSCRIPT_SINGLE_SCAN_THREE_AXIS_CT_2026.md` 并编译生成排版精美的 **Microsoft Word (.docx)**
+   学术论文初稿（三线表、中英文双语摘要、IMRaD 全文、表 1、表 2A V1→V2 校准表、表 2B 头对头消融表、表 3–6、
+   嵌入式 300-DPI Figures 1–3、附录 A 与 38 条核实文献），保存于：
    - `D:\\copd-radiomics\\单次平扫胸部CT_一扫三维_修订版论文初稿_2026.docx`
    - `D:\\copd-radiomics\\docs\\单次平扫胸部CT_一扫三维_修订版论文初稿_2026.docx`
 """
@@ -40,13 +41,12 @@ from matplotlib.gridspec import GridSpec
 import numpy as np
 import pandas as pd
 from scipy.ndimage import binary_erosion
-from scipy.stats import chi2_contingency, kruskal
 import SimpleITK as sitk
 from sklearn.metrics import roc_curve
 from sklearn.model_selection import StratifiedKFold
 
 from docx import Document
-from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
+from docx.enum.table import WD_ALIGN_VERTICAL, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
@@ -134,7 +134,6 @@ def render_ct_pair_for_patient(cohort: str, folder: str) -> tuple[np.ndarray, np
     ]
     masks = {m: sitk.GetArrayFromImage(sitk.ReadImage(str(sdir / f"{m}.nii.gz"))) > 0 for m in rois}
 
-    # Best 4-chamber heart axial slice
     score_h = (
         masks["heart_atrium_left"].sum(axis=(1, 2)) * 1.4
         + masks["heart_atrium_right"].sum(axis=(1, 2)) * 1.2
@@ -154,7 +153,6 @@ def render_ct_pair_for_patient(cohort: str, folder: str) -> tuple[np.ndarray, np
     sy, sx = _crop_square(ref_h, pad=36)
     heart_img = (np.clip(np.flipud(rgb_h[sy, sx]), 0, 1) * 255).astype(np.uint8)
 
-    # Best main PA bifurcation axial slice
     score_pa = masks["pulmonary_artery"].sum(axis=(1, 2)) * 1.6 + masks["aorta"].sum(axis=(1, 2)) * 0.6
     zp = int(np.argmax(score_pa))
     rgb_p = _window_rgb(ct_arr[zp], wl=40, ww=380)
@@ -171,6 +169,7 @@ def export_patient_scores_and_ct_atlas() -> tuple[pd.DataFrame, dict, Path]:
     ds = build_clean_1589_dataset()
     meta = ds["meta"]
     Xc = ds["X_clean"]
+    aud = ds["audit_df"]
     coh = meta["cohort"].to_numpy(str)
     is_j44 = meta["main_icd3"].to_numpy(str) == "J44"
     idx_j44 = np.flatnonzero(is_j44)
@@ -240,6 +239,10 @@ def export_patient_scores_and_ct_atlas() -> tuple[pd.DataFrame, dict, Path]:
         "LAA950_pct": Xc.iloc[idx_j44]["orig_hu::Lung_LAA950_pct"].to_numpy(float),
         "Perc15_HU": Xc.iloc[idx_j44]["orig_hu::Lung_Perc15_HU"].to_numpy(float),
         "Pi10_mm": Xc.iloc[idx_j44]["aq::Pi10"].to_numpy(float),
+        "V2_BV5_pct": Xc.iloc[idx_j44]["v2::BV5_TBV_pct"].to_numpy(float),
+        "V2_LocalBAR_gt1_pct": Xc.iloc[idx_j44]["v2::Local_Companion_BAR_gt1_pct"].to_numpy(float),
+        "V2_Denoised_CAC_Agatston": aud.iloc[idx_j44]["v2::Denoised_NonGated_CAC_Agatston"].to_numpy(float),
+        "V2_DomeHeight_mm": Xc.iloc[idx_j44]["v2::Diaphragm_3D_DomeHeight_Mean_mm"].to_numpy(float),
         "Vent_any": (pd.to_numeric(meta.iloc[idx_j44]["Vent_hours"], errors="coerce").fillna(0) > 0).astype(int).to_numpy(),
         "ICU_any": (pd.to_numeric(meta.iloc[idx_j44]["ICU_days"], errors="coerce").fillna(0) > 0).astype(int).to_numpy(),
     })
@@ -259,7 +262,6 @@ def export_patient_scores_and_ct_atlas() -> tuple[pd.DataFrame, dict, Path]:
         quads.append("Q0_LowBoth" if (not hr and not ha) else ("Q1_HighRH_Only" if (hr and not ha) else ("Q2_HighAF_Only" if (not hr and ha) else "Q3_HighBoth")))
     df["Quadrant"] = quads
 
-    # Merge cohort848 NT-proBNP, eGFR, comorbidities, and outcomes
     c848 = pd.read_excel(COHORT848_XLSX)
     c848["nid"] = c848["pid"].map(nid)
     c848 = c848[c848["nid"] != ""].drop_duplicates("nid").set_index("nid")
@@ -274,7 +276,6 @@ def export_patient_scores_and_ct_atlas() -> tuple[pd.DataFrame, dict, Path]:
     csv_out = OUT_DIR / "forensic_j44_961_patient_scores.csv"
     df.to_csv(csv_out, index=False, encoding="utf-8-sig")
 
-    # Compute exact etiology & clinical stats per quadrant (Pooled 961 & Holdout 2026-02 n=370)
     q_order = ["Q0_LowBoth", "Q1_HighRH_Only", "Q2_HighAF_Only", "Q3_HighBoth"]
     q_stats = {}
     d02 = df[df["cohort"] == "2026-02"].copy()
@@ -294,6 +295,8 @@ def export_patient_scores_and_ct_atlas() -> tuple[pd.DataFrame, dict, Path]:
             "AnyHit_02_pct": float((sq_02["hit_count"] >= 1).mean() * 100.0),
             "Multi2_02_pct": float((sq_02["hit_count"] >= 2).mean() * 100.0),
             "LAA950_med_961": float(sq_all["LAA950_pct"].median()),
+            "BV5_med_961": float(sq_all["V2_BV5_pct"].median()),
+            "CAC_ge100_961_pct": float((sq_all["V2_Denoised_CAC_Agatston"] >= 100.0).mean() * 100.0),
             "LA_mL_med_961": float(sq_all["LA_mL"].median()),
             "RA_mL_med_961": float(sq_all["RA_mL"].median()),
             "PA_AscAo_med_961": float(sq_all["PA_AscAo"].median()),
@@ -311,9 +314,8 @@ def export_patient_scores_and_ct_atlas() -> tuple[pd.DataFrame, dict, Path]:
             "n_0hit_bnp": int(sq_0h["NTproBNP"].notna().sum()),
         }
 
-    # Pick 4 clean, prototypical Holdout 2026-02 representative patients (with complete masks & clean values)
     rep_cases = {}
-    d02_ok = d02.dropna(subset=["LA_mL", "RA_mL", "RV_LV", "PA_AscAo", "Trachea_TI", "LAA950_pct"]).copy()
+    d02_ok = d02.dropna(subset=["LA_mL", "RA_mL", "RV_LV", "PA_AscAo", "Trachea_TI", "LAA950_pct", "V2_BV5_pct"]).copy()
     selectors = {
         "Q0_LowBoth": lambda s: s[(s["Quadrant"] == "Q0_LowBoth") & (s["hit_count"] == 0)].assign(
             score=-s["P_RH"] - s["P_AF"] - np.abs(s["LA_mL"] - 48.0) / 50.0
@@ -361,18 +363,18 @@ def export_patient_scores_and_ct_atlas() -> tuple[pd.DataFrame, dict, Path]:
             "RV_LV": float(best["RV_LV"]),
             "PA_AscAo": float(best["PA_AscAo"]),
             "PA_Ao_Vol": float(best["PA_Ao_Vol"]),
+            "V2_BV5_pct": float(best["V2_BV5_pct"]),
             "Trachea_TI": float(best["Trachea_TI"]),
             "LAA950_pct": float(best["LAA950_pct"]),
             "NTproBNP": float(best["NTproBNP"]) if pd.notna(best["NTproBNP"]) else None,
         }
 
-    # Render clean 300-DPI Figure 3: 4 Representative Holdout 2026-02 Patients with Clean Physical Metrics ONLY
     fig3 = plt.figure(figsize=(16.5, 9.4), facecolor="white")
     gs3 = GridSpec(2, 4, figure=fig3, hspace=0.38, wspace=0.14)
     fig3.suptitle(
-        "图 3：内部留出批次 2026-02 四象限代表患者真实三维平扫 CT 切面与清洁解剖测量对照\n"
-        "（上排：心腔四腔切面 [紫=LA, 青=RA, 橙=RV, 绿=LV]；下排：主肺动脉分叉切面 [黄=PA, 红=Ao, 蓝=Trachea]；全部标注清洁指标）",
-        fontsize=12.4, fontweight="bold", color="#1a365d", y=0.97,
+        "图 3：内部留出批次 2026-02 四象限代表患者真实三维平扫 CT 切面与 V2 物理精确测量对照\n"
+        "（上排：心腔四腔切面 [紫=LA, 青=RA, 橙=RV, 绿=LV]；下排：主肺动脉分叉切面 [黄=PA, 红=Ao, 蓝=Trachea]；含 V2 球开运算 BV5/TBV%）",
+        fontsize=12.2, fontweight="bold", color="#1a365d", y=0.97,
     )
     q_titles = {
         "Q0_LowBoth": ("Case-Q0 双低代偿型", "#2b6cb0"),
@@ -406,7 +408,7 @@ def export_patient_scores_and_ct_atlas() -> tuple[pd.DataFrame, dict, Path]:
         for sp in ax_p.spines.values():
             sp.set_edgecolor("#64748b"); sp.set_linewidth(1.4)
         ax_p.set_xlabel(
-            f"Wells PA/AscAo={cinfo['PA_AscAo']:.2f} | 3D PA/Ao={cinfo['PA_Ao_Vol']:.2f}\n"
+            f"Wells PA/AscAo={cinfo['PA_AscAo']:.2f} | V2 BV5/TBV={cinfo['V2_BV5_pct']:.1f}%\n"
             f"隆突上气管TI={cinfo['Trachea_TI']:.2f} | 连续HU LAA950={cinfo['LAA950_pct']:.1f}%",
             fontsize=8.3, color="#334155", labelpad=5,
         )
@@ -427,13 +429,13 @@ def export_patient_scores_and_ct_atlas() -> tuple[pd.DataFrame, dict, Path]:
     with open(OUT_DIR / "forensic_quadrant_etiology_and_cases.json", "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)
 
-    print("[1] Exported clean 961-patient scores, comorbidity etiology stats & Figure 3 CT Atlas ->", fig3_path)
+    print("[1] Exported V2-upgraded 961-patient scores, comorbidity etiology stats & Figure 3 CT Atlas ->", fig3_path)
     for qk in q_order:
         qs = q_stats[qk]
         print(
             f"    {qk:15s}: n02={qs['n_02']:3d} ({qs['pct_02']:4.1f}%) | J96={qs['J96_02_pct']:4.1f}% I27={qs['I27_02_pct']:4.1f}% I48={qs['I48_02_pct']:4.1f}% "
-            f"| LAA950={qs['LAA950_med_961']:4.1f}% LA={qs['LA_mL_med_961']:5.1f}mL | HTN={qs['HTN_961_pct']:4.1f}% CAD={qs['CAD_961_pct']:4.1f}% CKD={qs['CKD_961_pct']:4.1f}% "
-            f"| Vent={qs['Vent_961_pct']:4.1f}% | BNP(all/0Hit)={qs['BNP_med_all']:.0f}/{qs['BNP_med_0hit']:.0f}"
+            f"| LAA950={qs['LAA950_med_961']:4.1f}% BV5={qs['BV5_med_961']:4.1f}% LA={qs['LA_mL_med_961']:5.1f}mL | HTN={qs['HTN_961_pct']:4.1f}% CAD={qs['CAD_961_pct']:4.1f}% "
+            f"| BNP(all/0Hit)={qs['BNP_med_all']:.0f}/{qs['BNP_med_0hit']:.0f}"
         )
     return df, payload, fig3_path
 
@@ -447,7 +449,6 @@ def _set_cell_shading(cell, fill_hex: str):
 
 
 def _set_three_line_table_borders(table):
-    """Apply clean Lancet/Radiology academic three-line table (三线表) borders."""
     tblPr = table._tbl.tblPr
     borders = parse_xml(
         f'<w:tblBorders {nsdecls("w")}>'
@@ -461,17 +462,16 @@ def _set_three_line_table_borders(table):
 
 
 def _add_formatted_runs(p, text: str, base_size: float = 10.5, base_color=RGBColor(0x1E, 0x29, 0x3B), base_bold: bool = False):
-    """Parse **bold**, `code`, and *italic* inline Markdown spans cleanly into Word runs."""
-    # Clean inline LaTeX math symbols to crisp Unicode for native Word readability
     clean = text.replace(r"$\Delta\text{AUC}", "ΔAUC").replace(r"\Delta\text{AUC}", "ΔAUC")
-    clean = clean.replace(r"$P", "P").replace(r"\rho", "ρ").replace(r"\kappa", "κ").replace(r"\tau", "τ")
+    clean = clean.replace(r"$P", "P").replace(r"\rho", "ρ").replace(r"\kappa", "κ").replace(r"\tau", "τ").replace(r"\sigma", "σ")
+    clean = clean.replace(r"\neg", "¬").replace(r"\in", "∈").replace(r"\rightarrow", "→").replace(r"\Delta z", "Δz")
     clean = clean.replace(r"\text{RH}", "RH").replace(r"\text{AF}", "AF").replace(r"\text{Air}", "Air")
-    clean = clean.replace(r"\text{OR}", "OR").replace(r"\text{mL/min/1.73 m}^2", "mL/min/1.73 m²")
+    clean = clean.replace(r"\text{OR}", "OR").replace(r"\text{CSA}", "CSA").replace(r"\text{EDT}", "EDT").replace(r"\text{ mm}", " mm")
+    clean = clean.replace(r"\text{mL/min/1.73 m}^2", "mL/min/1.73 m²")
     clean = clean.replace(r"\times 10^{-", "×10⁻").replace(r"\times 10^{", "×10^")
     clean = clean.replace(r"\ge", "≥").replace(r"\le", "≤").replace(r"\approx", "≈").replace(r"\beta", "β").replace(r"\pi", "π")
     clean = clean.replace("_{\\text{RH}}", "_RH").replace("_{\\text{AF}}", "_AF").replace("_{RH}", "_RH").replace("_{AF}", "_AF")
     clean = clean.replace("$", "").replace("\\ ", " ").replace("\\", "")
-    # Tidy residual brace pairs
     clean = re.sub(r"\{([^{}]+)\}", r"\1", clean)
 
     token_re = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)")
@@ -512,7 +512,6 @@ def add_md_table_to_doc(doc: Document, md_lines: list[str]):
         s = ln.strip().strip("|")
         cells = [c.strip() for c in re.split(r"(?<!\\)\|", s)]
         rows.append(cells)
-    # Remove separator row (---)
     if len(rows) >= 2 and all(re.match(r"^:?-{2,}:?$", c.strip()) for c in rows[1]):
         header = rows[0]
         body = rows[2:]
@@ -525,9 +524,7 @@ def add_md_table_to_doc(doc: Document, md_lines: list[str]):
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     _set_three_line_table_borders(tbl)
 
-    # Header row
     hdr_cells = tbl.rows[0].cells
-    # Repeat header row on page breaks
     trPr = tbl.rows[0]._tr.get_or_add_trPr()
     trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
     for j, htxt in enumerate(header):
@@ -538,9 +535,8 @@ def add_md_table_to_doc(doc: Document, md_lines: list[str]):
         p.paragraph_format.space_before = Pt(3)
         p.paragraph_format.space_after = Pt(3)
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER
-        _add_formatted_runs(p, htxt, base_size=8.2, base_color=RGBColor(0x0F, 0x29, 0x4A), base_bold=True)
+        _add_formatted_runs(p, htxt, base_size=8.0, base_color=RGBColor(0x0F, 0x29, 0x4A), base_bold=True)
 
-    # Data rows
     for i, rdata in enumerate(body):
         rcells = tbl.rows[i + 1].cells
         bg = "F8FAFC" if i % 2 == 1 else "FFFFFF"
@@ -553,7 +549,7 @@ def add_md_table_to_doc(doc: Document, md_lines: list[str]):
             p.paragraph_format.space_before = Pt(2)
             p.paragraph_format.space_after = Pt(2)
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER
-            _add_formatted_runs(p, val, base_size=7.8, base_color=RGBColor(0x1E, 0x29, 0x3B), base_bold=(j == 0 and i == 0))
+            _add_formatted_runs(p, val, base_size=7.6, base_color=RGBColor(0x1E, 0x29, 0x3B), base_bold=(j == 0 and i == 0))
 
     doc.add_paragraph().paragraph_format.space_after = Pt(4)
 
@@ -562,44 +558,40 @@ def upgrade_md_and_build_docx(etiology_payload: dict, fig3_path: Path):
     ms_md_path = ROOT / "docs" / "MANUSCRIPT_SINGLE_SCAN_THREE_AXIS_CT_2026.md"
     md_text = ms_md_path.read_text(encoding="utf-8")
 
-    # Add Figure 3 legend & Ethics/Code Availability into Markdown manuscript if not yet present
     if "fig_forensic3_representative_4quadrant_ct_atlas.png" not in md_text:
         fig3_legend = (
             "- **图 3（`fig_forensic3_representative_4quadrant_ct_atlas.png`，由 `Analysis/export_forensic_patient_scores_and_docx.py` 自动渲染）**："
             "内部留出批次 `2026-02` 中 `Q0 / Q1 / Q2 / Q3` 四象限典型脱敏患者的真实 `1×1×1 mm³` 平扫胸部 CT 切面叠加图"
-            "（上排：四心腔切面；下排：主肺动脉分叉切面），全部标注经物理核验的清洁解剖与连续 HU 测量值"
-            "（左/右心房容积、`RV/LV`、横断面 Wells `PA/AscAo`、三维 `PA/Ao`、隆突上气管指数与连续 HU `LAA-950%`）。\n"
+            "（上排：四心腔切面；下排：主肺动脉分叉切面），全部标注经物理核验的清洁解剖、连续 HU 与任务书 V2 指标"
+            "（左/右心房容积、`RV/LV`、横断面 Wells `PA/AscAo`、V2 三维球开运算 `BV5/TBV%`、隆突上气管指数与连续 HU `LAA-950%`）。\n"
             "\n---\n\n"
             "## 伦理声明、利益冲突与代码可及性（Declarations & Code Availability）\n\n"
             "- **伦理审批（Ethics Approval）**：本研究为回顾性脱敏数据分析（对应北京市自然科学基金重点项目 `L256014`）；正式投稿前须在院内补齐医院医学伦理委员会批件编号（IRB Approval No. `[待医院伦理办补填]`）及豁免知情同意说明。\n"
-            "- **代码可复现性（Code Availability）**：全部预处理修复（`normalize_ct_batch.py`）、主动脉掩膜保护（`batch_segment_*.py`）、清洁解剖/连续 HU 指标重算（`Analysis/compute_clean_anatomical_and_hu_metrics_1589.py`）、P0–P2 重构分析（`Analysis/run_forensic_reanalysis_p0_to_p3.py`）、P3 自动论文编译（`Analysis/compile_forensic_manuscript_and_figures.py`）及 33 项 `pytest` 单元测试均已开源归档于 `https://github.com/Distagon-T/copd-radiomics`。\n"
+            "- **代码可复现性（Code Availability）**：全部预处理修复（`normalize_ct_batch.py`）、主动脉掩膜保护（`batch_segment_*.py`）、清洁解剖/连续 HU 指标重算（`Analysis/compute_clean_anatomical_and_hu_metrics_1589.py`）、任务书 6 大类 V2 物理精确算子提取（`Analysis/compute_v2_taskbook_biomarkers_1589.py`）、P0–P2 重构与头对头消融（`Analysis/run_forensic_reanalysis_p0_to_p3.py`）、P3 自动论文编译（`Analysis/compile_forensic_manuscript_and_figures.py`）及自动化 `pytest` 单元测试均已开源归档于 `https://github.com/Distagon-T/copd-radiomics`。\n"
         )
         md_text = md_text.replace("\n---\n\n## 附录 A：", "\n" + fig3_legend + "\n---\n\n## 附录 A：")
         ms_md_path.write_text(md_text, encoding="utf-8")
 
-    # Build publication-formatted Word .docx directly from the verified Markdown + 300-DPI Figures 1-3!
     doc = Document()
     for sec in doc.sections:
         sec.top_margin = Cm(2.0)
         sec.bottom_margin = Cm(2.0)
         sec.left_margin = Cm(2.0)
         sec.right_margin = Cm(2.0)
-        # Header & Footer
         hdr = sec.header.paragraphs[0]
         hdr.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        r_h = hdr.add_run("单次平扫胸部 CT「一扫三维」定量影像表型研究（修订版论文初稿 · 2026）")
+        r_h = hdr.add_run("单次平扫胸部 CT「一扫三维」定量影像表型研究（V2 物理精确升级修订版 · 2026）")
         r_h.font.size = Pt(8.5)
         r_h.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
         r_h.font.name = "微软雅黑"
 
         ftr = sec.footer.paragraphs[0]
         ftr.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        r_f = ftr.add_run("北京市自然科学基金-大兴创新联合基金重点项目（L256014）  |  TRIPOD+AI & IBSI 合规修订版")
+        r_f = ftr.add_run("北京市自然科学基金-大兴创新联合基金重点项目（L256014）  |  TRIPOD+AI & IBSI 合规 V2 升级版")
         r_f.font.size = Pt(8.5)
         r_f.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
         r_f.font.name = "微软雅黑"
 
-    # Base Normal style
     st_norm = doc.styles["Normal"]
     st_norm.font.name = "微软雅黑"
     st_norm.font.size = Pt(10.5)
@@ -607,9 +599,9 @@ def upgrade_md_and_build_docx(etiology_payload: dict, fig3_path: Path):
     st_norm.paragraph_format.space_after = Pt(5)
 
     fig_files = {
-        "fig1": (OUT_DIR / "fig_forensic1_allcomer_benchmarks_and_spectrum.png", "图 1. 留出批次 2026-02 全人群零剔除主终点（P1–P8）模型对照与早→晚半程气道谱系纹理消融"),
+        "fig1": (OUT_DIR / "fig_forensic1_allcomer_benchmarks_and_spectrum.png", "图 1. 留出批次 2026-02 全人群主终点（P1–P9）P0 vs V2 头对头消融、早→晚半程气道谱系验证与任务书 V2 六大类算子表现"),
         "fig2": (OUT_DIR / "fig_forensic2_2d_quadrants_bnp_and_firth_prognosis.png", "图 2. 双轴相关心肺表型四象限、基线 0-Hit NT-proBNP、否定词感知报告一致性与 Firth 惩罚纵向回归"),
-        "fig3": (fig3_path, "图 3. 留出批次 2026-02 四象限典型脱敏患者真实三维平扫 CT 四心腔与主肺动脉分叉切面图谱"),
+        "fig3": (fig3_path, "图 3. 留出批次 2026-02 四象限典型脱敏患者真实三维平扫 CT 四心腔与主肺动脉分叉切面图谱（含 V2 BV5/TBV%）"),
     }
 
     lines = md_text.splitlines()
@@ -621,13 +613,11 @@ def upgrade_md_and_build_docx(etiology_payload: dict, fig3_path: Path):
             i += 1
             continue
         if ln.strip() == "---":
-            # Subtle divider rule via bottom border on empty paragraph
             p_div = doc.add_paragraph()
             p_div.paragraph_format.space_before = Pt(2)
             p_div.paragraph_format.space_after = Pt(4)
             i += 1
             continue
-        # Markdown Table block
         if ln.lstrip().startswith("|"):
             tbl_lines = []
             while i < len(lines) and lines[i].lstrip().startswith("|"):
@@ -635,7 +625,6 @@ def upgrade_md_and_build_docx(etiology_payload: dict, fig3_path: Path):
                 i += 1
             add_md_table_to_doc(doc, tbl_lines)
             continue
-        # Headings
         if ln.startswith("# "):
             p = doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -651,7 +640,6 @@ def upgrade_md_and_build_docx(etiology_payload: dict, fig3_path: Path):
             p.paragraph_format.space_after = Pt(5)
             p.paragraph_format.keep_with_next = True
             _add_formatted_runs(p, title_txt, base_size=13.0, base_color=RGBColor(0x0F, 0x29, 0x4A), base_bold=True)
-            # Embed Figures 1-3 right under Figure Legends section so the Word draft is 100% self-contained!
             if "图件说明" in title_txt:
                 for fk in ("fig1", "fig2", "fig3"):
                     fp, cap = fig_files[fk]
@@ -684,7 +672,6 @@ def upgrade_md_and_build_docx(etiology_payload: dict, fig3_path: Path):
             _add_formatted_runs(p, ln[5:].strip(), base_size=10.0, base_color=RGBColor(0x0F, 0x29, 0x4A), base_bold=True)
             i += 1
             continue
-        # Bullet or numbered list
         m_bul = re.match(r"^(\s*)[-*]\s+(.*)$", ln)
         m_num = re.match(r"^(\s*)(\d+\.)\s+(.*)$", ln)
         if m_bul:
@@ -704,7 +691,6 @@ def upgrade_md_and_build_docx(etiology_payload: dict, fig3_path: Path):
             i += 1
             continue
 
-        # Standard paragraph
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER if ln.startswith("**Single-Scan Tri-Dimensional") else WD_ALIGN_PARAGRAPH.JUSTIFY
         p.paragraph_format.space_after = Pt(5)

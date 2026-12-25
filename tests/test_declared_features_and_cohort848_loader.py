@@ -221,6 +221,11 @@ def test_p0_toxic_feature_ban_and_negation_aware_nlp_and_firth():
         "norm_rad::heart_atrium_left::original_shape_MeshVolume",
         "aq::Pi10",
         "aq::WA_pct_all",
+        "v2::BV5_TBV_pct",
+        "v2::Local_Companion_BAR_gt1_pct",
+        "v2::Log1p_Denoised_CAC_Agatston",
+        "v2::AQ_NativeTopology_WA_pct_gen3to6",
+        "v2::Diaphragm_3D_DomeHeight_Mean_mm",
     ]:
         assert not fr.is_toxic_or_banned_feature(good), f"Expected allowed: {good}"
 
@@ -240,4 +245,53 @@ def test_p0_toxic_feature_ban_and_negation_aware_nlp_and_firth():
     res = fr.firth_logistic_or(y_sep, x_sep, ["Q2_sparse"])
     or_val = float(res.loc[res["term"] == "Q2_sparse", "OR"].iloc[0])
     assert np.isfinite(or_val) and 5.0 < or_val < 500.0
+
+
+def test_v2_taskbook_physical_operators_bv5_diaphragm_and_local_bar():
+    """Verify V2 3D Euclidean spherical opening BV5/TBV, 3D diaphragm dome height, and local companion BAR."""
+    import compute_v2_taskbook_biomarkers_1589 as v2b
+
+    # 1. V2 BV5/TBV must NOT misclassify the outer shell of a large R=6 mm artery as <5 mm²!
+    vol = np.zeros((50, 70, 70), dtype=bool)
+    yy, xx = np.ogrid[:70, :70]
+    # Thin peripheral vessel: 1-voxel line (CSA = 1 mm² < 5 mm²): 30 voxels
+    vol[10:40, 15, 15] = True
+    # Large central pulmonary artery: radius 6.0 mm (CSA = 113 mm² >> 10 mm²): 30 * 113 = 3390 voxels
+    vol[10:40, (yy - 45) ** 2 + (xx - 45) ** 2 <= 6.0 ** 2] = True
+    true_pct = 30.0 / float(vol.sum()) * 100.0
+    out_bv = v2b.compute_euclidean_spherical_opening_bv5_bv10(vol, (1.0, 1.0, 1.0))
+    # V1 shell bug would report >30%; V2 spherical opening stays within ~2% of true_pct (~0.9%)!
+    assert out_bv["v2::BV5_TBV_pct"] < 5.0
+    assert abs(out_bv["v2::BV5_TBV_pct"] - true_pct) < 3.0
+
+    # 2. V2 3D Diaphragmatic Dome Height: curved dome vs flat hyperinflated base
+    yy2, xx2 = np.ogrid[:60, :60]
+    in_lung = ((yy2 - 30) ** 2 + (xx2 - 30) ** 2) <= 22 ** 2
+    # Curved dome: center rises 24 mm higher than rim
+    curved = np.zeros((60, 60, 60), dtype=np.uint8)
+    flat = np.zeros((60, 60, 60), dtype=np.uint8)
+    for y in range(60):
+        for x in range(60):
+            if not in_lung[y, x]:
+                continue
+            r2 = ((y - 30) ** 2 + (x - 30) ** 2) / (22.0 ** 2)
+            z_base_curved = int(round(5 + 24.0 * max(0.0, 1.0 - r2)))
+            curved[z_base_curved:52, y, x] = 1
+            flat[8:52, y, x] = 1
+    res_curv = v2b.compute_3d_diaphragm_dome_metrics(_make_sitk(curved, (1.0, 1.0, 1.0)), "Right")
+    res_flat = v2b.compute_3d_diaphragm_dome_metrics(_make_sitk(flat, (1.0, 1.0, 1.0)), "Right")
+    assert res_curv["v2::Diaphragm_3D_DomeHeight_Right_mm"] >= 12.0
+    assert res_flat["v2::Diaphragm_3D_DomeHeight_Right_mm"] == 0.0
+
+    # 3. V2 Intraparenchymal Airway-to-Lobe Ratio & Local Companion BAR: dilated bronchus (R=3.5) next to artery (R=2.0) -> BAR > 1.3
+    lobe = np.zeros((50, 70, 70), dtype=bool)
+    lobe[5:45, 5:65, 5:65] = True
+    aw = np.zeros((50, 70, 70), dtype=bool)
+    ves = np.zeros((50, 70, 70), dtype=bool)
+    aw[10:40, (yy - 30) ** 2 + (xx - 28) ** 2 <= 3.5 ** 2] = True
+    ves[10:40, (yy - 30) ** 2 + (xx - 35) ** 2 <= 2.0 ** 2] = True
+    res_bar = v2b.compute_intraparenchymal_airway_and_local_bar(aw, ves, {"RLL": lobe}, (1.0, 1.0, 1.0))
+    assert res_bar["v2::Local_Companion_BAR_mean"] > 1.3
+    assert res_bar["v2::Local_Companion_BAR_gt1_pct"] > 80.0
+
 
