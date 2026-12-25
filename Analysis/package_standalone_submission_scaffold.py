@@ -114,6 +114,7 @@ def main():
         (ROOT / "Analysis" / "build_topjournal_manuscript_and_docx.py", PKG / "02_code" / "build_topjournal_manuscript_and_docx.py"),
         (ROOT / "Analysis" / "build_topjournal_presentation_ppt.py", PKG / "02_code" / "build_topjournal_presentation_ppt.py"),
         (ROOT / "Analysis" / "build_topjournal_explainer_video.py", PKG / "02_code" / "build_topjournal_explainer_video.py"),
+        (ROOT / "Analysis" / "package_standalone_submission_scaffold.py", PKG / "02_code" / "package_standalone_submission_scaffold.py"),
         (ROOT / "tests" / "test_declared_features_and_cohort848_loader.py", PKG / "02_code" / "tests" / "test_declared_features_and_cohort848_loader.py"),
     ]
     for src, dst in core_code:

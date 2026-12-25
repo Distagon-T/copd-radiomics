@@ -1,0 +1,23 @@
+1
+00:00:00,200 --> 00:00:37,088
+Patients with COPD, bronchiectasis, and overlap syndrome frequently harbor unrecognized cardiopulmonary comorbidities. From 1,589 archival scans, a four-stage automated QC gate selected 1,534 clean non-contrast chest CTs for our Single-Scan Tri-Dimensional framework combining continuous-HU densitometry, zero-erosion subepicardial calcium, spherical-opening microvascular BV5, homologous inner-lumen broncho-arterial ratios, and 1.0 mm LoG lobar radiomics.
+
+2
+00:00:37,658 --> 00:01:11,738
+On 357 untouched all-comer primary holdout COPD patients, our locked 129-feature biophysical model achieved AUCs of 0.904 for atrial fibrillation, 0.817 for coded respiratory failure, and 0.759 for secondary cor pulmonale, outperforming Wells PA-to-aorta ratio, generalizing to 598 patients with bronchiectasis at 0.903, with full transparent reporting on 94 second-holdout patients.
+
+3
+00:01:12,283 --> 00:01:32,035
+In standard upright axial orientation, calibrated right-heart and left-atrial probability axes separate four actionable phenotypes: from compensated Q0, to emphysema-driven right-ventricular overload in Q1 with small left atria, to marked left-atrial dilation and atrial fibrillation in Q2 despite mild emphysema, and dual remodeling in Q3.
+
+4
+00:01:32,575 --> 00:01:55,423
+On 498 untouched late-half airway-continuum scans, calibrated airway-vascular geometry raised physical AUC from 0.741 to 0.831, and 1.0 mm LoG peribronchial textures reached 0.930, positioning 75 held-out overlap patients centrally at 0.494.
+
+5
+00:01:55,992 --> 00:02:19,488
+Three five-feature 0-to-100 point bedside nomograms achieved primary holdout AUCs of 0.907 for atrial fibrillation, 0.790 for respiratory failure with a 0.95 calibration slope, and 0.879 for the airway continuum, providing transparent closed-form point-of-care risk estimation.
+
+6
+00:02:20,033 --> 00:02:54,281
+Adjusted for age, sex, 2021 CKD-EPI eGFR, and baseline AF/HF, imaging-only scores correlated with NT-proBNP in both the full and holdout code-free subgroups, with pooled cohort848 code-free medians of 120 in Q0 versus 755 (n=10) and 640 pg/mL (n=6) in Q2 and Q3. Quality-controlled single-scan CT provides a transparent bridge for integrated cardiopulmonary care.

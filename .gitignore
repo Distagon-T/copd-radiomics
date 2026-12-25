@@ -99,3 +99,13 @@ archive/demo_outputs/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# ============ 独立顶刊投稿包 (SingleScan_TriDim_CT_Submission_2026) 全量交付物纳入版本管理 ============
+!SingleScan_TriDim_CT_Submission_2026/
+!SingleScan_TriDim_CT_Submission_2026/**
+SingleScan_TriDim_CT_Submission_2026/**/__pycache__/
+SingleScan_TriDim_CT_Submission_2026/**/*.py[cod]
+SingleScan_TriDim_CT_Submission_2026/**/.pytest_cache/
+SingleScan_TriDim_CT_Submission_2026/**/Thumbs.db
+SingleScan_TriDim_CT_Submission_2026/**/.DS_Store
+
