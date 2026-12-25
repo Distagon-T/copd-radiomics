@@ -249,6 +249,7 @@ def assert_pure_topjournal_ppt(prs: Presentation):
     banned_hyperbole = [
         "铁证", "教科书级", "彻底证伪", "暴涨", "飙升", "零样本机制定律",
         "盲态外部验证队列", "前瞻性双分离", "二维正交心肺", "R_CP = 1 -",
+        "毫秒", "millisecond", "Millisecond",
     ]
     banned_rebuttal = [
         "法医级", "止血", "排雷", "内部审稿", "审稿人", "任务书", "回应影像专家", "伪特征", "P0 剥离",
@@ -729,7 +730,7 @@ def build_topjournal_ppt():
     # =========================================================================
     s10 = prs.slides.add_slide(blank)
     add_header(s10, "三轴 15 特征临床床旁列线图与留出队列校准曲线（图 3、表 7）",
-               "每轴精选 5 项零冗余物理精确指标，化繁为简实现常规平扫 CT 后台毫秒级透明积分与高精度概率校准",
+               "每轴精选 5 项零冗余物理精确指标，化繁为简实现常规平扫 CT 闭式透明积分与概率校准",
                "09 · NOMOGRAMS", 12)
 
     add_picture_fit(s10, FIG_DIR / "Fig3_ThreeAxis_Bedside_Nomograms_and_Calibration.png",
@@ -743,7 +744,7 @@ def build_topjournal_ppt():
         (f"Nomogram-Air5 · 晚半程 AUC = {nom_air['holdout_auc']:.3f}", C_TEAL, C_TEAL_BG,
          f"95% CI {nom_air['holdout_ci']} | Brier = {nom_air['holdout_brier']:.3f}\n单纹理 + 4 项物理即保住高维 95% 效能\n输入：连续HU LAA-950 + 右上叶气道‰ + 同束内腔BAR + Pi10 + LoG方差"),
         ("闭式方程透明部署价值", C_NAVY, C_WHITE,
-         "3 条闭式对数几率方程完整公开于附录 A，支持 PACS/RIS 后处理工作站无黑盒毫秒级实时出报告，临床医师可逐项追溯积分来源。"),
+         "3 条闭式对数几率方程完整公开于附录 A，支持影像后处理工作站透明无黑盒风险计算，临床医师可逐项追溯积分来源。"),
     ]
     for i, (ct, acc, bgc, txt) in enumerate(nom_cards):
         ty = Inches(1.10 + i * 1.50)
@@ -915,7 +916,7 @@ def build_topjournal_ppt():
         ("阶段一 · 独立多中心与配对软/锐利核外部验证", "联合 2–3 家外部三甲医院采集多厂商 CT 及同例软组织核/锐利核配对数据，完成 ComBat 跨中心域校准与外部时间验证。", C_BLUE),
         ("阶段二 · 同期金标准标定与双盲分割质控", "纳入 50–100 例同期经胸超声心动图、肺功能与动脉血气病例，同步开展双名放射科医师盲态勾画 Dice/HD95 及重测信度评价。", C_TEAL),
         ("阶段三 · 前瞻性全因死亡竞争风险随访登记", "对接院外随访与死因登记数据库，建立具完整删失时间的 Fine–Gray 竞争风险模型，定量验证 Q1–Q3 远期心血管与全因生存分化。", C_PURPLE),
-        ("阶段四 · PACS 后台毫秒级 15 特征列线图嵌入", "以 3 条闭式床旁列线图为核心引擎部署至住院/门诊常规胸部 CT 后处理流水线，实现高危左房/右心负荷的自动化呼吸-心内联合预警。", C_NAVY),
+        ("阶段四 · 影像工作流 15 特征床旁列线图嵌入试点", "以 3 条闭式床旁列线图为核心方程嵌入住院/门诊常规胸部 CT 后处理流水线，探索高危左房/右心负荷的呼吸-心内联合分诊。", C_NAVY),
     ]
     for i, (rt, rb, rcol) in enumerate(steps_rd):
         ry = Inches(1.62 + i * 1.28)

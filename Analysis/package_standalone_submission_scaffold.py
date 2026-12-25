@@ -247,15 +247,17 @@ SingleScan_TriDim_CT_Submission_2026/
 │   ├── build_topjournal_presentation_ppt.py                         # 18 页纯顶刊投稿版宽屏汇报 PPTX 自动构建
 │   ├── build_topjournal_explainer_video.py                          # 双场景 1080p 视频生成 (9 幕零错读中文汇报版 + 6 幕英文顶刊 Video Abstract)
 │   └── tests/test_declared_features_and_cohort848_loader.py         # 34 项核心物理算子、零内缩冠脉沟 CAC、否定词解析与数据一致性单元测试
-├── 03_figures/                                                      # 9 幅 300-DPI 顶刊出版级影像组学核心图件
+├── 03_figures/                                                      # 11 幅 300-DPI 顶刊出版级影像组学核心图件（含中英双版列线图与气道图谱）
 │   ├── Fig0_CONSORT_Cohort_and_QC_Flowchart.png                     # 图 0：四级自动化影像/分割 QC 门禁与多批次内部验证 CONSORT 流程图
 │   ├── Fig1_ROC_Curves_AllComer_and_AirwaySpectrum.png              # 图 1：多模型留出 ROC 曲线与 95% Bootstrap 置信带
 │   ├── Fig2_2D_Risk_Quadrants_BCOS_Continuum_and_DCA.png            # 图 2：二维四象限散点、患病率阶梯、BCOS 密度与 DCA 净获益
 │   ├── Fig3_ThreeAxis_Bedside_Nomograms_and_Calibration.png         # 图 3：三轴 15 特征 0–100 分床旁列线图与留出校准曲线
+│   ├── Fig3_EN_ThreeAxis_Bedside_Nomograms_and_Calibration.png      # 图 3 (EN)：纯英文三轴 15 特征床旁列线图与校准曲线（供国际期刊与英文 Video Abstract）
 │   ├── Fig4_Feature_Correlation_Heatmap_and_DomainMatrix.png        # 图 4：QC 后全队列 23 项核心特征聚类热图、六模块矩阵与跨模态耦合
 │   ├── Fig5_L1_LASSO_Nonzero_Coefficients_Forest.png                # 图 5：四大核心终点 L1-LASSO 标准化系数森林图（含 5 折稳定度）
 │   ├── Fig6_Real_CT_FourQuadrant_Cardiac_PA_Atlas.png               # 图 6：留出四象限真实平扫 CT 四心腔与肺动脉分叉图谱（胸骨在上、脊柱在下正置）
 │   ├── Fig7_Real_CT_AirwayContinuum_LoG_Radar_Atlas.png             # 图 7：气道连续谱正置肺窗 CT、1.0 mm LoG 滤波响应热图与六维雷达
+│   ├── Fig7_EN_Real_CT_AirwayContinuum_LoG_Radar_Atlas.png          # 图 7 (EN)：纯英文气道连续谱正置肺窗 CT、1.0 mm LoG 热图与六维雷达
 │   └── Fig8_Construct_Validity_NTproBNP_and_Firth_Longitudinal.png  # 图 8：六域留出验证、共病机制、cohort848 合并 0-Hit BNP (标注每柱 n) 与 Firth 森林图
 ├── 04_manuscript/                                                   # 纯顶刊投稿版中英双语摘要与完整原创论著
 │   ├── MANUSCRIPT_SingleScan_TriDim_CT_TopJournal_2026.md           # Markdown 完整论著（含表 1–表 7 [含表 3B]、33 篇核销文献与附录 A）

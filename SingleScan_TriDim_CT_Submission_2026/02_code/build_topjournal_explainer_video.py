@@ -66,6 +66,7 @@ from run_forensic_reanalysis_p0_to_p3 import (  # noqa: E402
     SEED,
     build_clean_1589_dataset,
     build_clean_endpoints,
+    delong_delta_ci,
     fit_eval_simple_logistic,
 )
 from run_icd_high_auc_phenotyping import fit_calibrated_phenotyper, predict_calibrated_phenotyper  # noqa: E402
@@ -186,6 +187,30 @@ def int_to_cn_speech(n: int) -> str:
     return d[th] + "千" + int_to_cn_speech(rem)
 
 
+def int_to_en_speech(n: int) -> str:
+    """Convert non-negative integer (0..9999) into clear English words so TTS never merges digits into prepositions."""
+    n = int(n)
+    ones = [
+        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+        "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+        "seventeen", "eighteen", "nineteen",
+    ]
+    tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+    if n < 20:
+        return ones[n]
+    if n < 100:
+        t, r = divmod(n, 10)
+        return tens[t] if r == 0 else f"{tens[t]}-{ones[r]}"
+    if n < 1000:
+        h, r = divmod(n, 100)
+        return f"{ones[h]} hundred" if r == 0 else f"{ones[h]} hundred and {int_to_en_speech(r)}"
+    th, r = divmod(n, 1000)
+    if r == 0:
+        return f"{int_to_en_speech(th)} thousand"
+    sep = " and " if r < 100 else ", "
+    return f"{int_to_en_speech(th)} thousand{sep}{int_to_en_speech(r)}"
+
+
 # =========================================================================== #
 # 9-Act Chinese Report Renderers (Split Heatmap & LASSO into Full-Screen Acts!)
 # =========================================================================== #
@@ -206,7 +231,7 @@ def render_cn_act1_vision(t: float, gfrac: float, ctx: dict) -> np.ndarray:
         ("分支二 · 16 靶区六大物理标志物 (CleanBio_129)", "#14B8A6", "#0D2B36",
          "• 三维欧氏球开运算外周微血管 BV5/TBV (r=1.262mm)\n• 分叶气道千分比、Dysanapsis 与同束伴行内腔 BAR>1.0%\n• Wells PA/AscAo、气管 TI、原生 WA%_G3-6 与 3D 膈穹窿"),
         ("分支三 · IBSI 空间纹理与床旁列线图 (2,184维)", "#A78BFA", "#1F1A3B",
-         "• 1mm³ 重采样 + σ=0.5mm 去噪：五肺叶 LoG+心肌 1,425 维纹理\n• 提炼三轴 15 特征 0–100 分列线图，后台毫秒级转化"),
+         "• 1mm³ 重采样 + σ=0.5mm 去噪：五肺叶 LoG+心肌 1,425 维纹理\n• 提炼三轴 15 特征 0–100 分列线图，闭式方程床旁透明评估"),
     ]
     for i, (bt, bcol, bbg, bbody) in enumerate(branches):
         pi = ease_out((t - i * 0.14) / 0.25)
@@ -226,16 +251,17 @@ def render_cn_act1_vision(t: float, gfrac: float, ctx: dict) -> np.ndarray:
     v2_bars = ctx["v2_bars"]
     p_bar = ease_out((t - 0.18) / 0.55)
     yy_b = np.arange(len(v2_bars))[::-1]
-    vals = [0.50 + (v - 0.50) * p_bar for _, v, _, _ in v2_bars]
+    vals = [v * p_bar for _, v, _, _ in v2_bars]
     cols = [c for _, _, _, c in v2_bars]
+    ax_r.axvline(0.50, color="#94A3B8", ls=":", lw=1.3)
     ax_r.barh(yy_b, vals, color=cols, height=0.58, alpha=0.92)
     if p_bar > 0.65:
         for idx_k, (_, v_full, q_s, _) in enumerate(v2_bars):
-            ax_r.text(v_full + 0.006, yy_b[idx_k], f"{v_full:.3f} (q={q_s})",
-                      va="center", fontsize=10.2, fontweight="bold", color=TEXT_LIGHT)
+            ax_r.text(v_full + 0.008, yy_b[idx_k], f"{v_full:.3f} (q={q_s})",
+                      va="center", fontsize=10.0, fontweight="bold", color=TEXT_LIGHT)
     ax_r.set_yticks(yy_b); ax_r.set_yticklabels([x[0] for x in v2_bars], fontsize=10.4, color=TEXT_LIGHT)
-    ax_r.set_xlim(0.50, 0.94)
-    ax_r.set_xlabel("未接触独立留出队列单变量判别 AUC（自 0.50 无截断起绘）", fontsize=11.0, color="#CBD5E1")
+    ax_r.set_xlim(0.0, 1.02)
+    ax_r.set_xlabel("未接触独立留出队列单变量判别 AUC（0.0–1.0 全量程，虚线=0.50 随机基线）", fontsize=10.6, color="#CBD5E1")
     ax_r.set_title("六大物理精确算子域独立留出单变量判别与 BH-FDR 显著性", fontsize=13.2, fontweight="bold", color="#5EEAD4", pad=12)
     ax_r.grid(axis="x", alpha=0.18, color="#94A3B8")
 
@@ -541,7 +567,7 @@ def render_cn_act8_nomograms(t: float, gfrac: float, ctx: dict) -> np.ndarray:
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
     fig.text(0.5, 0.94, "三轴 15 特征临床床旁列线图（0–100 分积分标尺）与独立留出队列概率校准",
              ha="center", va="center", fontsize=24.6, fontweight="bold", color=TEXT_LIGHT)
-    fig.text(0.5, 0.895, "每轴仅需 5 项零冗余物理精确标志物 · 开发集拟合锁定闭式对数几率方程 · 面向影像工作站后台毫秒级零黑盒转化",
+    fig.text(0.5, 0.895, "每轴仅需 5 项零冗余物理精确标志物 · 开发集拟合锁定闭式对数几率方程 · 支持床旁透明可解释风险评估",
              ha="center", va="center", fontsize=13.2, color="#38BDF8")
 
     p_img = ease_out(t / 0.45)
@@ -669,7 +695,7 @@ def render_en_act1_design(t: float, gfrac: float, ctx: dict) -> np.ndarray:
         ("Branch 2 · 16-Target Six Biophysical Domains (129D)", "#14B8A6", "#0D2B36",
          "• 3D Euclidean spherical-opening microvascular BV5/TBV (r = 1.262 mm)\n• Lobar airway-to-lobe ‰, dysanapsis & homologous inner-lumen BAR > 1.0%\n• Wells PA/AscAo, carina tracheal index, native WA%_G3-6 & 3D diaphragm"),
         ("Branch 3 · IBSI 1.0 mm LoG Radiomics & Nomograms", "#A78BFA", "#1F1A3B",
-         "• 1 mm³ resampling + σ = 0.5 mm denoising: 1,425D lobar LoG & myocardium\n• Three locked 5-feature bedside nomograms (0–100 points) for PACS triage"),
+         "• 1 mm³ resampling + σ = 0.5 mm denoising: 1,425D lobar LoG & myocardium\n• Three locked 5-feature bedside nomograms (0–100 points) for point-of-care risk"),
     ]
     for i, (bt, bcol, bbg, bbody) in enumerate(b_en):
         pi = ease_out((t - i * 0.15) / 0.28)
@@ -692,13 +718,14 @@ def render_en_act1_design(t: float, gfrac: float, ctx: dict) -> np.ndarray:
     v2_bars = ctx["v2_bars"]
     p_bar = ease_out((t - 0.18) / 0.55)
     yy_b = np.arange(len(v2_bars))[::-1]
-    ax_r.barh(yy_b, [0.50 + (v - 0.50) * p_bar for _, v, _, _ in v2_bars], color=[c for _, _, _, c in v2_bars], height=0.58)
+    ax_r.axvline(0.50, color="#94A3B8", ls=":", lw=1.3)
+    ax_r.barh(yy_b, [v * p_bar for _, v, _, _ in v2_bars], color=[c for _, _, _, c in v2_bars], height=0.58)
     if p_bar > 0.65:
         for idx_k, (_, vf, qs_t, _) in enumerate(v2_bars):
-            ax_r.text(vf + 0.006, yy_b[idx_k], f"{vf:.3f} (q={qs_t})", va="center", fontsize=10.0, fontweight="bold", color=TEXT_LIGHT)
+            ax_r.text(vf + 0.008, yy_b[idx_k], f"{vf:.3f} (q={qs_t})", va="center", fontsize=9.8, fontweight="bold", color=TEXT_LIGHT)
     ax_r.set_yticks(yy_b); ax_r.set_yticklabels(en_lbls, fontsize=10.2, color=TEXT_LIGHT)
-    ax_r.set_xlim(0.50, 0.94)
-    ax_r.set_xlabel("Untouched Holdout Univariate AUC (Non-Truncated from 0.50)", fontsize=10.8, color="#CBD5E1")
+    ax_r.set_xlim(0.0, 1.02)
+    ax_r.set_xlabel("Untouched Holdout Univariate AUC (0.0–1.0 Full Scale; Dotted = 0.50 Chance)", fontsize=10.4, color="#CBD5E1")
     ax_r.set_title("Six Physically Calibrated CT Biomarker Domains", fontsize=13.2, fontweight="bold", color="#5EEAD4", pad=12)
     ax_r.grid(axis="x", alpha=0.18, color="#94A3B8")
 
@@ -722,7 +749,7 @@ def render_en_act2_roc_dca(t: float, gfrac: float, ctx: dict) -> np.ndarray:
     r1, r3, r4 = ep.loc["P1_AllComer_I48_AF"], ep.loc["P3_AllComer_I27clean_CP"], ep.loc["P4_AllComer_J96_RF"]
     n_p3_tot = str(r3["n_holdout02"]).split("/")[-1]
 
-    # Left: Crisp English Grouped Holdout AUC Bar Comparison
+    # Left: Crisp English Grouped Holdout AUC Bar Comparison (Non-Truncated 0.0–1.0 Scale + Exact Per-Pair DeLong P)
     ax1 = fig.add_axes([0.06, 0.14, 0.42, 0.68])
     ax1.set_facecolor(PANEL_DARK)
     for sp in ("top", "right"): ax1.spines[sp].set_visible(False)
@@ -732,21 +759,44 @@ def render_en_act2_roc_dca(t: float, gfrac: float, ctx: dict) -> np.ndarray:
              f"J47 Transfer\n(I27, n={j47['n_J47_allcomer']})", f"Airway Spectrum\n(Late Half, n={s2['n_late_holdout']})"]
     v_base = [r1["hold02_single_auc"], r4["hold02_single_auc"], r3["hold02_single_auc"],
               j47["AllComer_I27clean_Wells_PAAscAo_auc"], s2["late_auc_clean_phys5"]]
-    v_tri = [t6["af_auc"], r4["hold02_bio_cvsel_auc"], r3["hold02_bio_cvsel_auc"],
+    v_tri = [r1["hold02_bio_cvsel_auc"], r4["hold02_bio_cvsel_auc"], r3["hold02_bio_cvsel_auc"],
              j47["AllComer_I27clean_J44CleanBio_auc"], s2["late_auc_agesex_v2_phys10_plus_tex"]]
+
+    def _fmt_p_pair(pv: float) -> tuple[str, str]:
+        pv = float(pv)
+        if pv < 1e-4:
+            return "P<0.0001", "#FDE68A"
+        if pv < 0.05:
+            return f"P={pv:.4f}", "#FDE68A"
+        return f"P={pv:.3f} (ns)", "#CBD5E1"
+
+    p_pairs = [
+        _fmt_p_pair(r1["p_bio_vs_single"]),
+        _fmt_p_pair(r4["p_bio_vs_single"]),
+        _fmt_p_pair(r3["p_bio_vs_single"]),
+        _fmt_p_pair(ctx["dca"]["p_delong_j47_cp"]),
+        _fmt_p_pair(s2["p_tex_over_phys5"]),
+    ]
     pg = ease_out(t / 0.55)
     x = np.arange(len(tasks)); bw = 0.34
-    ax1.bar(x - bw / 2, [0.5 + (v - 0.5) * pg for v in v_base], width=bw, color="#64748B", label="Best Single Anatomical Marker / Basic Phys-5")
-    ax1.bar(x + bw / 2, [0.5 + (v - 0.5) * pg for v in v_tri], width=bw, color="#38BDF8", label="Locked Tri-Dimensional Model / Nomogram")
+    ax1.axhline(0.50, color="#94A3B8", ls=":", lw=1.3, label="Chance Baseline (0.50)")
+    ax1.bar(x - bw / 2, [v * pg for v in v_base], width=bw, color="#64748B", label="Best Single Anatomical Marker / Basic Phys-5")
+    ax1.bar(x + bw / 2, [v * pg for v in v_tri], width=bw, color="#38BDF8", label="Locked CleanBio_129 / Full Tri-Dim Model")
     if pg > 0.68:
-        for i, (vb, vt) in enumerate(zip(v_base, v_tri)):
-            ax1.text(i - bw / 2, vb + 0.008, f"{vb:.3f}", ha="center", fontsize=9.6, color="#CBD5E1")
-            ax1.text(i + bw / 2, vt + 0.008, f"{vt:.3f}", ha="center", fontsize=10.2, fontweight="bold", color="#5EEAD4")
+        for i, (vb, vt, (p_lbl, p_col)) in enumerate(zip(v_base, v_tri, p_pairs)):
+            ax1.text(i - bw / 2, vb + 0.012, f"{vb:.3f}", ha="center", fontsize=9.2, color="#CBD5E1")
+            ax1.text(i + bw / 2, vt + 0.012, f"{vt:.3f}", ha="center", fontsize=9.6, fontweight="bold", color="#5EEAD4")
+            y_top = max(vb, vt) + 0.064
+            ax1.plot([i - bw / 2, i - bw / 2, i + bw / 2, i + bw / 2],
+                     [y_top - 0.016, y_top - 0.004, y_top - 0.004, y_top - 0.016],
+                     color=p_col, lw=1.1, alpha=0.85)
+            ax1.text(i, y_top + 0.004, p_lbl, ha="center", va="bottom", fontsize=8.8, fontweight="bold", color=p_col)
     ax1.set_xticks(x); ax1.set_xticklabels(tasks, fontsize=10.0, color=TEXT_LIGHT)
-    ax1.set_ylim(0.50, 1.00)
-    ax1.set_ylabel("Untouched Holdout AUC", fontsize=11.2, color="#CBD5E1")
-    ax1.set_title("A. Multi-Endpoint Holdout Discrimination (DeLong P ≤ 0.0004)", fontsize=12.8, fontweight="bold", color="#5EEAD4", pad=10)
-    ax1.legend(loc="lower right", fontsize=9.4, facecolor="#0B192E", edgecolor="#475569", labelcolor="white")
+    ax1.set_ylim(0.0, 1.13)
+    ax1.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
+    ax1.set_ylabel("Untouched Holdout AUC (0.0–1.0 Full Scale)", fontsize=10.8, color="#CBD5E1")
+    ax1.set_title("A. All-Comer Holdout Discrimination (Per-Endpoint Paired DeLong P)", fontsize=12.4, fontweight="bold", color="#5EEAD4", pad=10)
+    ax1.legend(loc="lower right", fontsize=9.0, facecolor="#0B192E", edgecolor="#475569", labelcolor="white")
     ax1.grid(axis="y", alpha=0.18, color="#94A3B8")
 
     # Right: English DCA Net Benefit
@@ -832,18 +882,17 @@ def render_en_act4_airway_continuum(t: float, gfrac: float, ctx: dict) -> np.nda
     fig.text(0.5, 0.895, f"Two-Stage Untouched Late-Half Gain ({s2['late_auc_clean_phys5']:.3f} → {s2['late_auc_v2_phys10']:.3f} → {s2['late_auc_agesex_v2_phys10_plus_tex']:.3f}) · Held-Out BCOS (n={n_bcos}) Centered at {s2['heldout_mean_prob_BCOS_n77']:.3f}",
              ha="center", va="center", fontsize=12.8, color="#38BDF8")
 
-    place_framed_image(fig, ctx["figs"]["fig7"], [0.032, 0.080, 0.640, 0.78], alpha=ease_out(t / 0.45), edge_col="#14B8A6")
+    place_framed_image(fig, ctx["figs"]["fig7_en"], [0.032, 0.080, 0.640, 0.78], alpha=ease_out(t / 0.45), edge_col="#14B8A6")
 
     ax_r = fig.add_axes([0.690, 0.080, 0.280, 0.78])
     ax_r.set_facecolor(BG_DARK); ax_r.set_xlim(0, 1); ax_r.set_ylim(0, 1); ax_r.axis("off")
     cards = [
         (f"Pure Bronchiectasis Pole (P_Air = {ac['J47']['P_Air']:.2f})", "#2DD4BF", "#0D2B36",
-         "High intraparenchymal airway ratio &\nhomologous inner-lumen BAR > 1.0%;\nstrong 1.0 mm LoG edge response\nalong thickened bronchial walls."),
+         f"RUL airway ratio = {ac['J47']['RUL_permille']:.2f}‰, emphysema\nonly {ac['J47']['LAA950_pct']:.1f}%; strong 1.0 mm LoG response\nalong thickened walls (LoG var = {ac['J47']['LLL_LoG_var']:.2f})."),
         (f"Held-Out BCOS Overlap (Mean = {s2['heldout_mean_prob_BCOS_n77']:.3f})", "#FBBF24", "#2B2110",
-         f"{n_bcos} independent overlap patients sit\nnaturally midway between pure J47\n"
-         f"({s2['late_mean_prob_pure_J47']:.3f}) and pure J44 COPD ({s2['late_mean_prob_pure_J44']:.3f})."),
+         f"Atlas case P_Air = {ac['BCOS']['P_Air']:.2f} (WA% = {ac['BCOS']['WA_G3_6']:.1f}%,\nemphysema = {ac['BCOS']['LAA950_pct']:.1f}%, LoG var = {ac['BCOS']['LLL_LoG_var']:.2f});\n{n_bcos} overlap scans center between {s2['late_mean_prob_pure_J47']:.3f} & {s2['late_mean_prob_pure_J44']:.3f}."),
         (f"Emphysematous COPD Pole (P_Air = {ac['J44']['P_Air']:.2f})", "#60A5FA", "#102442",
-         f"Diffuse continuous-HU emphysema\n({ac['J44']['LAA950_pct']:.1f}%) with 3D diaphragmatic dome\nflattening and attenuated peribronchial\n1.0 mm LoG texture variance."),
+         f"Diffuse continuous-HU emphysema\n({ac['J44']['LAA950_pct']:.1f}%) with 3D diaphragmatic dome\nflattening and lower LoG variance ({ac['J44']['LLL_LoG_var']:.2f})."),
     ]
     for i, (ct, col, bg, txt) in enumerate(cards):
         pi = ease_out((t - 0.18 - i * 0.15) / 0.28)
@@ -864,10 +913,10 @@ def render_en_act5_nomograms(t: float, gfrac: float, ctx: dict) -> np.ndarray:
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
     fig.text(0.5, 0.94, "Parsimonious 15-Feature Bedside Nomograms & Holdout Calibration",
              ha="center", va="center", fontsize=24.8, fontweight="bold", color=TEXT_LIGHT)
-    fig.text(0.5, 0.895, "Five Non-Redundant Biophysical Markers per Axis · Closed-Form Equations for Millisecond Background PACS Triage",
+    fig.text(0.5, 0.895, "Five Non-Redundant Biophysical Markers per Axis · Closed-Form Equations for Transparent Point-of-Care Risk Estimation",
              ha="center", va="center", fontsize=12.8, color="#38BDF8")
 
-    place_framed_image(fig, ctx["figs"]["fig3"], [0.032, 0.080, 0.640, 0.78], alpha=ease_out(t / 0.45), edge_col="#F59E0B")
+    place_framed_image(fig, ctx["figs"]["fig3_en"], [0.032, 0.080, 0.640, 0.78], alpha=ease_out(t / 0.45), edge_col="#F59E0B")
 
     t6 = ctx["t6"]
     ax_r = fig.add_axes([0.690, 0.080, 0.280, 0.78])
@@ -1164,13 +1213,13 @@ def build_cn_9act_scripts(ctx: dict) -> list[dict]:
                 f"为实现常规床旁零黑盒转化，每维度精选 5 项零冗余物理指标构建 0–100 分床旁列线图："
                 f"Nomogram-AF5 留出房颤 AUC 达 {a_naf}（校准截距 {a_naf_citl}）；"
                 f"融入 BV5 的 Nomogram-RH5 留出呼衰 AUC 达 {a_nrh}（Cox 校准斜率 {a_nrh_slp}）；"
-                f"Nomogram-Air5 晚半程气道谱系 AUC 达 {a_nair}，三条闭式方程均支持 PACS 后台毫秒级计算。"
+                f"Nomogram-Air5 晚半程气道谱系 AUC 达 {a_nair}，三条闭式方程均支持床旁透明可解释风险评估。"
             ),
             "tts_text": (
                 "为推动高维定量模型走向常规床旁应用，我们为每个维度精选五项零冗余物理精确标志物，构建了三轴十五特征零至一百分床旁列线图。"
                 f"主留出队列验证表明，五特征房颤列线图的曲线下面积达{num_to_cn_speech(a_naf)}，校准截距为{num_to_cn_speech(a_naf_citl)}；"
                 f"融入外周微血管占比的五特征呼衰列线图，曲线下面积达{num_to_cn_speech(a_nrh)}，校准斜率达{num_to_cn_speech(a_nrh_slp)}；"
-                f"五特征气道列线图在未接触晚半程的曲线下面积达{num_to_cn_speech(a_nair)}；三条闭式线性方程均支持医院影像归档系统后台毫秒级透明计算。"
+                f"五特征气道列线图在未接触晚半程的曲线下面积达{num_to_cn_speech(a_nair)}；三条闭式线性方程均支持床旁透明可解释风险评估。"
             ),
         },
         {
@@ -1231,12 +1280,12 @@ def build_en_6act_scripts(ctx: dict) -> list[dict]:
             "srt_text": (
                 f"On {n_h02} untouched all-comer primary holdout COPD patients, our locked 129-feature biophysical model achieved AUCs of {r1['hold02_bio_ens_auc']:.3f} for atrial fibrillation, "
                 f"{r4['hold02_bio_cvsel_auc']:.3f} for coded respiratory failure, and {r3['hold02_bio_cvsel_auc']:.3f} for secondary cor pulmonale, outperforming Wells PA-to-aorta ratio, "
-                f"generalizing to {n_j47} bronchiectasis scans at {j47['AllComer_I27clean_J44CleanBio_auc']:.3f}, with full transparent reporting on {n_h01} second-holdout patients."
+                f"generalizing to {n_j47} patients with bronchiectasis at {j47['AllComer_I27clean_J44CleanBio_auc']:.3f}, with full transparent reporting on {n_h01} second-holdout patients."
             ),
             "tts_text": (
-                f"On {n_h02} untouched all-comer primary holdout COPD patients, our locked 129-feature biophysical model achieved A-U-Cs of {r1['hold02_bio_ens_auc']:.3f} for atrial fibrillation, "
-                f"{r4['hold02_bio_cvsel_auc']:.3f} for coded respiratory failure, and {r3['hold02_bio_cvsel_auc']:.3f} for secondary cor pulmonale, outperforming Wells pulmonary-artery-to-aorta ratio, "
-                f"generalizing to {n_j47} bronchiectasis scans at {j47['AllComer_I27clean_J44CleanBio_auc']:.3f}, with full transparent reporting on {n_h01} second-holdout patients."
+                f"On {int_to_en_speech(n_h02)} untouched all-comer primary holdout COPD patients, our locked one-hundred-and-twenty-nine-feature biophysical model achieved area-under-the-curve values of {r1['hold02_bio_ens_auc']:.3f} for atrial fibrillation, "
+                f"{r4['hold02_bio_cvsel_auc']:.3f} for coded respiratory failure, and {r3['hold02_bio_cvsel_auc']:.3f} for secondary core pull-moh-nah-lee, outperforming Wells pulmonary-artery-to-aorta ratio, "
+                f"generalizing to {int_to_en_speech(n_j47)} patients with bronchiectasis at {j47['AllComer_I27clean_J44CleanBio_auc']:.3f}, with full transparent reporting on {int_to_en_speech(n_h01)} second-holdout patients."
             ),
         },
         {
@@ -1260,9 +1309,9 @@ def build_en_6act_scripts(ctx: dict) -> list[dict]:
                 f"positioning {n_bcos} held-out overlap patients centrally at {s2['heldout_mean_prob_BCOS_n77']:.3f}."
             ),
             "tts_text": (
-                f"On {n_late} untouched late-half airway-continuum scans, calibrated airway-vascular geometry raised physical A-U-C from {s2['late_auc_clean_phys5']:.3f} to {s2['late_auc_v2_phys10']:.3f}, "
+                f"On {int_to_en_speech(n_late)} untouched late-half airway-continuum scans, calibrated airway-vascular geometry raised physical area under the curve from {s2['late_auc_clean_phys5']:.3f} to {s2['late_auc_v2_phys10']:.3f}, "
                 f"and one-millimeter Laplacian-of-Gaussian peribronchial textures reached {s2['late_auc_agesex_v2_phys10_plus_tex']:.3f}, "
-                f"positioning {n_bcos} held-out overlap patients centrally at {s2['heldout_mean_prob_BCOS_n77']:.3f}."
+                f"positioning {int_to_en_speech(n_bcos)} held-out overlap patients centrally at {s2['heldout_mean_prob_BCOS_n77']:.3f}."
             ),
         },
         {
@@ -1270,12 +1319,12 @@ def build_en_6act_scripts(ctx: dict) -> list[dict]:
             "srt_text": (
                 f"Three five-feature 0-to-100 point bedside nomograms achieved primary holdout AUCs of {t6['af_auc']:.3f} for atrial fibrillation, "
                 f"{t6['rh_rf_auc']:.3f} for respiratory failure with a {t6['rh_rf_slope']:.2f} calibration slope, and {t6['air_auc']:.3f} for the airway continuum, "
-                "enabling transparent millisecond background PACS triage."
+                "providing transparent closed-form point-of-care risk estimation."
             ),
             "tts_text": (
-                f"Three five-feature zero-to-one-hundred point bedside nomograms achieved primary holdout A-U-Cs of {t6['af_auc']:.3f} for atrial fibrillation, "
+                f"Three five-feature, zero to one hundred point bedside nomograms achieved primary holdout area-under-the-curve values of {t6['af_auc']:.3f} for atrial fibrillation, "
                 f"{t6['rh_rf_auc']:.3f} for respiratory failure with a {t6['rh_rf_slope']:.2f} calibration slope, and {t6['air_auc']:.3f} for the airway continuum, "
-                "enabling transparent millisecond background triage."
+                "providing transparent closed-form point-of-care risk estimation."
             ),
         },
         {
@@ -1287,7 +1336,7 @@ def build_en_6act_scripts(ctx: dict) -> list[dict]:
             ),
             "tts_text": (
                 "Adjusted for age, sex, estimated glomerular filtration rate, and baseline arrhythmia or heart failure, imaging-only scores correlated with N-T-pro-B-N-P in both the full and holdout code-free subgroups, "
-                f"with pooled cohort 848 code-free medians rising from {b0_q0} in Quadrant Zero to {b0_q2} and {b0_q3} picograms per milliliter in Quadrants Two and Three, with cell sample sizes transparently annotated. "
+                f"with pooled cohort 848 code-free medians of {b0_q0} in Quadrant Zero versus {b0_q2} and {b0_q3} picograms per milliliter in Quadrants Two and Three, with cell sample sizes transparently annotated. "
                 "Quality-controlled single-scan CT provides a transparent bridge for integrated cardiopulmonary care."
             ),
         },
@@ -1298,6 +1347,7 @@ def assert_video_scripts_clean(cn_items: list[dict], en_items: list[dict]):
     banned_hyperbole = [
         "铁证", "教科书级", "彻底证伪", "暴涨", "飙升", "零样本机制定律",
         "盲态外部验证队列", "前瞻性双分离", "正交四象限", "二维正交", "9.92",
+        "毫秒", "millisecond", "Millisecond",
     ]
     banned_rebuttal = [
         "法医级", "止血", "排雷", "内部审稿", "审稿人", "任务书", "回应影像专家", "伪特征", "P0 剥离", "补数",
@@ -1316,8 +1366,15 @@ def assert_video_scripts_clean(cn_items: list[dict], en_items: list[dict]):
         assert len(bad_lat) == 0, f"FATAL Latin/digit tokens leaked into pure Mandarin TTS ({it['seg']}): {bad_lat}"
 
     for it in en_items:
-        for w in ["78/362", "446", "BAR>1.05", "3 mm pericardial", "Anti-aliased", "code-free holdout patients", "370", "604", "961"]:
-            assert w not in it["srt_text"] and w not in it["tts_text"], f"Stale token '{w}' in EN {it['seg']}"
+        for w in [
+            "78/362", "446", "BAR>1.05", "3 mm pericardial", "Anti-aliased", "anti-aliased",
+            "full aorta preserved", "code-free holdout patients", "370", "604", "961",
+            "毫秒", "millisecond", "Millisecond",
+        ]:
+            assert w not in it["srt_text"] and w not in it["tts_text"], f"Stale/banned token '{w}' in EN {it['seg']}"
+        for bad_tts in ["A-U-C", "AUCs", "AUC", "cor pulmonale"]:
+            assert bad_tts not in it["tts_text"], f"Mispronunciation-prone token '{bad_tts}' in EN TTS {it['seg']}"
+        assert not re.search(r"[\u4e00-\u9fff]", it["srt_text"] + it["tts_text"]), f"Chinese char leaked into EN {it['seg']}"
 
 
 def fmt_srt_time(sec: float) -> str:
@@ -1469,11 +1526,12 @@ def render_and_mux_track(ctx: dict, act_infos: list[dict], master_wav: Path, out
     ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def compute_dca_arrays() -> dict:
+def compute_dca_arrays(cv_choice_cp: str = "SoftRank_Ensemble") -> dict:
     ds = build_clean_1589_dataset()
     meta, Xc = ds["meta"], ds["X_clean"]
     coh = meta["cohort"].to_numpy(str)
-    ep = {e["id"]: e for e in build_clean_endpoints(meta)}["P5_AllComer_AnyDecomp"]
+    ep_map = {e["id"]: e for e in build_clean_endpoints(meta)}
+    ep = ep_map["P5_AllComer_AnyDecomp"]
     y_all = ep["y"]
     tr = np.flatnonzero((coh == "2026-05") & np.isin(y_all, [0, 1]))
     te = np.flatnonzero((coh == "2026-02") & np.isin(y_all, [0, 1]))
@@ -1486,6 +1544,19 @@ def compute_dca_arrays() -> dict:
     fb = fit_calibrated_phenotyper(X_bio[tr], y_tr, screen_top80=False, seed=SEED)
     p_v2 = predict_calibrated_phenotyper(fb, X_bio[te])["L1_LASSO"]
 
+    # Exact paired DeLong P-value for zero-shot J47 bronchiectasis I27_clean transfer (CleanBio_129 vs Wells PA/AscAo)
+    ep_cp = ep_map["P3_AllComer_I27clean_CP"]
+    y_cp_all = ep_cp["y"]
+    tr_cp = np.flatnonzero((coh == "2026-05") & np.isin(y_cp_all, [0, 1]))
+    fb_cp = fit_calibrated_phenotyper(X_bio[tr_cp], y_cp_all[tr_cp], screen_top80=False, seed=SEED)
+    is_j47 = ((meta["cohort"] == "2026-05") & (meta["main_icd3"] == "J47")).to_numpy(bool)
+    all_icds = meta["all_icds"].tolist()
+    has_p = lambda prefs: np.array([any(any(c.startswith(p) for p in prefs) for c in xs) for xs in all_icds], dtype=bool)
+    y_j47_cp = (has_p(("I27",)) & (~has_p(("I27.0", "I26"))))[is_j47].astype(int)
+    wells_j47 = Xc.loc[is_j47, "clean::PA_AscAo_Diam_Ratio"].to_numpy(float)
+    p_j47_cp = predict_calibrated_phenotyper(fb_cp, X_bio[is_j47])[cv_choice_cp]
+    _, _, _, p_delong_j47_cp = delong_delta_ci(y_j47_cp, wells_j47, p_j47_cp)
+
     pts = np.linspace(0.05, 0.72, 135)
     def _nb(prob):
         n = float(len(y_te))
@@ -1495,6 +1566,7 @@ def compute_dca_arrays() -> dict:
     return {
         "pts": pts, "nb_v2": _nb(p_v2), "nb_sg": _nb(p_sg), "nb_as": _nb(p_as),
         "nb_all": prev - (1.0 - prev) * (pts / (1.0 - pts)),
+        "p_delong_j47_cp": float(p_delong_j47_cp),
     }
 
 
@@ -1502,6 +1574,7 @@ def main():
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--qa-preview-only", action="store_true", help="Render 3x3 CN + 2x3 EN QA contact sheets")
+    ap.add_argument("--english-only", action="store_true", help="Re-synthesize and mux only Track B (English 6-act Video Abstract)")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -1526,9 +1599,11 @@ def main():
     figs_mem = {
         "fig1": load_resized_fig(FIG_DIR / "Fig1_ROC_Curves_AllComer_and_AirwaySpectrum.png", 1300, 920, crop_top=0.056),
         "fig3": load_resized_fig(FIG_DIR / "Fig3_ThreeAxis_Bedside_Nomograms_and_Calibration.png", 1350, 920, crop_top=0.056),
+        "fig3_en": load_resized_fig(FIG_DIR / "Fig3_EN_ThreeAxis_Bedside_Nomograms_and_Calibration.png", 1350, 920, crop_top=0.056),
         "fig4_hd": load_resized_fig(FIG_DIR / "Fig4_Feature_Correlation_Heatmap_and_DomainMatrix.png", 1820, 920, crop_top=0.058),
         "fig5_hd": load_resized_fig(FIG_DIR / "Fig5_L1_LASSO_Nonzero_Coefficients_Forest.png", 1760, 920, crop_top=0.056),
         "fig7": load_resized_fig(FIG_DIR / "Fig7_Real_CT_AirwayContinuum_LoG_Radar_Atlas.png", 1350, 920, crop_top=0.062),
+        "fig7_en": load_resized_fig(FIG_DIR / "Fig7_EN_Real_CT_AirwayContinuum_LoG_Radar_Atlas.png", 1350, 920, crop_top=0.062),
     }
 
     pick_v2 = [
@@ -1568,7 +1643,7 @@ def main():
         "d02": d02,
         "figs": figs_mem,
         "v2_bars": v2_bars,
-        "dca": compute_dca_arrays(),
+        "dca": compute_dca_arrays(str(t2.loc["P3_AllComer_I27clean_CP", "bio_cv_selected_model"])),
         "t6": {
             "rh_rf_auc": float(t6_df.iloc[1]["holdout_auc"]),
             "rh_rf_ci": str(t6_df.iloc[1]["holdout_ci"]),
@@ -1607,11 +1682,13 @@ def main():
         return
 
     # Track A: 9-Act Phonetic-Clean Chinese Report Videos (Silent + Narrated + SRT)
-    print("\n[Track A] Synthesizing 9-Act Pure Mandarin Narration (0 Latin acronyms)...", flush=True)
-    cn_infos = asyncio.run(synth_tts_track(cn_items, VID_WORK / "tts_cn", VOICE_CN, RATE_CN))
-    cn_wav = VID_WORK / "master_cn.wav"
-    build_audio_and_srt(cn_infos, cn_wav, NARRATED_CN_SRT)
-    render_and_mux_track(ctx, cn_infos, cn_wav, NARRATED_CN_MP4, out_silent=SILENT_CN_MP4, silent_sec_per_act=8.5)
+    cn_infos = []
+    if not args.english_only:
+        print("\n[Track A] Synthesizing 9-Act Pure Mandarin Narration (0 Latin acronyms)...", flush=True)
+        cn_infos = asyncio.run(synth_tts_track(cn_items, VID_WORK / "tts_cn", VOICE_CN, RATE_CN))
+        cn_wav = VID_WORK / "master_cn.wav"
+        build_audio_and_srt(cn_infos, cn_wav, NARRATED_CN_SRT)
+        render_and_mux_track(ctx, cn_infos, cn_wav, NARRATED_CN_MP4, out_silent=SILENT_CN_MP4, silent_sec_per_act=8.5)
 
     # Track B: 6-Act Concise (~2.8 min) International Top-Journal English Video Abstract
     print("\n[Track B] Synthesizing 6-Act English Top-Journal Video Abstract Narration...", flush=True)

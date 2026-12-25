@@ -170,8 +170,9 @@ def predict_bedside_nomogram(bundle: dict, X_te_phys: np.ndarray) -> np.ndarray:
     return 1.0 / (1.0 + np.exp(-np.clip(logits, -30.0, 30.0)))
 
 
-def draw_single_nomogram_panel(ax, title: str, specs: list[tuple], bundle: dict, accent: str, prob_ticks: list[float]):
-    """Render classic Radiology / Lancet 0-100 Point Bedside Nomogram ruler panel."""
+def draw_single_nomogram_panel(ax, title: str, specs: list[tuple], bundle: dict, accent: str, prob_ticks: list[float], lang: str = "zh"):
+    """Render classic Radiology / Lancet 0-100 Point Bedside Nomogram ruler panel (supports 'zh' and pure 'en')."""
+    is_en = (lang == "en")
     ax.set_facecolor("white")
     ax.set_xlim(-40, 108)
     n_v = len(specs)
@@ -184,7 +185,7 @@ def draw_single_nomogram_panel(ax, title: str, specs: list[tuple], bundle: dict,
 
     # Top 0-100 Points Ruler
     ax.plot([0, 100], [y_pts, y_pts], color="#0F294A", lw=1.8)
-    ax.text(-3.5, y_pts, "单项积分 (Points)", ha="right", va="center", fontsize=8.8, fontweight="bold", color="#0F294A")
+    ax.text(-3.5, y_pts, "Points" if is_en else "单项积分 (Points)", ha="right", va="center", fontsize=8.8, fontweight="bold", color="#0F294A")
     for pt in range(0, 101, 20):
         ax.plot([pt, pt], [y_pts, y_pts + 0.16], color="#0F294A", lw=1.2)
         ax.text(pt, y_pts + 0.22, str(pt), ha="center", va="bottom", fontsize=8.0, fontweight="bold", color="#0F294A")
@@ -207,7 +208,8 @@ def draw_single_nomogram_panel(ax, title: str, specs: list[tuple], bundle: dict,
             ax.plot([0.0, 0.0], [yv - 0.13, yv + 0.13], color=accent, lw=1.15)
             ax.plot([draw_p, draw_p], [yv - 0.13, yv + 0.13], color=accent, lw=1.15)
             if draw_p < 6.0:
-                ax.text(draw_p + 1.8, yv, f"{fmt_v(v_left)} → {fmt_v(v_right)} (0–{max_p:.1f}分)",
+                u_s = "pts" if is_en else "分"
+                ax.text(draw_p + 1.8, yv, f"{fmt_v(v_left)} → {fmt_v(v_right)} (0–{max_p:.1f} {u_s})",
                         ha="left", va="center", fontsize=7.3, color="#475569")
             else:
                 ax.text(0.0, yv - 0.20, fmt_v(v_left), ha="center", va="top", fontsize=7.3, color="#334155")
@@ -229,7 +231,7 @@ def draw_single_nomogram_panel(ax, title: str, specs: list[tuple], bundle: dict,
     tot_max = float(np.ceil(np.sum(bundle["max_var_pts"]) / 20.0) * 20.0)
     tot_max = max(tot_max, 100.0)
     ax.plot([0, 100], [y_tot, y_tot], color="#1E293B", lw=1.8)
-    ax.text(-3.5, y_tot, "总积分 (Total Points)", ha="right", va="center", fontsize=8.8, fontweight="bold", color="#0F294A")
+    ax.text(-3.5, y_tot, "Total Points" if is_en else "总积分 (Total Points)", ha="right", va="center", fontsize=8.8, fontweight="bold", color="#0F294A")
     step_t = max(20, int(round(tot_max / 5.0 / 10.0) * 10))
     for tp in range(0, int(tot_max) + 1, step_t):
         xp = 100.0 * tp / tot_max
@@ -248,7 +250,7 @@ def draw_single_nomogram_panel(ax, title: str, specs: list[tuple], bundle: dict,
             prob_pts.append((xp, pr))
     if len(prob_pts) >= 2:
         ax.plot([prob_pts[0][0], prob_pts[-1][0]], [y_prob, y_prob], color="#DC2626", lw=2.2)
-        ax.text(-3.5, y_prob, "预测校准概率 (Risk P)", ha="right", va="center", fontsize=8.8, fontweight="bold", color="#DC2626")
+        ax.text(-3.5, y_prob, "Calibrated Risk P" if is_en else "预测校准概率 (Risk P)", ha="right", va="center", fontsize=8.8, fontweight="bold", color="#DC2626")
         last_px = -999.0
         for xp, pr in prob_pts:
             ax.plot([xp, xp], [y_prob - 0.15, y_prob + 0.15], color="#DC2626", lw=1.2)
@@ -722,7 +724,7 @@ def build_all_topjournal_figures():
     gs3 = GridSpec(2, 12, figure=fig3, hspace=0.26, wspace=0.55)
     fig3.suptitle(
         "图 3.「一扫三维」15 特征临床床旁列线图（每维度 5 项物理精确指标）与留出队列校准曲线\n"
-        "（所有列线图权重严格锁定于开发队列，零重复冗余，支持常规平扫胸部 CT 后台毫秒级计算）",
+        "（所有列线图权重严格锁定于开发队列，零重复冗余，提供透明可追溯的闭式线性风险评估）",
         fontsize=13.0, fontweight="bold", color="#0F294A", y=0.97,
     )
 
@@ -752,9 +754,10 @@ def build_all_topjournal_figures():
         ax3d1.text(i - bw3 - 0.03, d1_nom[i] + 0.010, f"{d1_nom[i]:.3f}", ha="center", fontsize=6.9, fontweight="bold", color="#047857")
         ax3d1.text(i, d1_v2[i] + 0.026 if i == 1 else d1_v2[i] + 0.010, f"{d1_v2[i]:.3f}", ha="center", fontsize=6.9, fontweight="bold", color="#1D4ED8")
         ax3d1.text(i + bw3 + 0.03, d1_full[i] + 0.010, f"{d1_full[i]:.3f}", ha="center", fontsize=6.9, color="#C2410C")
+    ax3d1.axhline(0.50, color="#94A3B8", ls=":", lw=1.0)
     ax3d1.set_xticks(xd); ax3d1.set_xticklabels(d1_lbls, fontsize=8.8)
-    ax3d1.set_xlim(-0.56, 2.56); ax3d1.set_ylim(0.50, 1.00)
-    ax3d1.set_ylabel("留出集 AUC (无截断起绘)", fontsize=9.0)
+    ax3d1.set_xlim(-0.56, 2.56); ax3d1.set_ylim(0.0, 1.06)
+    ax3d1.set_ylabel("留出集 AUC (0.0–1.0 全量程)", fontsize=9.0)
     ax3d1.set_title("D1. 5 特征列线图 vs 全维模型", fontsize=10.2, fontweight="bold", color="#0F294A")
     ax3d1.legend(loc="lower right", fontsize=7.4, frameon=True)
     ax3d1.grid(axis="y", alpha=0.22)
@@ -782,6 +785,76 @@ def build_all_topjournal_figures():
     p_fig3 = FIG_DIR / "Fig3_ThreeAxis_Bedside_Nomograms_and_Calibration.png"
     fig3.savefig(p_fig3, dpi=300, bbox_inches="tight")
     plt.close(fig3)
+
+    # Pure-English Fig 3 for International Journal English Video Abstract (ZERO Chinese characters!)
+    SPEC_RH5_EN = [
+        ("clean::PA_AscAo_Diam_Ratio", "Wells PA/AscAo Ratio", 1.0, [0.70, 0.85, 1.00, 1.15, 1.30]),
+        ("v2::BV5_TBV_pct", "Microvascular BV5/TBV (%)", 1.0, [76, 72, 68, 64, 58]),
+        ("norm_rad::heart_atrium_right::original_shape_MeshVolume", "Right Atrial Vol (mL)", 1e-3, [40, 70, 100, 140, 190]),
+        ("norm::RV_LV_Volume_Ratio", "RV/LV Volume Ratio", 1.0, [0.9, 1.2, 1.5, 1.8, 2.2]),
+        ("clean::Trachea_CrossSec_Index", "Carina Tracheal Index (TI)", 1.0, [1.10, 0.90, 0.75, 0.60, 0.45]),
+    ]
+    SPEC_AF5_EN = [
+        ("norm_rad::heart_atrium_left::original_shape_MeshVolume", "Left Atrial Vol (mL)", 1e-3, [30, 60, 90, 130, 180, 230]),
+        ("norm_rad::heart_atrium_right::original_shape_MeshVolume", "Right Atrial Vol (mL)", 1e-3, [40, 80, 120, 160, 220]),
+        ("norm::CardioThoracic_Ratio", "3D Cardio-Thoracic Ratio", 1.0, [0.40, 0.50, 0.60, 0.70, 0.80]),
+        ("norm_rad::heart_ventricle_left::original_shape_MeshVolume", "Left Ventricular Vol (mL)", 1e-3, [220, 170, 130, 90, 55]),
+        ("norm_rad::heart_myocardium::original_shape_Sphericity", "LV Myocardial Sphericity", 1.0, [0.42, 0.39, 0.36, 0.33, 0.30]),
+    ]
+    SPEC_AIR5_EN = [
+        ("orig_hu::Lung_LAA950_pct", "Continuous-HU LAA-950 (%)", 1.0, [0, 10, 20, 35, 50]),
+        ("v2::Lobar_Airway_to_Lobe_Vol_permille_RUL", "RUL Airway/Lobe Ratio (‰)", 1.0, [2.0, 1.5, 1.0, 0.5, 0.1]),
+        ("v2::Local_Companion_BAR_gt1_pct", "Homologous Inner BAR>1.0 (%)", 1.0, [0, 1, 2, 4, 8]),
+        ("aq::Pi10", "AirQuant Pi10 (mm)", 1.0, [4.5, 5.5, 6.5, 7.5, 9.0]),
+        ("norm_full::lung_lower_lobe_left::log-sigma-1-0-mm-3D_glrlm_GrayLevelVariance", "LLL 1.0 mm LoG Variance", 1.0, [16, 13, 10, 7, 4]),
+    ]
+    fig3_en = plt.figure(figsize=(18.2, 12.2), facecolor="white")
+    gs3_en = GridSpec(2, 12, figure=fig3_en, hspace=0.26, wspace=0.55)
+    fig3_en.suptitle(
+        "Figure 3. Three-Axis 15-Feature Bedside Nomograms (5 Non-Redundant Biophysical Markers/Axis) & Holdout Calibration\n"
+        "(All Coefficients Strictly Locked on Development Split · Closed-Form Linear Risk Equations)",
+        fontsize=12.8, fontweight="bold", color="#0F294A", y=0.97,
+    )
+    draw_single_nomogram_panel(fig3_en.add_subplot(gs3_en[0, 0:6]), f"A. Right-Heart / RF Nomogram (Nomogram-RH5, Holdout AUC = {auc_rh5:.3f})", SPEC_RH5_EN, bun_rh5, "#DC2626", [0.05, 0.15, 0.35, 0.60, 0.85], lang="en")
+    draw_single_nomogram_panel(fig3_en.add_subplot(gs3_en[0, 6:12]), f"B. Left-Atrial / AF Nomogram (Nomogram-AF5, Holdout AUC = {auc_af5:.3f})", SPEC_AF5_EN, bun_af5, "#7C3AED", [0.01, 0.05, 0.20, 0.50, 0.80], lang="en")
+    draw_single_nomogram_panel(fig3_en.add_subplot(gs3_en[1, 0:6]), f"C. Airway Continuum Nomogram (Nomogram-Air5, Late-Half AUC = {auc_air5:.3f})", SPEC_AIR5_EN, bun_air5, "#0D9488", [0.05, 0.20, 0.50, 0.80, 0.95], lang="en")
+
+    ax3e1 = fig3_en.add_subplot(gs3_en[1, 6:9])
+    ax3e1.bar(xd - bw3, d1_nom, width=bw3 * 0.92, color="#10B981", label="5-Feature Nomogram")
+    ax3e1.bar(xd, d1_v2, width=bw3 * 0.92, color="#2563EB", label="CleanBio_129 (129D)")
+    ax3e1.bar(xd + bw3, d1_full, width=bw3 * 0.92, color="#EA580C", label="CleanFull_2184 (2,184D)")
+    ax3e1.axhline(0.50, color="#64748B", ls=":", lw=1.0)
+    for i in range(3):
+        ax3e1.text(i - bw3 - 0.03, d1_nom[i] + 0.018, f"{d1_nom[i]:.3f}", ha="center", fontsize=6.9, fontweight="bold", color="#047857")
+        ax3e1.text(i, d1_v2[i] + 0.044 if i == 1 else d1_v2[i] + 0.018, f"{d1_v2[i]:.3f}", ha="center", fontsize=6.9, fontweight="bold", color="#1D4ED8")
+        ax3e1.text(i + bw3 + 0.03, d1_full[i] + 0.018, f"{d1_full[i]:.3f}", ha="center", fontsize=6.9, color="#C2410C")
+    ax3e1.set_xticks(xd); ax3e1.set_xticklabels(["Coded RF\n(J96)", "Atrial Fib.\n(I48)", "Airway\nSpectrum"], fontsize=8.8)
+    ax3e1.set_xlim(-0.56, 2.56); ax3e1.set_ylim(0.0, 1.06)
+    ax3e1.set_ylabel("Untouched Holdout AUC (0.0–1.0 Scale)", fontsize=8.8)
+    ax3e1.set_title("D1. 5-Feature Nomograms vs Full Models", fontsize=10.0, fontweight="bold", color="#0F294A")
+    ax3e1.legend(loc="lower right", fontsize=7.3, frameon=True)
+    ax3e1.grid(axis="y", alpha=0.22)
+
+    ax3e2 = fig3_en.add_subplot(gs3_en[1, 9:12])
+    ax3e2.plot([0, 1], [0, 1], "k--", lw=1.2, label="Ideal Calibration (Slope=1.0)")
+    for y_t, p_t, cname, col_c in [
+        (yte_p4, p_nom_rh5, "Nomogram-RH5", "#DC2626"),
+        (yte_p1, p_nom_af5, "Nomogram-AF5", "#7C3AED"),
+        (yte_s1, p_nom_air5, "Nomogram-Air5", "#0D9488"),
+    ]:
+        prob_true, prob_pred = calibration_curve(y_t, p_t, n_bins=6, strategy="quantile")
+        brier = brier_score_loss(y_t, p_t)
+        _, slope = calibration_intercept_slope(y_t, p_t)
+        ax3e2.plot(prob_pred, prob_true, marker="o", lw=2.0, markersize=5.5, color=col_c,
+                   label=f"{cname} (Brier={brier:.3f}, Slope={slope:.2f})")
+    ax3e2.set_xlim(-0.02, 1.02); ax3e2.set_ylim(-0.02, 1.02)
+    ax3e2.set_xlabel("Nomogram Predicted Probability", fontsize=8.8)
+    ax3e2.set_ylabel("Observed Event Proportion", fontsize=8.8)
+    ax3e2.set_title("D2. Holdout Calibration Curves", fontsize=10.0, fontweight="bold", color="#0F294A")
+    ax3e2.legend(loc="upper left", fontsize=7.1, frameon=True)
+    ax3e2.grid(alpha=0.22)
+    fig3_en.savefig(FIG_DIR / "Fig3_EN_ThreeAxis_Bedside_Nomograms_and_Calibration.png", dpi=300, bbox_inches="tight")
+    plt.close(fig3_en)
 
     # ========================================================================= #
     # FIGURE 4: Feature Correlation Heatmap, 6-Domain Matrix & Top-12 Cross-Domain Couplings
@@ -1156,18 +1229,25 @@ def build_all_topjournal_figures():
     idx_j47_late = te_s1[yte_s1 == 0]
     idx_j44_late = te_s1[yte_s1 == 1]
 
-    def _pick_airway_case(cand_idx: np.ndarray, probs: np.ndarray, target_p: float):
-        ok = [i for i in range(len(cand_idx)) if np.isfinite(Xc.iloc[cand_idx[i]]["v2::Lobar_Airway_to_Lobe_Vol_permille_RUL"])
-              and np.isfinite(Xc.iloc[cand_idx[i]]["orig_hu::Lung_LAA950_pct"])
-              and np.isfinite(Xc.iloc[cand_idx[i]]["v2::AQ_NativeTopology_WA_pct_gen3to6"])]
+    def _pick_airway_case(cand_idx: np.ndarray, probs: np.ndarray, target_p: float, laa_bounds: tuple[float, float] | None = None):
+        ok = [
+            i for i in range(len(cand_idx))
+            if np.isfinite(Xc.iloc[cand_idx[i]]["v2::Lobar_Airway_to_Lobe_Vol_permille_RUL"])
+            and np.isfinite(Xc.iloc[cand_idx[i]]["orig_hu::Lung_LAA950_pct"])
+            and np.isfinite(Xc.iloc[cand_idx[i]]["v2::AQ_NativeTopology_WA_pct_gen3to6"])
+        ]
+        if laa_bounds is not None:
+            ok_laa = [i for i in ok if laa_bounds[0] <= float(Xc.iloc[cand_idx[i]]["orig_hu::Lung_LAA950_pct"]) <= laa_bounds[1]]
+            if ok_laa:
+                ok = ok_laa
         if not ok:
             ok = list(range(len(cand_idx)))
         best_k = min(ok, key=lambda k: abs(float(probs[k]) - target_p))
         return int(cand_idx[best_k]), float(probs[best_k])
 
-    i_j47, pr_j47 = _pick_airway_case(idx_j47_late, p_s1_v2_tex[yte_s1 == 0], 0.08)
-    i_bcos, pr_bcos = _pick_airway_case(bcos_idx, p_bcos_v2_tex, 0.50)
-    i_j44, pr_j44 = _pick_airway_case(idx_j44_late, p_s1_v2_tex[yte_s1 == 1], 0.94)
+    i_j47, pr_j47 = _pick_airway_case(idx_j47_late, p_s1_v2_tex[yte_s1 == 0], 0.08, laa_bounds=(0.0, 6.0))
+    i_bcos, pr_bcos = _pick_airway_case(bcos_idx, p_bcos_v2_tex, 0.50, laa_bounds=(7.0, 19.0))
+    i_j44, pr_j44 = _pick_airway_case(idx_j44_late, p_s1_v2_tex[yte_s1 == 1], 0.94, laa_bounds=(24.0, 99.0))
 
     RADAR_COLS = [
         ("v2::Lobar_Airway_to_Lobe_Vol_permille_RUL", "右上叶气道/肺叶‰", True),
@@ -1265,22 +1345,35 @@ def build_all_topjournal_figures():
     )
 
     air_specs = [
-        (i_j47, pr_j47, "Case-J47 · 纯支气管扩张极", "#0D9488"),
-        (i_bcos, pr_bcos, "Case-BCOS · 慢阻肺合并支扩重叠态", "#D97706"),
-        (i_j44, pr_j44, "Case-J44 · 肺气肿型慢阻肺极", "#2563EB"),
+        (i_j47, pr_j47, "Case-J47 · 纯支气管扩张极", "Case-J47 · Pure Bronchiectasis Pole", "#0D9488"),
+        (i_bcos, pr_bcos, "Case-BCOS · 慢阻肺合并支扩重叠态", "Case-BCOS · Held-Out Overlap State", "#D97706"),
+        (i_j44, pr_j44, "Case-J44 · 肺气肿型慢阻肺极", "Case-J44 · Emphysematous COPD Pole", "#2563EB"),
+    ]
+    RADAR_COLS_EN = [
+        ("v2::Lobar_Airway_to_Lobe_Vol_permille_RUL", "RUL Airway/Lobe ‰"),
+        ("v2::Lobar_Airway_to_Lobe_Vol_permille_RLL", "RLL Airway/Lobe ‰"),
+        ("norm_full::lung_lower_lobe_left::log-sigma-1-0-mm-3D_glrlm_GrayLevelVariance", "LLL 1mm LoG\nGL Variance"),
+        ("v2::AQ_NativeTopology_WA_pct_gen3to6", "Native\nWA%_G3-6"),
+        ("orig_hu::Lung_LAA950_pct", "Cont-HU\nLAA-950%"),
+        ("v2::Diaphragm_3D_DomeHeight_Mean_mm", "3D Diaphragm\nFlattening"),
     ]
     angles = np.linspace(0, 2 * np.pi, len(RADAR_COLS), endpoint=False).tolist()
     angles_closed = angles + angles[:1]
+    cached_air_panels = []
 
-    for row_i, (ridx, pr_v, rtitle, rcol) in enumerate(air_specs):
+    for row_i, (ridx, pr_v, rtitle, rtitle_en, rcol) in enumerate(air_specs):
         fld = str(meta.iloc[ridx]["patient_folder"])
         age_v = int(round(float(meta.iloc[ridx]["Age"])))
         sex_v = "男" if float(meta.iloc[ridx]["Sex_Male"]) == 1.0 else "女"
+        sex_en = "M" if sex_v == "男" else "F"
         cor_im, ax_im, log_im = _render_airway_ct_panels(fld)
         laa_v = float(Xc.iloc[ridx]["orig_hu::Lung_LAA950_pct"])
         rul_v = float(Xc.iloc[ridx]["v2::Lobar_Airway_to_Lobe_Vol_permille_RUL"])
         wa_v = float(Xc.iloc[ridx]["v2::AQ_NativeTopology_WA_pct_gen3to6"])
         log_v = float(Xc.iloc[ridx]["norm_full::lung_lower_lobe_left::log-sigma-1-0-mm-3D_glrlm_GrayLevelVariance"])
+        rvals = [_get_pct(ridx, c) for c, _, _ in RADAR_COLS]
+        rvals_c = rvals + rvals[:1]
+        cached_air_panels.append((ridx, pr_v, rtitle_en, rcol, age_v, sex_en, cor_im, ax_im, log_im, laa_v, rul_v, wa_v, log_v, rvals_c))
 
         a1 = fig7.add_subplot(gs7[row_i, 0])
         a1.imshow(cor_im); a1.set_xticks([]); a1.set_yticks([])
@@ -1298,8 +1391,6 @@ def build_all_topjournal_figures():
         a3.set_xlabel(f"左下叶 LoG(1mm) 纹理方差 = {log_v:.2f}", fontsize=8.0, color="#1E293B")
 
         a4 = fig7.add_subplot(gs7[row_i, 3], polar=True)
-        rvals = [_get_pct(ridx, c) for c, _, _ in RADAR_COLS]
-        rvals_c = rvals + rvals[:1]
         a4.plot(angles_closed, rvals_c, color=rcol, lw=2.0)
         a4.fill(angles_closed, rvals_c, color=rcol, alpha=0.25)
         a4.set_xticks(angles)
@@ -1316,6 +1407,46 @@ def build_all_topjournal_figures():
     p_fig7 = FIG_DIR / "Fig7_Real_CT_AirwayContinuum_LoG_Radar_Atlas.png"
     fig7.savefig(p_fig7, dpi=300, bbox_inches="tight")
     plt.close(fig7)
+
+    # Pure-English Fig 7 for International Journal English Video Abstract (ZERO Chinese characters!)
+    fig7_en = plt.figure(figsize=(18.0, 13.0), facecolor="white")
+    gs7_en = GridSpec(3, 4, figure=fig7_en, hspace=0.42, wspace=0.28)
+    fig7_en.suptitle(
+        "Figure 7. Chronic Structural Airway Continuum (Pure J47 — Held-Out BCOS — Pure J44) Non-Contrast CT, 1.0 mm LoG & Radar Atlas\n"
+        "(Left to Right: Coronal Airway/Emphysema, Upright Axial Lung Window [Cyan=Airway, Red=Vessel, Gold=<-950HU], 1.0 mm LoG Map & 6D Percentile Radar)",
+        fontsize=11.8, fontweight="bold", color="#0F294A", y=0.97,
+    )
+    for row_i, (_ri, pr_v, rtitle_en, rcol, age_v, sex_en, cor_im, ax_im, log_im, laa_v, rul_v, wa_v, log_v, rvals_c) in enumerate(cached_air_panels):
+        e1 = fig7_en.add_subplot(gs7_en[row_i, 0])
+        e1.imshow(cor_im); e1.set_xticks([]); e1.set_yticks([])
+        e1.set_title(f"{rtitle_en}\n({age_v}y {sex_en} | Continuum P_Air = {pr_v:.2f})", fontsize=9.4, fontweight="bold", color=rcol, pad=5)
+        e1.set_xlabel(f"RUL Airway={rul_v:.2f}‰ | Cont-HU LAA950={laa_v:.1f}%", fontsize=8.0, color="#1E293B")
+
+        e2 = fig7_en.add_subplot(gs7_en[row_i, 1])
+        e2.imshow(ax_im); e2.set_xticks([]); e2.set_yticks([])
+        e2.set_title("Upright Axial Lung Window (Airway + Vessel + Emphysema)", fontsize=8.6, fontweight="bold", color="#0F294A", pad=5)
+        e2.set_xlabel(f"Native Segmental WA%_G3-6 = {wa_v:.1f}%", fontsize=8.0, color="#1E293B")
+
+        e3 = fig7_en.add_subplot(gs7_en[row_i, 2])
+        e3.imshow(log_im); e3.set_xticks([]); e3.set_yticks([])
+        e3.set_title("1.0 mm Normalized LoG (σ=1.0 mm) Peribronchial Response", fontsize=8.6, fontweight="bold", color="#0F294A", pad=5)
+        e3.set_xlabel(f"LLL 1.0 mm LoG GL Variance = {log_v:.2f}", fontsize=8.0, color="#1E293B")
+
+        e4 = fig7_en.add_subplot(gs7_en[row_i, 3], polar=True)
+        e4.plot(angles_closed, rvals_c, color=rcol, lw=2.0)
+        e4.fill(angles_closed, rvals_c, color=rcol, alpha=0.25)
+        e4.set_xticks(angles); e4.set_xticklabels([])
+        for ang, (_, rlbl_en) in zip(angles, RADAR_COLS_EN):
+            ca, sa = float(np.cos(ang)), float(np.sin(ang))
+            ha = "left" if ca > 0.25 else ("right" if ca < -0.25 else "center")
+            va = "bottom" if sa > 0.25 else ("top" if sa < -0.25 else "center")
+            r_pos = 114.0 if abs(sa) < 0.35 else 117.0
+            e4.text(ang, r_pos, rlbl_en, ha=ha, va=va, fontsize=6.9, fontweight="bold", color="#1E293B", clip_on=False)
+        e4.set_ylim(0, 100); e4.set_yticks([25, 50, 75]); e4.set_yticklabels(["25", "50", "75"], fontsize=6.5, color="#64748B")
+        e4.set_title(f"6D Percentile Radar (P_Air={pr_v:.2f})", fontsize=9.0, fontweight="bold", color=rcol, pad=22)
+
+    fig7_en.savefig(FIG_DIR / "Fig7_EN_Real_CT_AirwayContinuum_LoG_Radar_Atlas.png", dpi=300, bbox_inches="tight")
+    plt.close(fig7_en)
 
     # ========================================================================= #
     # FIGURE 8: Six-Domain V2 Validation, Comorbidity Profile, Adjusted NT-proBNP & Firth Longitudinal

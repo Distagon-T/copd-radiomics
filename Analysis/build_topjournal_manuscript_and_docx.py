@@ -552,6 +552,7 @@ def assert_pure_topjournal_tone(md_text: str):
     banned_hyperbole = [
         "铁证", "教科书级", "彻底证伪", "暴涨", "飙升", "零样本机制定律",
         "盲态外部验证队列", "前瞻性双分离", "二维正交心肺", "R_{\\text{CP}} = 1 -",
+        "毫秒", "millisecond", "Millisecond",
     ]
     banned_rebuttal = [
         "法医级", "止血", "排雷", "内部审稿", "审稿人", "任务书", "回应影像专家", "伪特征", "P0 剥离",
