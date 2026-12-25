@@ -91,6 +91,9 @@ archive/demo_outputs/
 *.log
 *.tmp
 *.pdf
+*.pptx
+*.mp4
+*.srt
 ._*
 .idea/
 .vscode/
