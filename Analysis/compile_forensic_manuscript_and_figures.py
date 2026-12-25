@@ -549,7 +549,7 @@ def build_manuscript_markdown(
     eq_af = formulas["CleanLinear-AF5__P1_AllComer_I48_AF"]["equation_logit"]
     eq_air = formulas["CleanLinear-Air5__S1_AirwaySpectrum_J44_vs_J47"]["equation_logit"]
 
-    manuscript = f"""# 单次平扫胸部 CT「一扫三维」定量影像表型评估慢性气道疾病谱系与心肺合并症：一项单中心多批次内部验证与回顾性随访研究
+    manuscript = rf"""# 单次平扫胸部 CT「一扫三维」定量影像表型评估慢性气道疾病谱系与心肺合并症：一项单中心多批次内部验证与回顾性随访研究
 
 **Single-Scan Tri-Dimensional Quantitative Non-Contrast Chest CT Phenotyping of the Chronic Airway Disease Spectrum and Cardiopulmonary Comorbidities: A Single-Centre Multi-Batch Internal Validation and Retrospective Follow-Up Study**
 
@@ -840,7 +840,7 @@ Clean 3D cardiac chamber volumes, cross-sectional `PA/AscAo`, continuous-HU emph
 34. Inker, L. A. et al. New creatinine- and cystatin C-based equations to estimate GFR without race. *N. Engl. J. Med.* **385**, 1737–1749 (2021).
 """
 
-    study_summary = f"""# 「一扫三维」平扫胸部 CT 内在效度重构与全自动可复现结果总结（2026-12 法医级审计修订版）
+    study_summary = rf"""# 「一扫三维」平扫胸部 CT 内在效度重构与全自动可复现结果总结（2026-12 法医级审计修订版）
 
 > 📄 **完整修订版学术论文（100% 由脚本自 JSON/CSV 确定性渲染，零手工抄数）**：**[MANUSCRIPT_SINGLE_SCAN_THREE_AXIS_CT_2026.md](MANUSCRIPT_SINGLE_SCAN_THREE_AXIS_CT_2026.md)**
 
@@ -852,7 +852,7 @@ Clean 3D cardiac chamber volumes, cross-sectional `PA/AscAo`, continuous-HU emph
 - **主肺动脉分叉横断面 Wells `PA/AscAo`、隆突上 `15–25 mm` 横断面气管指数、原始连续 HU `Perc15/LAA-950%` 回填与原始 `.dcm` 头关联审计构建器**：`Analysis/compute_clean_anatomical_and_hu_metrics_1589.py`
 - **P0 有毒特征硬断言剥离 + P1 标签/否定词清洗 + P2 全人群主终点/简单基线/早半程锁定纹理/多协变量校正 `NT-proBNP`/Firth 惩罚纵向回归主脚本**：`Analysis/run_forensic_reanalysis_p0_to_p3.py`
 - **P3 零手工抄数表格、无截断图件与论文全自动编译器**：`Analysis/compile_forensic_manuscript_and_figures.py`
-- **输出目录**：`E:\\DICOM\\reports\\feature_selection_ordinal_ae\\forensic_reanalysis_2026_12\\`
+- **输出目录**：`E:\DICOM\reports\feature_selection_ordinal_ae\forensic_reanalysis_2026_12\\`
   - `table1_honest_j47_and_j44_by_batch.csv`
   - `table2_allcomer_and_secondary_endpoints_clean.csv`
   - `table3_2d_phenotype_all_and_0hit.csv`
@@ -902,6 +902,10 @@ def run_forensic_text_assertions(md_text: str):
     ]
     for word in forbidden_hyperbole:
         assert word not in md_text, f"FATAL overstated phrase still present: {word}"
+
+    # Ensure ZERO ASCII control characters or stray tabs (catches Python backslash escape bugs like \beta or \text!)
+    bad_ctrl = [ch for ch in md_text if ord(ch) < 32 and ch not in ("\n", "\r")]
+    assert len(bad_ctrl) == 0, f"FATAL: Found {len(bad_ctrl)} ASCII control/tab chars in rendered Markdown!"
 
     # Ensure noisy-OR formula is NOT used as an active method (only mentioned in Methods as abolished)
     assert "R_{\\text{CP}} = 1 -" not in md_text, "FATAL: Abolished R_CP noisy-OR formula still rendered!"
