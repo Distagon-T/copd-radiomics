@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-二维正交心肺四象限（Q0 / Q1 / Q2 / Q3）直观可视化解释器：
-一键生成 1080p 高清动态科普/汇报动画视频 (.mp4) + 8 页专题图解 PPT (.pptx)
+单次平扫胸部 CT「一扫三维 · 二维正交心肺四象限」（Q0 / Q1 / Q2 / Q3）直观可视化解释器：
+一键生成 1080p 高清动态科普/汇报动画视频 (.mp4) + 9 页专题图解 PPT (.pptx)
 (build_four_quadrants_explainer_video_and_ppt.py)
 ==========================================================================
 使用真实盲态外部验证队列 2026-02 (N=370) 患者散点、4 例代表患者真实 1×1×1mm³ 胸部 CT
 四心腔/肺动脉 16 靶区分割叠加图，以及经原始 DICOM 零错连核验的 NT-proBNP、住院机械通气、
-放射科盲态报告与前瞻性纵向双分离数据，直观演示：
-  Act 1 (0–8s)  : 为什么需要二维坐标？右心呼吸轴 (X) × 左房房颤轴 (Y) 切出四个房间
+放射科盲态报告、共病病因学与前瞻性纵向双分离数据，直观演示：
+  Act 1 (0–8s)  : 为什么需要二维坐标？右心–呼衰轴 (P_RH) × 左房–房颤轴 (P_AF) 切出四个房间
   Act 2 (8–15s) : 盲态外部队列 370 例 COPD 全员零剔除实时落点动画
   Act 3 (15–41s): Q0 → Q1 → Q2 → Q3 逐一特写（真实 CT 四心腔+肺动脉切面 × 临床仪表盘）
   Act 4 (41–50s): Q1 vs Q2 双向双分离镜像蝴蝶对比动画（呼衰/通气 vs 房颤/NT-proBNP/未来心血管）
-  Act 5 (50–57s): 一张图带走 —— 临床床旁四象限 2×2 精准分诊行动地图
+  Act 5 (50–60s): 影像专家核心追问与共病病因学揭秘（NEJM/EHJ 顶刊证据 + 961 例肺气肿与共病实测对比）
+  Act 6 (60–66s): 一张图带走 —— 临床床旁四象限 2×2 精准分诊行动地图
 """
 
 from __future__ import annotations
@@ -97,7 +98,7 @@ Q_META = {
         "fut_resp1y": 24.2,
         "fut_cv_all": 13.7,
         "hook": "右心/肺血管正常、左心房正常，心肺处于安全代偿基准。",
-        "action": "常规吸入治疗 + 门诊年度随访，无需过度侵入性心脏检查。",
+        "action": "规范吸入支气管舒张剂治疗 + 门诊年度随访，\n无需过度侵入性心脏或重症检查。",
         "ct_heart_note": "四心腔比例匀称：LA 39 mL · RA 51 mL · RV/LV 1.01",
         "ct_pa_note": "主肺动脉纤细正常：PA/Ao 0.31 · BV5% 91.7% · 气管圆润",
     },
@@ -119,15 +120,15 @@ Q_META = {
         "rad_eff": 16.5,
         "fut_resp1y": 35.5,
         "fut_cv_all": 12.4,
-        "hook": "典型肺动脉高压→右心扩大压迫左室 + 刀鞘气管，主攻呼衰与通气衰竭！",
-        "action": "优先动脉血气、无创呼吸机(NIV)评估、心超查肺动脉压，严防 1 年呼吸重入院。",
+        "hook": "慢阻肺本病内源进展（肺气肿最重 17.5%）：肺动脉高压→右心扩压迫左室 + 刀鞘气管，主攻呼衰！",
+        "action": "优先动脉血气分析、无创呼吸机(NIV)评估与心超查肺动脉压，\n重点防范住院通气衰竭与 1 年呼吸急性加重再住院。",
         "ct_heart_note": "右心剧扩压迫左室：RA 164 mL · RV/LV 2.32 (左房仅 52 mL!)",
         "ct_pa_note": "主肺动脉高压扩张：PA/Ao 0.76 · BV5% 85.8% · 刀鞘气管 0.425",
     },
     "Q2_LeftAtrial_AF_Dom": {
         "short": "Q2",
         "name": "Q2 左房-房颤主导型",
-        "nick": "左房球形暴涨 · 呼衰竟为 0%",
+        "nick": "左心共病驱动 · 呼衰竟为 0%",
         "color": "#A855F7",
         "dark_fill": "#2B124C",
         "pct_02": 4.3,
@@ -142,15 +143,15 @@ Q_META = {
         "rad_eff": 41.3,
         "fut_resp1y": 20.6,
         "fut_cv_all": 47.1,
-        "hook": "独立于缺氧之外的左心房球形电重构！两大盲态外部队列呼衰均 0%，却暴发房颤与未来心血管事件！",
-        "action": "立即查 24h 动态心电图(Holter) + 房颤抗凝卒中预防 + 心衰门诊(NT-proBNP破千)。",
+        "hook": "高血压(65%)/冠心病(48%)/隐匿HFpEF等左心共病驱动（肺气肿仅 4.9%）！外部呼衰 0%，却暴发房颤与心血管事件！",
+        "action": "立即查 24h 动态心电图(Holter) + 房颤抗凝卒中预防，\n并转诊心血管/HFpEF 共病门诊（血浆 NT-proBNP 破千）。",
         "ct_heart_note": "左心房剧烈球形扩张：LA 115 mL (正常2.6×) · 右室不压迫",
         "ct_pa_note": "肺动脉与微血管完全正常：PA/Ao 0.36 · BV5% 90.7% · 气管 0.472",
     },
     "Q3_Global_BiHeart_Decomp": {
         "short": "Q3",
         "name": "Q3 双心全局失代偿型",
-        "nick": "左右双心风暴 · 全维度极高危",
+        "nick": "本病+共病双风暴 · 全维极高危",
         "color": "#EF4444",
         "dark_fill": "#3D0E14",
         "pct_02": 13.8,
@@ -165,8 +166,8 @@ Q_META = {
         "rad_eff": 34.3,
         "fut_resp1y": 30.4,
         "fut_cv_all": 15.2,
-        "hook": "两条正交通路交汇爆发：任一器官失代偿达 84.3%、NT-proBNP 峰值 1,370、心影增大 54%！",
-        "action": "呼吸科 + 心内科联合重症监护、强化利尿减负荷 + 通气支持 + 抗凝综合管理。",
+        "hook": "慢阻肺肺心病 + 左心心血管共病双重打击汇聚：任一器官失代偿达 84.3%、NT-proBNP 峰值 1,370！",
+        "action": "立即启动呼吸科 + 心内科联合重症监护，\n强化利尿减负荷 + 通气支持 + 房颤抗凝综合管理。",
         "ct_heart_note": "全心四腔灾难性暴涨：LA 328 mL · RA 446 mL · CTR 显著升高",
         "ct_pa_note": "主肺动脉重度扩张+微血管修剪：PA/Ao 0.72 · BV5% 83.6%",
     },
@@ -301,20 +302,20 @@ def draw_progress_bar(fig, frac: float, act_label: str):
     ax_p.axis("off")
     ax_p.add_patch(Rectangle((0, 0.84), 1.0, 0.16, facecolor="#1E293B"))
     ax_p.add_patch(Rectangle((0, 0.84), np.clip(frac, 0, 1), 0.16, facecolor="#38BDF8"))
-    ax_p.text(0.025, 0.38, f"单次平扫胸部 CT「二维正交心肺四象限」动态图解  |  {act_label}",
+    ax_p.text(0.025, 0.38, f"单次平扫胸部 CT「一扫三维 · 二维正交心肺四象限」动态图解  |  {act_label}",
               color="#94A3B8", fontsize=11.5, va="center", fontweight="bold")
     ax_p.text(0.975, 0.38, "北京市自然科学基金重点项目 L256014",
               color="#64748B", fontsize=10.5, va="center", ha="right")
 
 
 def render_act1_axes_intro(t: float, total_frac: float) -> np.ndarray:
-    """Act 1 (0–8s): Intuitive build-up of the two orthogonal axes + 4 rooms."""
+    """Act 1 (0–8s): Intuitive build-up of the two orthogonal axes (RH & AF) + 4 rooms."""
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
     # Header
     fig.text(0.5, 0.94, "一分钟看懂：为什么把慢阻肺患者放进「二维正交心肺四象限」？",
              ha="center", va="center", fontsize=26, fontweight="bold", color=TEXT_LIGHT)
-    fig.text(0.5, 0.892, "一次常规平扫胸部 CT 同步评估胸腔内两台相互独立的“心肺引擎”——右心呼吸引擎（横轴 A）× 左房电路引擎（纵轴 B）",
-             ha="center", va="center", fontsize=14.5, color="#38BDF8")
+    fig.text(0.5, 0.892, "一次常规平扫胸部 CT 同步评估两套正交心肺机制 —— 右心–呼衰轴（本病驱动 P_RH）× 左房–房颤轴（左心共病驱动 P_AF）",
+             ha="center", va="center", fontsize=14.2, color="#38BDF8")
 
     # Left: 2D plane building up
     ax = fig.add_axes([0.09, 0.14, 0.48, 0.69])
@@ -337,29 +338,29 @@ def render_act1_axes_intro(t: float, total_frac: float) -> np.ndarray:
     if p_x > 0:
         ax.annotate("", xy=(p_x * 0.98, 0.0), xytext=(0.0, 0.0),
                     arrowprops=dict(arrowstyle="-|>,head_width=0.6,head_length=0.9", color="#F59E0B", lw=3.5))
-        ax.set_xlabel("横轴 = 轴 A：右心–肺血管–呼衰风险概率 (P_A)   → 越靠右，右心与呼吸失代偿越重",
-                      color="#FCD34D", fontsize=13.5, fontweight="bold", labelpad=10, alpha=p_x)
+        ax.set_xlabel("横轴 = 右心–呼衰轴 (P_RH，慢阻肺本病肺血管–右心负荷)   → 越靠右，右心与呼衰越重",
+                      color="#FCD34D", fontsize=13.2, fontweight="bold", labelpad=10, alpha=p_x)
     if p_y > 0:
         ax.annotate("", xy=(0.0, p_y * 0.98), xytext=(0.0, 0.0),
                     arrowprops=dict(arrowstyle="-|>,head_width=0.6,head_length=0.9", color="#A855F7", lw=3.5))
-        ax.set_ylabel("纵轴 = 轴 B：左房球形重构–房颤风险概率 (P_B)   ↑ 越靠上，左房与房颤重构越重",
-                      color="#D8B4FE", fontsize=13.5, fontweight="bold", labelpad=10, alpha=p_y)
+        ax.set_ylabel("纵轴 = 左房–房颤轴 (P_AF，左心心血管共病重构负荷)   ↑ 越靠上，左房与房颤重构越重",
+                      color="#D8B4FE", fontsize=13.2, fontweight="bold", labelpad=10, alpha=p_y)
 
     # Threshold cut lines
     if p_cut > 0:
         ax.plot([TAU_A, TAU_A], [0, p_cut * 1.02], color="#F59E0B", ls="--", lw=2.8, alpha=0.95)
         ax.plot([0, p_cut * 1.02], [TAU_B, TAU_B], color="#A855F7", ls="--", lw=2.8, alpha=0.95)
         if p_cut > 0.6:
-            ax.text(TAU_A + 0.015, 0.97, f"发现集锁定阈值 τ_A = {TAU_A}", color="#FCD34D", fontsize=11.5, fontweight="bold")
-            ax.text(0.68, TAU_B + 0.025, f"发现集锁定阈值 τ_B = {TAU_B}", color="#D8B4FE", fontsize=11.5, fontweight="bold")
+            ax.text(TAU_A + 0.015, 0.97, f"发现集锁定阈值 τ_RH = {TAU_A}", color="#FCD34D", fontsize=11.5, fontweight="bold")
+            ax.text(0.66, TAU_B + 0.025, f"发现集锁定阈值 τ_AF = {TAU_B}", color="#D8B4FE", fontsize=11.5, fontweight="bold")
 
     # 4 Rooms fading in
     if p_rooms > 0:
         rooms = [
             (0.0, 0.0, TAU_A, TAU_B, "#38BDF8", "Q0\n平安区", 0.094, 0.089, 13.5),
-            (TAU_A, 0.0, 1.0 - TAU_A, TAU_B, "#F59E0B", "Q1 右心-呼衰主导型\n(右心/肺血管爆表 · 左房安稳)", 0.59, 0.089, 14.5),
-            (0.0, TAU_B, TAU_A, 1.0 - TAU_B, "#A855F7", "Q2\n左房\n房颤区", 0.094, 0.56, 13.5),
-            (TAU_A, TAU_B, 1.0 - TAU_A, 1.0 - TAU_B, "#EF4444", "Q3 双心全局失代偿型\n(左右双心风暴 · 全维度极高危)", 0.59, 0.58, 15.5),
+            (TAU_A, 0.0, 1.0 - TAU_A, TAU_B, "#F59E0B", "Q1 右心-呼衰主导型\n(慢阻肺本病进展 · 左房安稳)", 0.59, 0.089, 14.5),
+            (0.0, TAU_B, TAU_A, 1.0 - TAU_B, "#A855F7", "Q2\n左心共病\n房颤区", 0.094, 0.56, 13.0),
+            (TAU_A, TAU_B, 1.0 - TAU_A, 1.0 - TAU_B, "#EF4444", "Q3 双心全局失代偿型\n(本病+共病双重打击 · 极高危)", 0.59, 0.58, 15.2),
         ]
         for x0, y0, w, h, col, txt, tx, ty, fsz in rooms:
             ax.add_patch(Rectangle((x0, y0), w, h, facecolor=col, alpha=0.16 * p_rooms, edgecolor=col, lw=1.2))
@@ -374,24 +375,24 @@ def render_act1_axes_intro(t: float, total_frac: float) -> np.ndarray:
 
     cards = [
         (0.69, 0.28, "#F59E0B", p_x,
-         "横轴 A：右心–肺血管–通气泵引擎（管“憋气与肺心”）",
-         "CT 自动测量 5 项物理指标：\n"
+         "横轴：右心–呼衰轴 (P_RH，慢阻肺本病内源失代偿)",
+         "Nomogram-RH5 自动测量 5 项物理指标：\n"
          "• 肺动脉/主动脉容积比 (PA/Ao↑)   • 右心房扩大 (RA↑)\n"
          "• 右室压迫左室 (RV/LV↑)          • 外周微血管修剪 (BV5%↓)\n"
          "• 主气管塌陷成“刀鞘气管” (Trachea Sphericity↓)"),
         (0.36, 0.28, "#A855F7", p_y,
-         "纵轴 B：左/双心房电基质引擎（管“房颤与左心淤血”）",
-         "CT 自动测量 5 项三维几何指标：\n"
+         "纵轴：左房–房颤轴 (P_AF，高血压/冠心病/HFpEF 左心共病)",
+         "Nomogram-AF5 自动测量 5 项三维几何指标：\n"
          "• 左心房容积暴涨 (LA_Vol↑)       • 左房高张力球形化 (LA_Sph↑)\n"
          "• 右心房最大跨径 (RA_Diam↑)     • 三维心胸比 (CTR↑)\n"
-         "• 左室心肌球形重构 (与肺气肿相关性仅 |ρ| = 0.13！)"),
+         "• 左室心肌球形度 (与肺气肿仅 |ρ|=0.13，反映左心共病基质！)"),
         (0.03, 0.28, "#38BDF8", p_rooms,
-         "一句话秒懂四个象限的本质",
-         "两台引擎可以单独坏，也可以一起坏：\n"
-         "• Q0（双低）：两台引擎都正常 → 平安代偿\n"
-         "• Q1（只A高）：只坏“肺-右心引擎” → 爆发呼衰 & 机械通气\n"
-         "• Q2（只B高）：只坏“左房电引擎” → 爆发房颤 & 未来心血管事件\n"
-         "• Q3（双高）：两台引擎同时崩溃 → 多器官衰竭极高危！"),
+         "一句话秒懂四个象限的病因与本质",
+         "肺源性本病 (P_RH) 与左心心血管共病 (P_AF) 正交解耦：\n"
+         "• Q0（双低）：本病代偿且无重度左心共病 → 平安代偿\n"
+         "• Q1（仅P_RH高）：慢阻肺本病肺心病 → 呼衰 & 机械通气\n"
+         "• Q2（仅P_AF高）：被喘憋掩盖的左心共病 → 房颤 & 心血管事件\n"
+         "• Q3（双高）：本病肺心 + 左心共病双重打击 → 全局极高危！"),
     ]
     for y0, h, col, alpha, ttl, body in cards:
         if alpha <= 0.01:
@@ -425,8 +426,8 @@ def render_act2_scatter_populate(t: float, ext02: pd.DataFrame, total_frac: floa
         ax.spines[sp].set_color("#475569")
         ax.spines[sp].set_linewidth(1.5)
     ax.tick_params(colors=TEXT_MUTED, labelsize=12)
-    ax.set_xlabel("轴 A：右心–肺血管–呼衰风险概率 (P_A)", color="#FCD34D", fontsize=13.5, fontweight="bold")
-    ax.set_ylabel("轴 B：左房球形重构–房颤风险概率 (P_B)", color="#D8B4FE", fontsize=13.5, fontweight="bold")
+    ax.set_xlabel("右心–呼衰轴：肺源性右心与呼衰风险概率 (P_RH)", color="#FCD34D", fontsize=13.5, fontweight="bold")
+    ax.set_ylabel("左房–房颤轴：共病性左房重构与房颤风险概率 (P_AF)", color="#D8B4FE", fontsize=13.5, fontweight="bold")
 
     # Background quadrants
     ax.add_patch(Rectangle((0, 0), TAU_A, TAU_B, facecolor="#38BDF8", alpha=0.12))
@@ -524,8 +525,8 @@ def render_act3_quadrant_spotlight(
     for sp in ("left", "bottom"):
         ax_s.spines[sp].set_color("#475569")
     ax_s.tick_params(colors=TEXT_MUTED, labelsize=10.5)
-    ax_s.set_xlabel("轴 A：右心–呼衰风险 (P_A)", color="#FCD34D", fontsize=11.5, fontweight="bold")
-    ax_s.set_ylabel("轴 B：左房–房颤风险 (P_B)", color="#D8B4FE", fontsize=11.5, fontweight="bold")
+    ax_s.set_xlabel("右心–呼衰轴风险 (P_RH)", color="#FCD34D", fontsize=11.5, fontweight="bold")
+    ax_s.set_ylabel("左房–房颤轴风险 (P_AF)", color="#D8B4FE", fontsize=11.5, fontweight="bold")
     ax_s.axvline(TAU_A, color="#F59E0B", ls="--", lw=1.6, alpha=0.8)
     ax_s.axhline(TAU_B, color="#A855F7", ls="--", lw=1.6, alpha=0.8)
 
@@ -552,7 +553,7 @@ def render_act3_quadrant_spotlight(
     ax_s.scatter([cd["P_A"]], [cd["P_B"]], s=260 + 180 * pulse, facecolors="none",
                  edgecolors="#FFFFFF", linewidths=2.5, alpha=0.85)
     ax_s.scatter([cd["P_A"]], [cd["P_B"]], s=110, color="#FFFFFF", edgecolors=qm["color"], linewidths=2.5, zorder=10)
-    ax_s.set_title(f"盲态代表病例坐标: P_A={cd['P_A']:.2f}, P_B={cd['P_B']:.2f}\n({cd['sex']} {cd['age']}岁 | 实际诊断: {cd['icd']})",
+    ax_s.set_title(f"盲态代表病例坐标: P_RH={cd['P_A']:.2f}, P_AF={cd['P_B']:.2f}\n({cd['sex']} {cd['age']}岁 | 实际诊断: {cd['icd']})",
                    color=TEXT_LIGHT, fontsize=11.0, fontweight="bold", pad=10)
 
     # --- Column 2 (Center): REAL CT Heart 4-Chamber (Top) & Pulmonary Artery (Bottom) ---
@@ -655,12 +656,12 @@ def render_act4_butterfly_double_dissociation(t: float, total_frac: float) -> np
         (6.45, "盲态 J96 呼吸衰竭率", 46.3, 0.0, 52.0, "46.3%", "0.0% (0/28!)"),
         (5.55, "住院机械通气使用率", 13.8, 2.2, 16.0, "13.8% (7.3×)", "2.2%"),
         (4.65, "放射科报告：肺动脉增宽", 23.9, 4.3, 28.0, "23.9% (10×)", "4.3%"),
-        (3.85, "前瞻 1年呼吸住院 aOR", 1.73, 0.84, 2.2, "aOR = 1.73 (P=0.004)", "aOR = 0.84 (NS)"),
+        (3.85, "前瞻 1年呼吸住院 aOR", 1.73, 0.84, 2.2, "aOR = 1.73 (盲态 2.60)", "aOR = 0.84 (NS)"),
         # Bottom 4: Q2 dominates
         (2.55, "盲态 I48 心房颤动率", 6.0, 43.8, 52.0, "6.0%", "43.8% (外部01达67%)"),
         (1.65, "血浆 NT-proBNP 中位数", 228.7, 1126.0, 1300.0, "229 pg/mL", "1,126 pg/mL (7.8×)"),
         (0.75, "放射科：心影增大 / 胸水", 16.5, 45.7, 55.0, "16.5%", "45.7% / 胸水41%"),
-        (-0.15, "前瞻全期心血管事件 aOR", 0.88, 4.93, 5.6, "12.4% (aOR 0.88)", "47.1% (aOR 4.93, P=1.7e-5!)"),
+        (-0.15, "前瞻全期心血管事件 aOR", 0.88, 4.93, 5.6, "12.4% (aOR 0.88)", "47.1% (aOR 4.93; 盲态5.15)"),
     ]
     for idx, (y, lbl, v1, v2, smax, t1, t2) in enumerate(rows):
         p = ease_out((t - idx * 0.06) / 0.32)
@@ -693,12 +694,116 @@ def render_act4_butterfly_double_dissociation(t: float, total_frac: float) -> np
     return arr
 
 
+def render_act_expert_comorbidity_etiology(t: float, total_frac: float) -> np.ndarray:
+    """Act 5 (NEW): Direct answer to the Imaging Expert's etiology question (COPD vs Left-Heart Comorbidities)."""
+    fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
+    fig.text(0.5, 0.942, "专家核心追问：左房增大与房颤并非慢阻肺所致，为何单列「左房–房颤轴 (P_AF)」？",
+             ha="center", va="center", fontsize=24.2, fontweight="bold", color=TEXT_LIGHT)
+    fig.text(0.5, 0.892, "顶刊证据链 + 本队列 961 例实测数据印证：单纯肺气肿反而使左心缩小，左房扩张恰恰源于被喘憋掩盖的「左心心血管共病」！",
+             ha="center", va="center", fontsize=13.8, color="#38BDF8")
+
+    # --- Left Column: 3 Authoritative Literature Cards ---
+    ax_l = fig.add_axes([0.038, 0.155, 0.442, 0.685])
+    ax_l.set_facecolor(BG_DARK)
+    ax_l.set_xlim(-0.02, 1.02)
+    ax_l.set_ylim(-0.02, 1.02)
+    ax_l.axis("off")
+
+    lit_cards = [
+        (0.695, 0.275, "#F59E0B", ease_out(t / 0.25),
+         "1. 反证铁律：单纯慢阻肺/肺气肿反而让左心“变小”",
+         "• NEJM 2010 (Barr 等, N=2,816) & CHEST 2010 (Watz 等)：\n"
+         "  肺气肿与过度充气阻碍肺静脉回流并挤压心腔；肺气肿每增 10%，\n"
+         "  左室充盈反而减少 4.1 mL，左房面积随过度充气加重而缩小！"),
+        (0.360, 0.275, "#A855F7", ease_out((t - 0.18) / 0.25),
+         "2. 真正元凶：高血压 / 冠心病 / 隐匿 HFpEF 等左心共病",
+         "• Eur Heart J 2021 (Simons; Romiti 420万例) & EHJ 2005 (Rutten)：\n"
+         "  老年稳定期 COPD 高达 20.5% 合并未识别心衰(HFpEF)；左室舒张压\n"
+         "  升高逆向撑大左房引发房颤，而 COPD 本病主要牵张右心房(RA)。"),
+        (0.025, 0.275, "#38BDF8", ease_out((t - 0.36) / 0.25),
+         "3. 临床破局：零成本穿透“慢阻肺诊断遮蔽效应”",
+         "• 左心共病引起的气促极易被当成“慢阻肺喘憋”而漏做心超与动态心电；\n"
+         "• 患者因慢阻肺拍常规肺部平扫 CT 时，顺带算出 P_AF 轴即可零额外\n"
+         "  辐射穿透症状遮蔽，精准揪出隐匿左心共病与房颤卒中高危亚群！"),
+    ]
+    for y0, h, col, alpha, ttl, body in lit_cards:
+        if alpha <= 0.01:
+            continue
+        ax_l.add_patch(FancyBboxPatch((0.01, y0), 0.98, h, boxstyle="round,pad=0.012",
+                                      facecolor=PANEL_DARK, edgecolor=col, lw=2.1, alpha=alpha))
+        ax_l.add_patch(Rectangle((0.01, y0), 0.015, h, facecolor=col, alpha=alpha))
+        ax_l.text(0.045, y0 + h - 0.036, ttl, color=col, fontsize=13.2, fontweight="bold", va="top", alpha=alpha)
+        ax_l.text(0.045, y0 + h - 0.095, body, color=TEXT_LIGHT, fontsize=10.8, va="top", linespacing=1.40, alpha=alpha)
+
+    # --- Right Column: Empirical N=961 Cohort Proof (Q1 Intrinsic COPD vs Q2 Left-Heart Comorbidity) ---
+    ax_r = fig.add_axes([0.502, 0.155, 0.460, 0.685])
+    ax_r.set_facecolor(BG_DARK)
+    ax_r.set_xlim(-0.015, 1.015)
+    ax_r.set_ylim(-0.015, 1.015)
+    ax_r.axis("off")
+    ax_r.add_patch(FancyBboxPatch((0.005, 0.005), 0.99, 0.99, boxstyle="round,pad=0.012",
+                                  facecolor=PANEL_DARK, edgecolor="#334155", lw=1.8))
+
+    ax_r.text(0.04, 0.945, "本队列 N = 961 实测病因学铁证：Q1（本病进展）vs Q2（左心共病富集）",
+              color=TEXT_LIGHT, fontsize=13.2, fontweight="bold", va="top")
+    ax_r.text(0.04, 0.888, "■ 琥珀色 = Q1 右心–呼衰型 (n=188，纯慢阻肺内源进展)     ■ 紫色 = Q2 左房–房颤型 (n=46，左心共病驱动)",
+              color="#CBD5E1", fontsize=10.3, fontweight="bold", va="top")
+
+    emp_items = [
+        ("CT 肺气肿\nLAA-950%", 17.45, 4.89, 21.0, "17.5% (四象限最重!)", "4.9% (最轻, <1/3!)", "P < 1e-10"),
+        ("CT 左心房\n三维容积", 54.88, 106.77, 125.0, "54.9 mL (完全不扩!)", "106.8 mL (2.2×暴涨)", "P < 1e-40"),
+        ("合并高血压\n(I10–I15)", 39.4, 65.2, 78.0, "39.4% (四象限最低)", "65.2% (848集 67.6%)", "P = 2.6e-4"),
+        ("合并冠心病\n(I20–I25)", 16.0, 47.8, 58.0, "16.0% (四象限最低)", "47.8% (Q1 的 3.0 倍!)", "P = 1.6e-5"),
+        ("合并慢性肾病\n(N17–N19)", 4.3, 15.2, 22.0, "4.3%", "15.2% (Q1 的 3.5 倍)", "P = 5.8e-9"),
+    ]
+    for idx, (lbl, v1, v2, vmax, t1, t2, ptag) in enumerate(emp_items):
+        yc = 0.760 - idx * 0.165
+        p_b = ease_out((t - 0.15 - idx * 0.08) / 0.30)
+        ax_r.text(0.035, yc, lbl, color=TEXT_LIGHT, fontsize=11.0, fontweight="bold", va="center")
+        ax_r.text(0.97, yc, ptag, color="#38BDF8", fontsize=9.8, fontweight="bold", va="center", ha="right")
+
+        bx, bw_max = 0.215, 0.38
+        # Q1 bar (top of pair)
+        ax_r.add_patch(Rectangle((bx, yc + 0.010), bw_max, 0.034, facecolor="#1E293B"))
+        w1 = bw_max * min(1.0, v1 / vmax) * p_b
+        ax_r.add_patch(Rectangle((bx, yc + 0.010), w1, 0.034, facecolor="#F59E0B"))
+        if p_b > 0.15:
+            ax_r.text(bx + w1 + 0.014, yc + 0.027, t1, color="#FDE68A", fontsize=10.0, fontweight="bold", va="center")
+
+        # Q2 bar (bottom of pair)
+        ax_r.add_patch(Rectangle((bx, yc - 0.044), bw_max, 0.034, facecolor="#1E293B"))
+        w2 = bw_max * min(1.0, v2 / vmax) * p_b
+        ax_r.add_patch(Rectangle((bx, yc - 0.044), w2, 0.034, facecolor="#A855F7"))
+        if p_b > 0.15:
+            ax_r.text(bx + w2 + 0.014, yc - 0.027, t2, color="#E9D5FF", fontsize=10.0, fontweight="bold", va="center")
+
+    p_bot = ease_out((t - 0.55) / 0.30)
+    if p_bot > 0.05:
+        fig.text(
+            0.5,
+            0.090,
+            "病因学定论：右心–呼衰轴 (P_RH) 抓「慢阻肺本病肺心失代偿」，左房–房颤轴 (P_AF) 抓「慢阻肺掩盖下的左心心血管共病」，Q3 则是「本病 + 共病双重打击」！",
+            ha="center",
+            va="center",
+            fontsize=13.5,
+            fontweight="bold",
+            color="#38BDF8",
+            alpha=p_bot,
+            bbox=dict(boxstyle="round,pad=0.42", facecolor="#0C2D48", edgecolor="#38BDF8", lw=1.8),
+        )
+
+    draw_progress_bar(fig, total_frac, "第 5 幕：影像专家核心追问与共病病因揭秘（NEJM/EHJ 文献 + 961 例实测）")
+    arr = fig_to_rgb_array(fig)
+    plt.close(fig)
+    return arr
+
+
 def render_act5_triage_summary(t: float, total_frac: float) -> np.ndarray:
     """Act 5 (50–57s): Clean 2x2 visual clinical triage action map."""
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
     fig.text(0.5, 0.94, "一张图带走：单次平扫胸部 CT 四象限床旁精准分诊行动地图",
              ha="center", va="center", fontsize=25.5, fontweight="bold", color=TEXT_LIGHT)
-    fig.text(0.5, 0.892, "按与二维平面完全一致的空间方位排布（上=轴B高 · 右=轴A高），放射科/呼吸科医生一眼即可对号入座",
+    fig.text(0.5, 0.892, "按与二维平面完全一致的空间方位排布（上 = 左房–房颤轴 P_AF 高 · 右 = 右心–呼衰轴 P_RH 高），一眼对号入座",
              ha="center", va="center", fontsize=14.0, color="#38BDF8")
 
     ax = fig.add_axes([0.05, 0.08, 0.90, 0.77])
@@ -708,32 +813,32 @@ def render_act5_triage_summary(t: float, total_frac: float) -> np.ndarray:
     ax.axis("off")
 
     # Axis labels framing the 2x2 grid
-    ax.text(0.015, 0.52, "↑  纵轴 B：左房球形重构与房颤风险  (P_B ≥ 0.178)", rotation=90,
-            ha="center", va="center", color="#D8B4FE", fontsize=13.0, fontweight="bold")
-    ax.text(0.52, 0.025, "横轴 A：右心–肺血管–高碳酸呼衰风险  (P_A ≥ 0.188)   →",
-            ha="center", va="center", color="#FCD34D", fontsize=13.0, fontweight="bold")
+    ax.text(0.015, 0.52, "↑  左房–房颤轴：左心心血管共病与房颤风险  (P_AF ≥ 0.178)", rotation=90,
+            ha="center", va="center", color="#D8B4FE", fontsize=12.8, fontweight="bold")
+    ax.text(0.52, 0.025, "右心–呼衰轴：慢阻肺本病右心–肺血管–高碳酸呼衰风险  (P_RH ≥ 0.188)   →",
+            ha="center", va="center", color="#FCD34D", fontsize=12.8, fontweight="bold")
 
     # 2x2 Grid positioned EXACTLY like the Cartesian quadrants with clean inter-card gap!
     grid_specs = [
         (0.055, 0.530, 0.432, 0.422, "Q2_LeftAtrial_AF_Dom", 0.20,
-         "特征：轴A低 + 轴B高（纯左房球形暴涨，肺动脉正常）",
-         "• 盲态房颤 43.8% (外部01达67%) · 呼衰 0.0%！\n"
-         "• 血浆 NT-proBNP 1,126 pg/mL · 未来心血管 aOR=4.93\n"
-         "→ 行动：24h Holter 动态心电图 + 房颤抗凝卒中预防 + 心衰门诊"),
+         "特征：P_RH 低 + P_AF 高（左心共病驱动左房暴涨，肺动脉正常）",
+         "• 高血压 65%/冠心病 48% · 盲态房颤 43.8% · 外部呼衰 0.0%！\n"
+         "• 血浆 NT-proBNP 1,126 · 未来心血管 aOR=4.93 (纯盲态 5.15)\n"
+         "→ 行动：24h Holter 动态心电图 + 房颤抗凝卒中预防 + 心血管共病门诊"),
         (0.533, 0.530, 0.442, 0.422, "Q3_Global_BiHeart_Decomp", 0.35,
-         "特征：轴A高 + 轴B高（双心风暴，四腔暴涨 + PA扩张）",
+         "特征：P_RH 高 + P_AF 高（本病肺心 + 左心共病双重打击风暴）",
          "• 盲态任一器官受累 84.3% · 多器官衰竭 45.1% (7.6×)\n"
          "• 血浆 NT-proBNP 峰值 1,370 · 一级重症护理 62.8%\n"
          "→ 行动：呼吸科+心内科多学科联合重症监护、强效利尿与通气支持"),
         (0.055, 0.068, 0.432, 0.418, "Q0_LowRisk_Compensated", 0.0,
-         "特征：轴A低 + 轴B低（右心/肺血管稳 + 左房稳）",
+         "特征：P_RH 低 + P_AF 低（右心/肺血管稳 + 左心房稳）",
          "• 占住院 COPD 63.8% · 多器官衰竭仅 5.9% · 房颤 1.3%\n"
          "• 血浆 NT-proBNP 144 pg/mL · 住院机械通气仅 1.9%\n"
          "→ 行动：规范吸入支气管舒张剂治疗 + 常规门诊随访即可"),
         (0.533, 0.068, 0.442, 0.418, "Q1_RightHeart_RespFail_Dom", 0.10,
-         "特征：轴A高 + 轴B低（PA/Ao↑ + 右心扩 + 刀鞘气管）",
+         "特征：P_RH 高 + P_AF 低（慢阻肺本病 PA/Ao↑ + 右心扩 + 刀鞘气管）",
          "• 盲态呼衰 46.3% · 住院机械通气 13.8% (7.3×)\n"
-         "• 放射科肺动脉增宽 23.9% (10×) · 1年呼吸重入院 aOR=1.73\n"
+         "• 放射科肺动脉增宽 23.9% · 1年呼吸重入院 aOR=1.73 (盲态 2.60)\n"
          "→ 行动：动脉血气分析 + 无创呼吸机(NIV)评估 + 心超筛查肺动脉压"),
     ]
     for x0, y0, w, h, qkey, delay, sub, bullets in grid_specs:
@@ -749,7 +854,7 @@ def render_act5_triage_summary(t: float, total_frac: float) -> np.ndarray:
         ax.text(x0 + 0.02, y0 + h - 0.115, sub, color="#E2E8F0", fontsize=11.2, fontweight="bold", va="top", alpha=a)
         ax.text(x0 + 0.02, y0 + h - 0.185, bullets, color=TEXT_LIGHT, fontsize=11.0, va="top", linespacing=1.48, alpha=a)
 
-    draw_progress_bar(fig, total_frac, "第 5 幕：临床床旁 2×2 四象限精准分诊行动地图（一图带走）")
+    draw_progress_bar(fig, total_frac, "第 6 幕：临床床旁 2×2 四象限精准分诊行动地图（一图带走）")
     arr = fig_to_rgb_array(fig)
     plt.close(fig)
     return arr
@@ -784,7 +889,7 @@ def render_static_4case_ct_board(ct_data: dict[str, dict], out_png: Path) -> Non
             sp.set_edgecolor(qm["color"]); sp.set_linewidth(3.0)
         ax1.set_xlabel(
             f"PA/Ao={cd['PA_Ao']:.2f} · BV5%={cd['BV5']:.1f}% · 气管球形度={cd['Trach']:.3f}\n"
-            f"P_A={cd['P_A']:.2f}  |  P_B={cd['P_B']:.2f}",
+            f"P_RH={cd['P_A']:.2f}  |  P_AF={cd['P_B']:.2f}",
             fontsize=9.2, fontweight="bold", color="#1E293B", labelpad=6,
         )
 
@@ -819,7 +924,7 @@ def build_companion_ppt(keyframes: dict[str, Path], ct_board_png: Path, out_path
     C_RED = RGBColor(0xDC, 0x26, 0x26)
     C_TEAL = RGBColor(0x0D, 0x94, 0x88)
     FONT = "Microsoft YaHei"
-    N_TOT = 8
+    N_TOT = 9
 
     def bg(sl, col):
         f = sl.background.fill; f.solid(); f.fore_color.rgb = col
@@ -909,7 +1014,7 @@ def build_companion_ppt(keyframes: dict[str, Path], ct_board_png: Path, out_path
     # Slide 2: Act 1 Keyframe (How the 2 axes cut the 4 rooms)
     s2 = prs.slides.add_slide(blank)
     header(s2, "图解 1 / 坐标构建", "两根正交坐标轴如何切出四个临床房间？",
-           "横轴 A 量化右心–肺血管–呼衰负荷，纵轴 B 量化左房球形电重构，两条发现集锁定阈值（0.188 / 0.178）划出 Q0–Q3", 2)
+           "横轴为右心–呼衰轴 (P_RH，慢阻肺本病失代偿)，纵轴为左房–房颤轴 (P_AF，左心共病重构)，锁定阈值（0.188 / 0.178）划出 Q0–Q3", 2)
     fit_img(s2, keyframes["act1"], Inches(0.42), Inches(0.98), Inches(12.50), Inches(6.02), frame_col=C_NAVY_DARK, border_col=C_NAVY)
 
     # Slide 3: Real CT 4-Case Side-by-Side Comparison Board!
@@ -926,20 +1031,20 @@ def build_companion_ppt(keyframes: dict[str, Path], ct_board_png: Path, out_path
     fit_img(s4, keyframes["q1"], Inches(6.78), Inches(1.02), Inches(6.14), Inches(5.15), frame_col=C_NAVY_DARK, border_col=C_AMBER)
     rect(s4, Inches(0.42), Inches(6.28), Inches(12.50), Inches(0.74), C_WHITE, border=C_AMBER, bpt=1.0, rnd=True)
     txt(s4, Inches(0.56), Inches(6.34), Inches(12.22), Inches(0.62),
-        "核心对照记忆：从 Q0 滑向 Q1 是沿横轴向右移动（仅轴 A 升高）——肺微血管修剪 (BV5%↓) 引发主肺动脉扩张与右心高压，"
-        "住院呼衰率从 8.5% 飙升至 46.3%、机械通气从 1.9% 飙升至 13.8% (7.3×)，但房颤率仍低 (6.0%)、未来心血管风险未升高！",
+        "核心对照记忆：从 Q0 滑向 Q1 是沿横轴向右移动（仅右心–呼衰轴 P_RH 升高）——肺气肿与微血管修剪 (BV5%↓) 引发主肺动脉扩张与右心高压，"
+        "住院呼衰率从 8.5% 飙升至 46.3%、机械通气从 1.9% 飙升至 13.8% (7.3×)，但左心房不扩大 (54.9 mL)、未来心血管风险未升高！",
         fsz=10.3, bold=True, col=C_NAVY, ls=1.24)
 
     # Slide 5: Q2 & Q3 Deep Dive
     s5 = prs.slides.add_slide(blank)
-    header(s5, "图解 4 / Q2 vs Q3", "Q2（左房-房颤主导）→ Q3（双心全局风暴）：左心电重构与双心失代偿",
-           "Q2 患者肺动脉/呼吸完全正常（两大外部队列呼衰均 0%），却单独出现左房球形暴涨与 47% 远期心血管事件；Q3 为双轴叠加风暴", 5)
+    header(s5, "图解 4 / Q2 vs Q3", "Q2（左房-房颤主导）→ Q3（双心全局风暴）：左心共病重构与双重打击",
+           "Q2 由高血压/冠心病/隐匿 HFpEF 等左心共病驱动（两大外部队列呼衰均 0%），却爆发房颤与 47% 远期心血管事件；Q3 为本病+共病双风暴", 5)
     fit_img(s5, keyframes["q2"], Inches(0.42), Inches(1.02), Inches(6.14), Inches(5.15), frame_col=C_NAVY_DARK, border_col=C_PURPLE)
     fit_img(s5, keyframes["q3"], Inches(6.78), Inches(1.02), Inches(6.14), Inches(5.15), frame_col=C_NAVY_DARK, border_col=C_RED)
     rect(s5, Inches(0.42), Inches(6.28), Inches(12.50), Inches(0.74), C_WHITE, border=C_PURPLE, bpt=1.0, rnd=True)
     txt(s5, Inches(0.56), Inches(6.34), Inches(12.22), Inches(0.62),
-        "核心对照记忆：Q2 是沿纵轴向上移动（仅轴 B 升高）——左心房球形暴涨推高 NT-proBNP 至 1,126 pg/mL 并引爆房颤与远期心血管事件 (aOR=4.93)，"
-        "但呼吸系统安稳；Q3 则是右心-呼衰与左房-房颤双轴重叠，任一器官受累高达 84.3%、NT-proBNP 达 1,370 pg/mL！",
+        "核心对照记忆：Q2 是沿纵轴向上移动（仅左房–房颤轴 P_AF 升高）——左心共病推高 NT-proBNP 至 1,126 pg/mL 并引爆房颤与心血管事件 (aOR=4.93, 盲态5.15)，"
+        "但呼吸系统安稳；Q3 则是慢阻肺肺心病与左心心血管共病双重叠加，任一器官受累高达 84.3%、NT-proBNP 达 1,370 pg/mL！",
         fsz=10.3, bold=True, col=C_NAVY, ls=1.24)
 
     # Slide 6: Act 4 Keyframe (Q1 vs Q2 Butterfly Double Dissociation!)
@@ -948,52 +1053,58 @@ def build_companion_ppt(keyframes: dict[str, Path], ct_board_png: Path, out_path
            "横断面临床诊断、客观血浆 NT-proBNP、住院机械通气、放射科盲态报告与前瞻性未来事件全部呈镜像双分离！", 6)
     fit_img(s6, keyframes["act4"], Inches(0.42), Inches(0.98), Inches(12.50), Inches(6.02), frame_col=C_NAVY_DARK, border_col=C_NAVY)
 
-    # Slide 7: Act 5 Keyframe (2x2 Clinical Bedside Action Map)
+    # Slide 7 (NEW): Act Expert Keyframe (Comorbidity Etiology Proof)
+    s6b = prs.slides.add_slide(blank)
+    header(s6b, "图解 6 / 专家病因追问", "为什么左房增大不是慢阻肺本身所致，却必须在肺 CT 上单列「左房–房颤轴」？",
+           "NEJM / CHEST / EHJ 顶刊证据 + 本队列 961 例实测数据：单纯肺气肿让左心缩小，P_AF 零成本揪出被喘憋遮蔽的高血压/冠心病/HFpEF 左心共病", 7)
+    fit_img(s6b, keyframes["act_expert"], Inches(0.42), Inches(0.98), Inches(12.50), Inches(6.02), frame_col=C_NAVY_DARK, border_col=C_NAVY)
+
+    # Slide 8: Act 5 Keyframe (2x2 Clinical Bedside Action Map)
     s7 = prs.slides.add_slide(blank)
-    header(s7, "图解 6 / 床旁分诊", "临床实用总结：拿到 CT 四象限坐标后，医生下一步该怎么做？",
-           "严格按照二维坐标系方位排布（上=轴B高 · 右=轴A高），不同象限对应截然不同的精准检查与多学科干预路径", 7)
+    header(s7, "图解 7 / 床旁分诊", "临床实用总结：拿到 CT 四象限坐标后，医生下一步该怎么做？",
+           "严格按照二维坐标系方位排布（上 = 左房–房颤轴 P_AF 高 · 右 = 右心–呼衰轴 P_RH 高），精准指导差异化检查与多学科干预", 8)
     fit_img(s7, keyframes["act5"], Inches(0.42), Inches(0.98), Inches(12.50), Inches(6.02), frame_col=C_NAVY_DARK, border_col=C_NAVY)
 
-    # Slide 8: How to compute in 1 second (Equations + Video Guide)
+    # Slide 9: How to compute in 1 second (Equations + Video Guide)
     s8 = prs.slides.add_slide(blank)
-    header(s8, "图解 7 / 一秒计算", "如何从一张平扫胸部 CT 一秒算出患者属于哪个象限？",
-           "无需黑箱模型：仅需两条 5 特征闭式线性公式即可实时计算 (P_A, P_B) 坐标并自动落入 Q0–Q3", 8)
+    header(s8, "图解 8 / 一秒计算", "如何从一张平扫胸部 CT 一秒算出患者属于哪个象限？",
+           "无需黑箱模型：仅需 Nomogram-RH5 与 Nomogram-AF5 两条 5 特征闭式线性公式即可实时计算 (P_RH, P_AF) 坐标", 9)
 
     rect(s8, Inches(0.42), Inches(1.10), Inches(6.05), Inches(2.70), C_WHITE, border=C_AMBER, bpt=1.5, rnd=True)
     rect(s8, Inches(0.42), Inches(1.10), Inches(6.05), Inches(0.08), C_AMBER)
-    txt(s8, Inches(0.58), Inches(1.26), Inches(5.75), Inches(0.35), "第 1 步：计算横轴 A 风险 P_A（盲态 AUC = 0.941）", fsz=13.0, bold=True, col=C_AMBER)
+    txt(s8, Inches(0.58), Inches(1.26), Inches(5.75), Inches(0.35), "第 1 步：右心–呼衰轴 Nomogram-RH5（盲态 AUC = 0.941）", fsz=12.8, bold=True, col=C_AMBER)
     txt(s8, Inches(0.58), Inches(1.68), Inches(5.75), Inches(1.95),
-        "Logit(P_A) = 25.805 + 8.273·(PA/Ao) + 0.0224·RA_mL\n"
-        "           + 2.006·(RV/LV) − 0.267·BV5% − 26.367·Trachea_Sph\n\n"
-        "P_A = 1 / (1 + exp(−Logit(P_A)))\n"
-        "▶ 判定警戒线：P_A ≥ 0.188  →  进入右侧（Q1 或 Q3，右心/呼衰高危）",
-        fsz=10.6, col=C_TEXT, ls=1.32)
+        "Logit(P_RH) = 25.805 + 8.273·(PA/Ao) + 0.0224·RA_mL\n"
+        "            + 2.006·(RV/LV) − 0.267·BV5% − 26.367·Trachea_Sph\n\n"
+        "P_RH = 1 / (1 + exp(−Logit(P_RH)))\n"
+        "▶ 判定警戒线：P_RH ≥ 0.188  →  进入右侧（Q1 或 Q3，本病肺心呼衰高危）",
+        fsz=10.5, col=C_TEXT, ls=1.32)
 
     rect(s8, Inches(6.86), Inches(1.10), Inches(6.05), Inches(2.70), C_WHITE, border=C_PURPLE, bpt=1.5, rnd=True)
     rect(s8, Inches(6.86), Inches(1.10), Inches(6.05), Inches(0.08), C_PURPLE)
-    txt(s8, Inches(7.02), Inches(1.26), Inches(5.75), Inches(0.35), "第 2 步：计算纵轴 B 风险 P_B（盲态 AUC = 0.944）", fsz=13.0, bold=True, col=C_PURPLE)
+    txt(s8, Inches(7.02), Inches(1.26), Inches(5.75), Inches(0.35), "第 2 步：左房–房颤轴 Nomogram-AF5（盲态 AUC = 0.944）", fsz=12.8, bold=True, col=C_PURPLE)
     txt(s8, Inches(7.02), Inches(1.68), Inches(5.75), Inches(1.95),
-        "Logit(P_B) = −51.156 + 0.0484·LA_mL + 19.464·LA_Sph\n"
-        "           + 0.0994·RA_Diam + 6.304·CTR + 44.551·Myo_Sph\n\n"
-        "P_B = 1 / (1 + exp(−Logit(P_B)))\n"
-        "▶ 判定警戒线：P_B ≥ 0.178  →  进入上方（Q2 或 Q3，左房/房颤高危）",
-        fsz=10.6, col=C_TEXT, ls=1.32)
+        "Logit(P_AF) = −51.156 + 0.0484·LA_mL + 19.464·LA_Sph\n"
+        "            + 0.0994·RA_Diam + 6.304·CTR + 44.551·Myo_Sph\n\n"
+        "P_AF = 1 / (1 + exp(−Logit(P_AF)))\n"
+        "▶ 判定警戒线：P_AF ≥ 0.178  →  进入上方（Q2 或 Q3，左心共病房颤高危）",
+        fsz=10.5, col=C_TEXT, ls=1.32)
 
     rect(s8, Inches(0.42), Inches(4.06), Inches(12.50), Inches(2.85), RGBColor(0x0A, 0x19, 0x2F), border=C_TEAL, bpt=1.8, rnd=True)
     txt(s8, Inches(0.65), Inches(4.24), Inches(12.0), Inches(0.42),
-        "第 3 步：直接对照判定规则 & 配套动态演示资产", fsz=14.0, bold=True, col=C_SKY)
+        "第 3 步：直接对照判定规则 & 配套无声/配音双版 1080p 动态视频", fsz=14.0, bold=True, col=C_SKY)
     txt(s8, Inches(0.65), Inches(4.74), Inches(12.0), Inches(2.00),
-        "• 若 P_A < 0.188 且 P_B < 0.178  →  Q0 双轴低危（常规门诊随访）\n"
-        "• 若 P_A ≥ 0.188 且 P_B < 0.178  →  Q1 右心–呼衰主导型（防呼衰、机械通气与 1 年呼吸重入院）\n"
-        "• 若 P_A < 0.188 且 P_B ≥ 0.178  →  Q2 左房–房颤主导型（防房颤卒中、心衰淤血与远期心血管事件）\n"
-        "• 若 P_A ≥ 0.188 且 P_B ≥ 0.178  →  Q3 双心全局失代偿型（呼吸+心内科重症联合强化管理）\n\n"
-        "▶ 同步交付：1080p 高清动态视频（四象限心肺表型动态可视化图解_2026.mp4） + 交互式床旁计算器 HTML",
-        fsz=11.5, col=C_WHITE, ls=1.38)
+        "• 若 P_RH < 0.188 且 P_AF < 0.178  →  Q0 双轴低危（常规门诊随访）\n"
+        "• 若 P_RH ≥ 0.188 且 P_AF < 0.178  →  Q1 右心–呼衰主导型（慢阻肺本病失代偿：防呼衰、机械通气与 1 年呼吸重入院）\n"
+        "• 若 P_RH < 0.188 且 P_AF ≥ 0.178  →  Q2 左房–房颤主导型（左心心血管共病驱动：防房颤卒中、HFpEF 淤血与远期心血管事件）\n"
+        "• 若 P_RH ≥ 0.188 且 P_AF ≥ 0.178  →  Q3 双心全局失代偿型（本病 + 共病双重打击：呼吸+心内科重症联合强化管理）\n\n"
+        "▶ 同步交付：1080p 无声版（四象限心肺表型动态可视化图解_2026.mp4） + 配音解说版（四象限心肺表型动态可视化图解_配音解说版_2026.mp4）",
+        fsz=11.3, col=C_WHITE, ls=1.38)
 
     for p in out_paths:
         p.parent.mkdir(parents=True, exist_ok=True)
         prs.save(str(p))
-        print(f"Saved 8-slide Four-Quadrant Explainer PPTX -> {p}")
+        print(f"Saved {len(prs.slides)}-slide Four-Quadrant Explainer PPTX -> {p}")
 
 
 def _render_frame_job(args):
@@ -1008,6 +1119,8 @@ def _render_frame_job(args):
         return render_act3_quadrant_spotlight(Q_ORDER[qi], qi, t_local, ext02, ct_data, total_frac)
     if seg_name == "act4":
         return render_act4_butterfly_double_dissociation(t_local, total_frac)
+    if seg_name == "act_expert":
+        return render_act_expert_comorbidity_etiology(t_local, total_frac)
     return render_act5_triage_summary(t_local, total_frac)
 
 
@@ -1034,20 +1147,21 @@ def main() -> None:
         ("q1", 6.5),
         ("q2", 6.5),
         ("q3", 6.5),
-        ("act4", 9.0),
-        ("act5", 6.0),
+        ("act4", 8.5),
+        ("act_expert", 9.5),
+        ("act5", 6.5),
     ]
     ext02_dict = ext02[["Quadrant", "P_AxisA_RightHeart_RespFail", "P_AxisB_LeftAtrial_AF"]].to_dict(orient="list")
     keyframes: dict[str, Path] = {}
 
     if preview_only:
-        print("2. [--preview-only] Rendering 8 settled HD keyframes...", flush=True)
+        print("2. [--preview-only] Rendering 9 settled HD keyframes...", flush=True)
         for idx, (seg_name, _) in enumerate(segs):
             rgb = _render_frame_job((seg_name, 0.92, (idx + 0.9) / len(segs), ext02_dict, ct_data))
             kf_path = OUT_VIS_DIR / f"keyframe_{seg_name}.png"
             Image.fromarray(rgb).save(kf_path)
             keyframes[seg_name] = kf_path
-        print("3. Building 8-slide standalone Four-Quadrant Visual Explainer PPTX...", flush=True)
+        print("3. Building 9-slide standalone Four-Quadrant Visual Explainer PPTX...", flush=True)
         ppt_paths = [
             WS_DIR / "四象限心肺表型直观图解专刊_2026.pptx",
             OUT_VIS_DIR / "四象限心肺表型直观图解专刊_2026.pptx",
@@ -1058,7 +1172,7 @@ def main() -> None:
         print("PREVIEW KEYFRAMES & PPTX READY FOR VISUAL INSPECTION!")
         return
 
-    # Full 1080p MP4 video (24 FPS, 56 seconds = 1,344 frames) with 8-worker multiprocessing!
+    # Full 1080p MP4 video (24 FPS, 65.5 seconds) with 8-worker multiprocessing!
     fps = 24
     total_frames = sum(int(round(d * fps)) for _, d in segs)
     mp4_ws = WS_DIR / "四象限心肺表型动态可视化图解_2026.mp4"
@@ -1071,7 +1185,7 @@ def main() -> None:
         codec="libx264",
         pixelformat="yuv420p",
         quality=8,
-        macro_block_size=16,
+        macro_block_size=8,
     )
 
     frame_idx = 0

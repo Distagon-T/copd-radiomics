@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-单次平扫胸部 CT「一扫三轴」定量影像表型研究汇报 PPT 自动生成脚本
+单次平扫胸部 CT「一扫三维」定量影像表型研究汇报 PPT 自动生成脚本
 (build_presentation_ppt.py)
 ==================================================================
 生成 16:9 宽屏出版级中文学术/基金汇报演示文稿（16 页），内含：
@@ -180,7 +180,7 @@ def add_header_footer(slide, section_tag: str, title: str, subtitle: str, page_n
     # Footer divider + text
     add_rect(slide, Inches(0.42), Inches(7.10), Inches(12.50), Inches(0.01), C_BORDER)
     add_textbox(slide, Inches(0.42), Inches(7.13), Inches(10.5), Inches(0.28),
-                "北京市自然科学基金-大兴创新联合基金重点项目（L256014）  |  单次平扫胸部 CT「一扫三轴」定量影像表型研究",
+                "北京市自然科学基金-大兴创新联合基金重点项目（L256014）  |  单次平扫胸部 CT「一扫三维」定量影像表型研究",
                 font_size=8.8, color=C_SUBTLE)
     add_textbox(slide, Inches(11.6), Inches(7.13), Inches(1.32), Inches(0.28),
                 f"{page_num:02d} / {TOTAL_SLIDES:02d}", font_size=9.5, bold=True,
@@ -306,7 +306,7 @@ def build_deck(out_paths: list[Path]) -> None:
 
     # Main Title
     add_textbox(s1, Inches(0.85), Inches(1.65), Inches(8.45), Inches(1.45),
-                "单次平扫胸部 CT「一扫三轴」定量影像表型\n解码慢性气道疾病连续谱与正交心肺失代偿",
+                "单次平扫胸部 CT「一扫三维」定量影像表型\n解码慢性气道疾病连续谱与正交心肺失代偿",
                 font_size=26.5, bold=True, color=C_WHITE, line_spacing=1.28)
     add_textbox(s1, Inches(0.85), Inches(3.45), Inches(8.35), Inches(0.95),
                 "Single-Scan Three-Axis Quantitative Non-Contrast Chest CT Phenotyping Decodes the Chronic Airway Disease Continuum and Orthogonal Cardiopulmonary Organ Decompensation:\nA Multi-Cohort Blind Validation, Objective Biomarker & Cross-Disease Zero-Shot Study",
@@ -337,7 +337,7 @@ def build_deck(out_paths: list[Path]) -> None:
         add_textbox(s1, Inches(10.12), y + Inches(0.10), Inches(2.70), Inches(0.50), num, font_size=24.0, bold=True, color=C_WHITE)
         add_textbox(s1, Inches(10.12), y + Inches(0.62), Inches(2.75), Inches(0.58), desc, font_size=9.3, color=RGBColor(0xCB, 0xD5, 0xE1), line_spacing=1.20)
 
-    add_notes(s1, "各位专家老师好！今天汇报北京市自然科学基金重点项目 L256014 的核心成果——基于单次常规平扫胸部 CT 的「一扫三轴」全自动定量影像表型体系。本研究在 1,589 例 100% 物理归一化三维 CT 与 848 例纵向随访队列上，不仅完成了全库 2,088 例原始 DICOM 切片头零错连审计，还在盲态外部验证、客观血浆 NT-proBNP 与前瞻性心血管/呼吸双分离预后上取得了突破性证据。")
+    add_notes(s1, "各位专家老师好！今天汇报北京市自然科学基金重点项目 L256014 的核心成果——基于单次常规平扫胸部 CT 的「一扫三维」全自动定量影像表型体系。本研究在 1,589 例 100% 物理归一化三维 CT 与 848 例纵向随访队列上，不仅完成了全库 2,088 例原始 DICOM 切片头零错连审计，还在盲态外部验证、客观血浆 NT-proBNP 与前瞻性心血管/呼吸双分离预后上取得了突破性证据。")
 
     # =========================================================================
     # SLIDE 2: CLINICAL BACKGROUND & 4 METHODOLOGICAL BOTTLENECKS
@@ -358,12 +358,12 @@ def build_deck(out_paths: list[Path]) -> None:
     # Highlight box at bottom of left card
     add_rect(s2, Inches(0.60), Inches(5.15), Inches(4.98), Inches(1.52), C_SKY, border_color=C_STEEL, border_pt=1.0, rounded=True)
     add_textbox(s2, Inches(0.74), Inches(5.24), Inches(4.70), Inches(0.32),
-                "核心科学假设：「一扫三轴」统一表型框架", font_size=12.0, bold=True, color=C_STEEL)
+                "核心科学假设：「一扫三维」统一表型框架", font_size=12.0, bold=True, color=C_STEEL)
     add_textbox(s2, Inches(0.74), Inches(5.58), Inches(4.70), Inches(1.00),
                 "同一张平扫胸部 CT 可同步、正交地定量解码：\n"
-                "① 轴 A：右心–肺血管–高碳酸通气失代偿轴（J96 & I27）\n"
-                "② 轴 B：双心房球形重构–房颤电基质轴（I48 & I50）\n"
-                "③ 轴 C：慢性气道疾病基底连续谱轴（J47 — BCOS — J44）",
+                "① 右心–呼衰轴（P_RH）：慢阻肺本病肺血管–高碳酸失代偿（J96 & I27）\n"
+                "② 左房–房颤轴（P_AF）：左心心血管共病驱动心房重构（I48 & I50）\n"
+                "③ 气道连续谱（P_Air）：慢性结构性气道疾病基底连续谱（J47 — BCOS — J44）",
                 font_size=10.8, color=C_TEXT, line_spacing=1.25)
 
     # Right: 4 Bottleneck -> Solution Cards (2x2 grid)
@@ -452,7 +452,7 @@ def build_deck(out_paths: list[Path]) -> None:
         ("审计 1：全库 2,088 例原始 DICOM 患者 ID 100% 零错连", C_TEAL, C_TEAL_BG,
          [("● 零重复与零错连：", "2,088/2,088 为严格唯一患者（0 重复）；既有已匹配 2,057/2,057 例原始 DICOM PatientID == 临床患者id（100.00%，0 错连）；StudyDate == 文件夹日期 100%。"),
           ("● 多源原始表完全吻合：", "other-info.xlsx 与三批次分表 ICD 100% 一致；E:\\cohort848.xlsx（n=848）年龄、性别及 I48/I50/I27 与主表 848/848 完全零误差；E:\\myInfo.csv 为纯哮喘库。"),
-          ("● 找回 29/31 历史留空：", "旧脚本读到 DICOMDIR 致 31 例表头留空，从真实 .dcm 切片找回 29 例（全库可关联 99.90%，主三队列 99.87%）；新找回 22 例未入模患者零泄漏测试 Nomogram-C5 达 0.800、A5 多器官达 1.000。")]),
+          ("● 找回 29/31 历史留空：", "旧脚本读到 DICOMDIR 致 31 例表头留空，从真实 .dcm 切片找回 29 例（全库可关联 99.90%，主三队列 99.87%）；新找回 22 例未入模患者零泄漏测试 Nomogram-Air5 达 0.800、A5 多器官达 1.000。")]),
         ("审计 2：CT–住院时间窗核查与 ≤30 天同期敏感性分析", C_STEEL, C_SKY,
          [("● 高度同期扫描：", "主三队列 1,565 例中，CT 扫描日与肺 CT 报告日中位间隔仅 1.0 天（P90 = 4.0 天），1,515/1,565（96.8%）严格处于 ±30 天同期窗口内（01队列 100%、02队列 99.5%）。"),
           ("● 50 例跨期均属同一人：", "仅 50 例（3.2%）间隔 >30 天，50/50 均为 100% 同一患者（44 例为入院前历史 CT）。"),
@@ -479,7 +479,7 @@ def build_deck(out_paths: list[Path]) -> None:
     # SLIDE 5: DUAL-BRANCH PIPELINE, 16 ROIs & THREE-AXIS ARCHITECTURE
     # =========================================================================
     s5 = prs.slides.add_slide(blank_layout)
-    add_header_footer(s5, "04 技术体系", "双分支各向同性物理预处理、16 黄金解剖靶区与「一扫三轴」设计",
+    add_header_footer(s5, "04 技术体系", "双分支各向同性物理预处理、16 黄金解剖靶区与「一扫三维」设计",
                       "兼顾 IBSI 跨扫描仪纹理稳健性与连续 HU 绝对物理阈值精度，全流程 0 Energy 泄漏、折内严格去冗余", 5)
 
     # Top: Dual-branch pipeline + 16 ROIs
@@ -501,24 +501,24 @@ def build_deck(out_paths: list[Path]) -> None:
 
     # Bottom: Three Axes Cards
     axes_info = [
-        ("轴 A：右心–肺血管–高碳酸通气失代偿轴", C_AMBER, C_AMBER_BG,
+        ("右心–呼衰轴（P_RH）：肺源性右心–通气失代偿", C_AMBER, C_AMBER_BG,
          "人群：纯 J44 COPD 三队列（05 n=493 训练 → 02 n=370 & 01 n=98 盲态外验）\n"
          "核心终点：\n"
          "• S1_19 呼衰合并肺心病（J96 & I27，四象限 A 轴锚点）\n"
          "• S1_20 / S1_21 多器官失代偿（≥2 Hits vs 代偿/稳定期）\n"
          "• S1_14 慢性 II 型高碳酸呼衰（J96.1）| S1_03 肺心病（I27）"),
-        ("轴 B：左/双心房结构重构与房颤电基质轴", C_PURPLE, C_PURPLE_BG,
+        ("左房–房颤轴（P_AF）：左心共病与心房颤动基质", C_PURPLE, C_PURPLE_BG,
          "人群：纯 J44 COPD 三队列（05 n=493 训练 → 02 n=370 & 01 n=98 盲态外验）\n"
          "核心终点：\n"
          "• S1_08 慢阻肺合并房颤（I48 vs 无心脏病，四象限 B 轴锚点）\n"
          "• S1_09 房颤合并心力衰竭双重重构（I48 & I50）\n"
          "• S1_07 全人群 961 例零剔除房颤普筛（不剔除任何共病）"),
-        ("轴 C：慢性气道疾病连续谱与支扩失代偿轴", C_TEAL, C_TEAL_BG,
+        ("气道连续谱（P_Air）：J47–BCOS–J44 与支扩失代偿", C_TEAL, C_TEAL_BG,
          "人群：2026-05 完整气道连续谱（N = 1,097，时序后半程盲态留出）\n"
          "核心终点：\n"
          "• S2_01 纯 J44 (457) vs 纯 J47 (563)，77 例 BCOS 盲态留出定位\n"
          "• S2_06 / S2_04 / S2_03 支扩合并肺心+呼衰 / 呼衰 / 肺心病\n"
-         "• 跨病种零样本迁移：纯 J44 轴 A 模型零重训 → 604 例 J47 支扩"),
+         "• 跨病种零样本迁移：纯 J44 右心–呼衰轴 模型零重训 → 604 例 J47 支扩"),
     ]
     for i, (ttl, col, bgc, desc) in enumerate(axes_info):
         cx = Inches(0.42 + i * 4.22)
@@ -526,7 +526,7 @@ def build_deck(out_paths: list[Path]) -> None:
         add_rect(s5, cx + Inches(0.10), Inches(4.30), Inches(3.86), Inches(2.46), bgc, border_color=col, border_pt=0.6, rounded=True)
         add_textbox(s5, cx + Inches(0.18), Inches(4.38), Inches(3.70), Inches(2.30), desc, font_size=9.9, color=C_TEXT, line_spacing=1.28)
 
-    add_notes(s5, "这一页总结我们的双分支物理预处理和一扫三轴研究架构。所有特征筛选、Spearman < 0.90 去冗余、L1-LASSO 正则化和 Platt 校准均严格封闭在发现集训练折内完成，2026-02 和 2026-01 全程保持盲态。")
+    add_notes(s5, "这一页总结我们的双分支物理预处理和一扫三维研究架构。所有特征筛选、Spearman < 0.90 去冗余、L1-LASSO 正则化和 Platt 校准均严格封闭在发现集训练折内完成，2026-02 和 2026-01 全程保持盲态。")
 
     # =========================================================================
     # SLIDE 6: FINDING 1 - SCALE-MODALITY MATCHING LAW (FIGURE 1)
@@ -540,10 +540,10 @@ def build_deck(out_paths: list[Path]) -> None:
 
     add_card(s6, Inches(8.74), Inches(1.04), Inches(4.18), Inches(5.90), "头对头配对 DeLong 消融核心结论", C_NAVY, title_size=12.0)
     add_bullets(s6, Inches(8.88), Inches(1.50), Inches(3.90), Inches(5.30), [
-        ("● 轴 A（宏观右心–肺血管，物理集更抗过拟合）：", "盲态 2026-02 呼衰+肺心病（S1_19）Set_Bio LASSO 达 0.945（全集集成 0.926）；多器官失代偿 S1_20/S1_21 达 0.878 / 0.894（S1_20 物理集显著优于高维全集 P=0.0068）；慢性 II 型呼衰 J96.1 达 0.891（极高龄 01 达 0.860）。"),
-        ("● 轴 B（宏观双心房重构，跨三队列极稳健）：", "慢阻肺合并房颤（S1_08）三队列盲态宏平均 0.937（Z-Harm 0.941）；房颤+心衰（S1_09）高达 0.960（盲态 02 0.967，01 0.946）；全人群 961 例零剔除房颤普筛达 0.902 / 0.867。"),
-        ("● 轴 C（毫米级管周微病变，归一化纹理显著增益）：", "纯 J44 vs 纯 J47 时序盲态留出 AUC 由物理集 0.908 显著升至 0.929（DeLong P = 0.0141）；支扩呼衰由 0.896 显著升至 0.934（P = 0.0206）；支扩肺心+呼衰达 0.991（NPV=100%）。"),
-        ("● 跨病种零样本迁移（Panel C）：", "仅用纯 J44 训练的轴 A 模型零重训直接预测 604 例支扩肺心+呼衰、肺心、呼衰，AUC 达 0.984 / 0.930 / 0.901！"),
+        ("● 右心–呼衰轴（宏观右心–肺血管，物理集更抗过拟合）：", "盲态 2026-02 呼衰+肺心病（S1_19）Set_Bio LASSO 达 0.945（全集集成 0.926）；多器官失代偿 S1_20/S1_21 达 0.878 / 0.894（S1_20 物理集显著优于高维全集 P=0.0068）；慢性 II 型呼衰 J96.1 达 0.891（极高龄 01 达 0.860）。"),
+        ("● 左房–房颤轴（宏观共病心房重构，跨三队列极稳健）：", "慢阻肺合并房颤（S1_08）三队列盲态宏平均 0.937（Z-Harm 0.941）；房颤+心衰（S1_09）高达 0.960（盲态 02 0.967，01 0.946）；全人群 961 例零剔除房颤普筛达 0.902 / 0.867。"),
+        ("● 气道连续谱（毫米级管周微病变，归一化纹理显著增益）：", "纯 J44 vs 纯 J47 时序盲态留出 AUC 由物理集 0.908 显著升至 0.929（DeLong P = 0.0141）；支扩呼衰由 0.896 显著升至 0.934（P = 0.0206）；支扩肺心+呼衰达 0.991（NPV=100%）。"),
+        ("● 跨病种零样本迁移（Panel C）：", "仅用纯 J44 训练的右心–呼衰轴 模型零重训直接预测 604 例支扩肺心+呼衰、肺心、呼衰，AUC 达 0.984 / 0.930 / 0.901！"),
     ], font_size=9.7, lead_color=C_STEEL, space_after=7, line_spacing=1.20)
 
     add_notes(s6, "图 1 完整呈现了 13 项临床终点的头对头配对 DeLong 消融。核心发现是一条清晰的解剖尺度匹配定律：大尺度心腔和大血管重构由 156 维物理集即可达到 0.88 到 0.97 的泛化天花板，且显著抗高龄域偏移；而毫米级气道连续谱和支扩呼衰则必须依赖归一化高阶滤波纹理才能显著突破瓶颈（P=0.014 与 0.021）。")
@@ -553,7 +553,7 @@ def build_deck(out_paths: list[Path]) -> None:
     # =========================================================================
     s7 = prs.slides.add_slide(blank_layout)
     add_header_footer(s7, "06 核心发现二", "纯高阶空间纹理四方消融与折外 Texture Rad-Score 增量检验（Figure 3）",
-                      "严格剥离体积/形状/血管后，1,425 维纯纹理单跑轴 C 达 0.88–0.90，并为床旁物理特征带来 +0.095 AUC（P=1.83e-9）", 7)
+                      "严格剥离体积/形状/血管后，1,425 维纯纹理单跑气道连续谱 达 0.88–0.90，并为床旁物理特征带来 +0.095 AUC（P=1.83e-9）", 7)
 
     fit_image_in_box(s7, resolve_fig("fig_texture_ablation_and_radscore_fusion.png"),
                      Inches(0.42), Inches(1.04), Inches(7.70), Inches(5.90))
@@ -574,14 +574,14 @@ def build_deck(out_paths: list[Path]) -> None:
                      t3_h, t3_r, col_widths=[1.48, 0.72, 0.68, 1.04, 0.70],
                      font_size=8.6, highlight_rows={4, 5})
 
-    add_card(s7, Inches(8.30), Inches(4.14), Inches(4.62), Inches(2.80), "为什么 LoG(1mm) 归一化纹理专攻轴 C？", C_TEAL, title_size=11.5)
+    add_card(s7, Inches(8.30), Inches(4.14), Inches(4.62), Inches(2.80), "为什么 LoG(1mm) 归一化纹理专攻气道连续谱？", C_TEAL, title_size=11.5)
     add_bullets(s7, Inches(8.42), Inches(4.56), Inches(4.38), Inches(2.30), [
         ("● 物理尺度精准匹配：", "σ = 1.0 mm 拉普拉斯高斯带通滤波核恰好响应直径 1–3 mm 的细支气管壁印戒征、树芽征黏液栓与管周渗出环。"),
         ("● 补齐 Pi10 重叠盲区：", "纯 J44 与纯 J47 平均气道壁厚 Pi10 高度重叠（6.20 vs 6.02 mm，单变量仅 0.56），叠加折外无泄漏 Texture Rad-Score 即刻跃升 +0.095 AUC。"),
         ("● 临床建模范式启示：", "拒绝“一刀切”堆砌高维纹理——宏观心腔用物理几何保外推，微观肺实质用归一化纹理破上限。"),
     ], font_size=9.6, lead_color=C_NAVY, space_after=5, line_spacing=1.18)
 
-    add_notes(s7, "为了直接回答“高阶空间纹理到底有没有用”，我们专门剥离了一切形状、体积、血管和气道指标，仅用 1,425 维 GLCM/GLRLM/GLSZM/GLDM/NGTDM 纯纹理矩阵做四方消融。结果显示在轴 C 上，仅叠加 1 维无泄漏折外纹理 Rad-Score 就将床旁 5 指标的盲态 AUC 从 0.802 推升至 0.897（P = 1.83×10⁻⁹），而在轴 A/B 上几乎零增量。")
+    add_notes(s7, "为了直接回答“高阶空间纹理到底有没有用”，我们专门剥离了一切形状、体积、血管和气道指标，仅用 1,425 维 GLCM/GLRLM/GLSZM/GLDM/NGTDM 纯纹理矩阵做四方消融。结果显示在气道连续谱 上，仅叠加 1 维无泄漏折外纹理 Rad-Score 就将床旁 5 指标的盲态 AUC 从 0.802 推升至 0.897（P = 1.83×10⁻⁹），而在右心–呼衰轴/B 上几乎零增量。")
 
     # =========================================================================
     # SLIDE 8: FINDING 3 - FINAL L1-LASSO NONZERO CATALOG (FIGURE 4)
@@ -594,17 +594,17 @@ def build_deck(out_paths: list[Path]) -> None:
                      Inches(0.42), Inches(1.04), Inches(8.00), Inches(5.90))
 
     lasso_cards = [
-        ("轴 A：S1_19 呼衰+肺心（16 项，盲态 0.932）", C_AMBER,
+        ("右心–呼衰轴：S1_19 呼衰+肺心（16 项，盲态 0.932）", C_AMBER,
          "#1 PA/Ao 容积比 (+0.614, 盲态单变量 0.857)\n"
          "#2 RV/LV 容积比 (+0.453, 5/5折全中, 室间隔受压)\n"
          "#3 LLL 归一化 GLSZM 方差 (+0.264) & 右房表面积 (+0.217)\n"
          "★ 慢性 II 型呼衰 J96.1（17 项）：主气管球形度（刀鞘气管 β=-0.538, 5/5折）高居全模型 2,212 维榜首第 1 位！"),
-        ("轴 B：S1_08 房颤（极致稀疏 8 项，盲态 0.930）", C_PURPLE,
+        ("左房–房颤轴：S1_08 房颤（极致稀疏 8 项，盲态 0.930）", C_PURPLE,
          "#1 右房三维容积 (+0.808, 房颤组 142 vs 61 mL 达 2.3×)\n"
          "#2 左房表面积体积比 SVR (-0.689, 房颤左房 127 vs 49 mL 达 2.6×，高张力球形化膨胀)\n"
          "#3–5 左房短轴/冠状最大跨径 & 物理校准 CTR (+0.201)\n"
          "★ 前 5 项心房三维几何即占全部绝对系数权重 92%！"),
-        ("轴 C：S2_01 J44 vs J47（47 项，23 纹理）", C_TEAL,
+        ("气道连续谱：S2_01 J44 vs J47（47 项，23 纹理）", C_TEAL,
          "→ 指向 J44：低 Lung_Perc15 (-0.621)、高 LUL LAA-950% (+0.420)、RUL 短游程低密度微气肿纹理 (+0.367)\n"
          "→ 指向 J47：RUL LoG(1mm) RunEntropy (-0.525)、LLL LoG(1mm) 依赖熵 (-0.416) & 灰度方差（全库单变量 #1, 0.793）、RUL 扩张气道占比 (-0.290, 3.4×)"),
     ]
@@ -633,7 +633,7 @@ def build_deck(out_paths: list[Path]) -> None:
         ("● 双轴正交的解剖学根源：", "左心房几何模块与肺气肿（|ρ|=0.132）、AirQuant 气道（|ρ|=0.161）近乎完全正交，且中远端气道指标与全部 2,105 维非气道组学最大相关性仅 0.24–0.31。"),
     ], font_size=9.7, lead_color=C_TEAL, space_after=7, line_spacing=1.20)
 
-    add_notes(s9, "图 5 从相关性网络层面解答了为什么我们的轴 A 和轴 B 可以正交分离、以及为什么 AirQuant 不可或缺：左房几何与肺气肿、小气道几乎完全正交（相关系数仅 0.13–0.16）；而 AirQuant 管壁增厚与微血管修剪 BV5% 存在极强的负相关（-0.365），清晰串联起了气道炎症到肺血管重构的病理链条。")
+    add_notes(s9, "图 5 从相关性网络层面解答了为什么我们的右心–呼衰轴 和左房–房颤轴 可以正交分离、以及为什么 AirQuant 不可或缺：左房几何与肺气肿、小气道几乎完全正交（相关系数仅 0.13–0.16）；而 AirQuant 管壁增厚与微血管修剪 BV5% 存在极强的负相关（-0.365），清晰串联起了气道炎症到肺血管重构的病理链条。")
 
     # =========================================================================
     # SLIDE 10: FINDING 4 - 2D ORTHOGONAL QUADRANTS & DCA (FIGURE 2)
@@ -680,13 +680,13 @@ def build_deck(out_paths: list[Path]) -> None:
 
     add_card(s11, Inches(8.74), Inches(1.04), Inches(4.18), Inches(5.90), "四大零 ICD 独立客观临床铁证（Table 7）", C_RED, title_size=11.8)
     add_bullets(s11, Inches(8.88), Inches(1.48), Inches(3.90), Inches(5.36), [
-        ("● 1. 客观血浆 NT-proBNP 10 倍跃升（n=645）：", "Q0 144 → Q1 229 → Q2 1,126 → Q3 1,370 pg/mL（P=1.81e-34；盲态 02 P=8.40e-12）；平扫 CT 轴 B 零 ICD 直接预测 NT-proBNP ≥900 / ≥1,800 pg/mL 达 AUC 0.822 / 0.847（盲态 0.801 / 0.828）！同时 Q2/Q3 肌酐显著升高（心肾负荷）。"),
-        ("● 2. 住院机械通气与重症护理（N=961）：", "Q1 住院机械通气高达 13.8%（Q0 1.9% 的 7.3×，轴 A AUC=0.754）、ICU/特级 14.9%；而 Q2 机械通气仅 2.2%，但 ADL 功能受限（63.0%）与超长住院最高。"),
-        ("● 3. 放射科医师盲态报告双分离（N=1,565）：", "Q1 报告肺动脉增宽 23.9%（10×，轴 A 一致性 AUC=0.829）；Q2 仅 4.3%，但心影增大达 45.7%（轴 B AUC=0.785）、胸水 41.3%；轴 C BCOS 双阳性高达 59.7%。"),
+        ("● 1. 客观血浆 NT-proBNP 10 倍跃升（n=645）：", "Q0 144 → Q1 229 → Q2 1,126 → Q3 1,370 pg/mL（P=1.81e-34；盲态 02 P=8.40e-12）；平扫 CT 左房–房颤轴 零 ICD 直接预测 NT-proBNP ≥900 / ≥1,800 pg/mL 达 AUC 0.822 / 0.847（盲态 0.801 / 0.828）！同时 Q2/Q3 肌酐显著升高（心肾负荷）。"),
+        ("● 2. 住院机械通气与重症护理（N=961）：", "Q1 住院机械通气高达 13.8%（Q0 1.9% 的 7.3×，右心–呼衰轴 AUC=0.754）、ICU/特级 14.9%；而 Q2 机械通气仅 2.2%，但 ADL 功能受限（63.0%）与超长住院最高。"),
+        ("● 3. 放射科医师盲态报告双分离（N=1,565）：", "Q1 报告肺动脉增宽 23.9%（10×，右心–呼衰轴 一致性 AUC=0.829）；Q2 仅 4.3%，但心影增大达 45.7%（左房–房颤轴 AUC=0.785）、胸水 41.3%；气道连续谱 BCOS 双阳性高达 59.7%。"),
         ("● 4. 前瞻性纵向预后双分离（cohort848, n=848）：", "精确 1 年 KM 全显著（心肺 Log-Rank P=0.0029）。校正 Age+Sex+CCI 后：Q2 独立驱动全期心血管事件（47.1%, 盲态02 56.2%, aOR=4.93, P=1.7e-5）及 1年心血管（aOR=4.21, P=0.020）；Q1 独立驱动 1年呼吸住院（aOR=1.73, P=0.004）与 1年复合心肺（aOR=1.81, P=0.0015）！"),
     ], font_size=9.4, lead_color=C_NAVY, space_after=6, line_spacing=1.18)
 
-    add_notes(s11, "这是全篇最具杀伤力的独立外部构念与预后证据（图 8 与表 7）。它彻底打消了审稿人关于“横断面 ICD 编码循环论证”的顾虑：不依赖任何 ICD 编码，血浆 NT-proBNP 跨四象限呈近 10 倍跃升（P=1.8×10⁻³⁴），轴 B 零 ICD 预测 NT-proBNP ≥1800 的 AUC 达 0.847；更重要的是，在校正年龄、性别和 CCI 后的前瞻随访中，Q2 特异性驱动未来心血管事件（aOR=4.93），Q1 特异性驱动 1 年呼吸急性加重再住院（aOR=1.73），完美重现了横断面发现的双分离机制！")
+    add_notes(s11, "这是全篇最具杀伤力的独立外部构念与预后证据（图 8 与表 7）。它彻底打消了审稿人关于“横断面 ICD 编码循环论证”的顾虑：不依赖任何 ICD 编码，血浆 NT-proBNP 跨四象限呈近 10 倍跃升（P=1.8×10⁻³⁴），左房–房颤轴 零 ICD 预测 NT-proBNP ≥1800 的 AUC 达 0.847；更重要的是，在校正年龄、性别和 CCI 后的前瞻随访中，Q2 特异性驱动未来心血管事件（aOR=4.93），Q1 特异性驱动 1 年呼吸急性加重再住院（aOR=1.73），完美重现了横断面发现的双分离机制！")
 
     # =========================================================================
     # SLIDE 12: CROSS-DISEASE ZERO-SHOT & COHORT848 1-YR INCREMENTAL VALUE
@@ -703,7 +703,7 @@ def build_deck(out_paths: list[Path]) -> None:
     zs_h = ["纯 J44 源模型 → J47 支扩目标终点", "支扩阳性/总计", "Zero-Shot AUC [95% CI]", "Brier"]
     zs_r = [
         ["S1_19 → S2_06 支扩肺心+呼衰", "41 / 510", "0.984 [0.970–0.995]", "0.0305"],
-        ["Nomogram-A5 → S2_06 (仅5特征!)", "41 / 510", "0.980 [0.962–0.994]", "0.0360"],
+        ["Nomogram-RH5 → S2_06 (仅5特征!)", "41 / 510", "0.980 [0.962–0.994]", "0.0360"],
         ["S1_03 → S2_03 支扩肺源性心脏病", "64 / 533", "0.930 [0.893–0.962]", "0.0724"],
         ["S1_14 → S2_04 支扩呼吸衰竭", "84 / 553", "0.901 [0.861–0.935]", "0.0778"],
     ]
@@ -784,11 +784,11 @@ def build_deck(out_paths: list[Path]) -> None:
                 "表 6 摘要：15 特征列线图盲态性能保留率（DeLong 全无损）", font_size=10.6, bold=True, color=C_NAVY)
     t6_h = ["床旁列线图与终点", "盲态 AUC [95% CI]", "保留率", "NPV"]
     t6_r = [
-        ["Nomogram-A5 → 呼衰+肺心", "0.941 [0.899–0.976]", "99.6%", "96.4%"],
-        ["Nomogram-A5 → 零样本支扩", "0.980 [0.962–0.994]", "99.6%", "—"],
-        ["Nomogram-B5 → 房颤 I48", "0.944 [0.894–0.980]", "100.6%", "96.9%"],
-        ["Nomogram-B5 → 房颤+心衰", "0.971 [0.935–0.994]", "100.9%", "99.1%"],
-        ["Nomogram-C5 → J44 vs J47", "0.881 [0.849–0.911]", "97.0%", "87.2%"],
+        ["Nomogram-RH5 → 呼衰+肺心", "0.941 [0.899–0.976]", "99.6%", "96.4%"],
+        ["Nomogram-RH5 → 零样本支扩", "0.980 [0.962–0.994]", "99.6%", "—"],
+        ["Nomogram-AF5 → 房颤 I48", "0.944 [0.894–0.980]", "100.6%", "96.9%"],
+        ["Nomogram-AF5 → 房颤+心衰", "0.971 [0.935–0.994]", "100.9%", "99.1%"],
+        ["Nomogram-Air5 → J44 vs J47", "0.881 [0.849–0.911]", "97.0%", "87.2%"],
     ]
     add_styled_table(s14, Inches(7.92), Inches(1.38), Inches(5.00), Inches(2.12),
                      t6_h, t6_r, col_widths=[2.02, 1.50, 0.74, 0.74], font_size=8.4, highlight_rows={1, 3})
@@ -796,19 +796,19 @@ def build_deck(out_paths: list[Path]) -> None:
     # Right bottom: 3 Closed-Form Equations
     add_card(s14, Inches(7.92), Inches(3.64), Inches(5.00), Inches(3.30), "PACS / HIS 一秒嵌入闭式线性方程（零黑箱依赖）", C_NAVY, title_size=11.0)
     eqs = [
-        ("● 轴 A（呼衰+肺心病 Nomogram-A5）：",
-         "Logit(P_A) = 25.805 + 8.273·(PA/Ao) + 0.0224·RA_mL + 2.006·(RV/LV) − 0.267·BV5% − 26.367·Trachea_Sph"),
-        ("● 轴 B（心房颤动重构 Nomogram-B5）：",
-         "Logit(P_B) = −51.156 + 0.0484·LA_mL + 19.464·LA_Sph + 0.0994·RA_Diam + 6.304·CTR + 44.551·Myo_Sph"),
-        ("● 轴 C（气道连续谱 Nomogram-C5，BCOS≈0.49）：",
+        ("● 右心–呼衰轴（呼衰+肺心病 Nomogram-RH5）：",
+         "Logit(P_RH) = 25.805 + 8.273·(PA/Ao) + 0.0224·RA_mL + 2.006·(RV/LV) − 0.267·BV5% − 26.367·Trachea_Sph"),
+        ("● 左房–房颤轴（左心共病房颤重构 Nomogram-AF5）：",
+         "Logit(P_AF) = −51.156 + 0.0484·LA_mL + 19.464·LA_Sph + 0.0994·RA_Diam + 6.304·CTR + 44.551·Myo_Sph"),
+        ("● 气道连续谱（谱系鉴别 Nomogram-Air5，BCOS≈0.49）：",
          "Logit(P_J44) = 4.170 − 0.478·RUL_Air% − 0.0230·RLL_Air% + 0.0173·WA%_G4 + 0.1168·LUL_LAA950% − 0.4948·LLL_LoG1mmVar"),
         ("● 联合分诊输出：",
-         "P_k = 1 / (1 + exp(−Logit(P_k)))；R_AB = 1 − (1−P_A)(1−P_B)，自动判定 Q0–Q3 象限并推送床旁分诊建议。"),
+         "P_k = 1 / (1 + exp(−Logit(P_k)))；R_CP = 1 − (1−P_RH)(1−P_AF)，自动判定 Q0–Q3 象限并推送床旁分诊建议。"),
     ]
     add_bullets(s14, Inches(8.04), Inches(4.06), Inches(4.76), Inches(2.80),
                 eqs, font_size=8.9, lead_color=C_STEEL, space_after=5, line_spacing=1.18)
 
-    add_notes(s14, "为了真正打通临床最后一公里，我们将两千维模型无损压缩成了每轴 5 项零重叠指标的 15 特征床旁列线图。在盲态外部队列上保留了 97.0% 到 100.9% 的判别力，比如 Nomogram-B5 预测房颤+心衰的盲态 AUC 甚至达到 0.971、NPV 99.1%。右边这三条显式闭式方程无需黑箱 GPU 推理服务器，即可直接集成到医院 PACS/HIS 中实现一秒自动风险分诊。")
+    add_notes(s14, "为了真正打通临床最后一公里，我们将两千维模型无损压缩成了每轴 5 项零重叠指标的 15 特征床旁列线图。在盲态外部队列上保留了 97.0% 到 100.9% 的判别力，比如 Nomogram-AF5 预测房颤+心衰的盲态 AUC 甚至达到 0.971、NPV 99.1%。右边这三条显式闭式方程无需黑箱 GPU 推理服务器，即可直接集成到医院 PACS/HIS 中实现一秒自动风险分诊。")
 
     # =========================================================================
     # SLIDE 15: INNOVATION SUMMARY, LIMITATIONS & TRANSLATIONAL ROADMAP
@@ -869,7 +869,7 @@ def build_deck(out_paths: list[Path]) -> None:
     tf16 = tb16.text_frame
     tf16.word_wrap = True
     closing_lines = [
-        ("单次平扫胸部 CT「一扫三轴」定量影像表型研究", 15.0, True, C_WHITE),
+        ("单次平扫胸部 CT「一扫三维」定量影像表型研究", 15.0, True, C_WHITE),
         ("北京市自然科学基金-大兴创新联合基金重点项目（项目编号：L256014）", 13.5, False, RGBColor(0xE2, 0xE8, 0xF0)),
         ("", 8.0, False, C_SUBTLE),
         ("开源代码与可复现验证仓库：https://github.com/Distagon-T/copd-radiomics", 12.5, False, RGBColor(0xCB, 0xD5, 0xE1)),
