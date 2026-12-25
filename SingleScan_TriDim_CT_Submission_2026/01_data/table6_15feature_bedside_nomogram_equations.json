@@ -9,21 +9,26 @@
       "RV_LV",
       "Trachea_TI"
     ],
-    "intercept_raw": -5.54208016636908,
+    "intercept_raw": -6.149685165749045,
     "weights_raw": {
-      "PA_AscAo": 2.961681794455997,
-      "BV5_TBV_pct": -0.023009986327421836,
-      "RA_mL": 0.008215926783948155,
-      "RV_LV": 1.5398040514083327,
-      "Trachea_TI": 0.36870189513967994
+      "PA_AscAo": 3.112142506757303,
+      "BV5_TBV_pct": -0.022844008011577623,
+      "RA_mL": 0.007636947070481096,
+      "RV_LV": 1.8065807843419925,
+      "Trachea_TI": 0.5100064660649893
     },
-    "equation_logit": "-5.5421 +2.9617*PA_AscAo -0.0230*BV5_TBV_pct +0.0082*RA_mL +1.5398*RV_LV +0.3687*Trachea_TI",
-    "cv_auc": 0.7334579439252337,
-    "holdout_auc": 0.7027186761229315,
-    "holdout_ci": "[0.627, 0.777]",
-    "holdout_brier": 0.14231000055724646,
-    "cal_intercept": -0.07095123962739967,
-    "cal_slope": 0.8438108151753664
+    "equation_logit": "-6.1497 +3.1121*PA_AscAo -0.0228*BV5_TBV_pct +0.0076*RA_mL +1.8066*RV_LV +0.5100*Trachea_TI",
+    "cv_auc": 0.729612188365651,
+    "holdout_auc": 0.6937265732886171,
+    "holdout_ci": "[0.615, 0.771]",
+    "holdout_brier": 0.14195698291332773,
+    "cal_intercept": -0.05773967003073663,
+    "cal_slope": 0.7932309622154794,
+    "hold01_auc": 0.6175324675324676,
+    "hold01_ci": "[0.477, 0.742]",
+    "hold01_brier": 0.18767087315507422,
+    "hold01_cal_intercept": 0.056640500761775334,
+    "hold01_cal_slope": 0.4141604914244708
   },
   "CleanLinear-RH5__P4_AllComer_J96_RF": {
     "model": "CleanLinear-RH5",
@@ -35,21 +40,26 @@
       "RV_LV",
       "Trachea_TI"
     ],
-    "intercept_raw": 1.118421508248491,
+    "intercept_raw": 1.7357898295750922,
     "weights_raw": {
-      "PA_AscAo": 4.394608490648266,
-      "BV5_TBV_pct": -0.11775749183124544,
-      "RA_mL": -0.001822839074695342,
-      "RV_LV": 1.465397771170144,
-      "Trachea_TI": -0.184846316289153
+      "PA_AscAo": 4.182473666483434,
+      "BV5_TBV_pct": -0.12385532703656765,
+      "RA_mL": -0.0016624247069831441,
+      "RV_LV": 1.427157347554263,
+      "Trachea_TI": -0.17780856779117227
     },
-    "equation_logit": "+1.1184 +4.3946*PA_AscAo -0.1178*BV5_TBV_pct -0.0018*RA_mL +1.4654*RV_LV -0.1848*Trachea_TI",
-    "cv_auc": 0.7769281476598549,
-    "holdout_auc": 0.7977033078145312,
-    "holdout_ci": "[0.735, 0.855]",
-    "holdout_brier": 0.126561561193212,
-    "cal_intercept": -0.49268723767913675,
-    "cal_slope": 0.9934857483614521
+    "equation_logit": "+1.7358 +4.1825*PA_AscAo -0.1239*BV5_TBV_pct -0.0017*RA_mL +1.4272*RV_LV -0.1778*Trachea_TI",
+    "cv_auc": 0.7628148583749877,
+    "holdout_auc": 0.7898715041572184,
+    "holdout_ci": "[0.726, 0.854]",
+    "holdout_brier": 0.12526557663759255,
+    "cal_intercept": -0.5167074474755514,
+    "cal_slope": 0.9465217904302722,
+    "hold01_auc": 0.6308871851040525,
+    "hold01_ci": "[0.419, 0.813]",
+    "hold01_brier": 0.13157735574367482,
+    "hold01_cal_intercept": -1.0875243726445212,
+    "hold01_cal_slope": 0.4088736772397367
   },
   "CleanLinear-AF5__P1_AllComer_I48_AF": {
     "model": "CleanLinear-AF5",
@@ -61,21 +71,26 @@
       "LV_mL",
       "Myo_Sph"
     ],
-    "intercept_raw": -4.45918233098493,
+    "intercept_raw": -4.077407781067087,
     "weights_raw": {
-      "LA_mL": 0.052487283015614304,
-      "RA_mL": 0.01120247477415875,
-      "CTR": 3.143321492864624,
-      "LV_mL": -0.02723603875968949,
-      "Myo_Sph": -7.609991875814243
+      "LA_mL": 0.05138647406498881,
+      "RA_mL": 0.011590272802328938,
+      "CTR": 2.8381969001430325,
+      "LV_mL": -0.026601546385389013,
+      "Myo_Sph": -8.051945848949025
     },
-    "equation_logit": "-4.4592 +0.0525*LA_mL +0.0112*RA_mL +3.1433*CTR -0.0272*LV_mL -7.6100*Myo_Sph",
-    "cv_auc": 0.9488966318234611,
-    "holdout_auc": 0.9116189705733643,
-    "holdout_ci": "[0.845, 0.962]",
-    "holdout_brier": 0.049771554946716444,
-    "cal_intercept": -0.06679630798472361,
-    "cal_slope": 0.7288764292294537
+    "equation_logit": "-4.0774 +0.0514*LA_mL +0.0116*RA_mL +2.8382*CTR -0.0266*LV_mL -8.0519*Myo_Sph",
+    "cv_auc": 0.9591986871144814,
+    "holdout_auc": 0.9068606165870603,
+    "holdout_ci": "[0.837, 0.960]",
+    "holdout_brier": 0.05127653504375526,
+    "cal_intercept": -0.06262931389711164,
+    "cal_slope": 0.7365147551059155,
+    "hold01_auc": 0.8610526315789474,
+    "hold01_ci": "[0.771, 0.940]",
+    "hold01_brier": 0.12808508644769695,
+    "hold01_cal_intercept": 0.30846568975870403,
+    "hold01_cal_slope": 0.4991271043853667
   },
   "CleanLinear-Air5__S1_AirwaySpectrum_J44_vs_J47": {
     "model": "CleanLinear-Air5",
@@ -87,20 +102,25 @@
       "Pi10_mm",
       "LLL_LoG1mm_GLVar"
     ],
-    "intercept_raw": 3.793319105357585,
+    "intercept_raw": 4.322384061324917,
     "weights_raw": {
-      "LAA950_pct": 0.07797735987921059,
-      "RUL_Airway_permille": -0.879810306053504,
-      "Local_BAR_gt1_pct": -0.04719845534019406,
-      "Pi10_mm": 0.017379701831307652,
-      "LLL_LoG1mm_GLVar": -0.4056082435182993
+      "LAA950_pct": 0.07266796930793896,
+      "RUL_Airway_permille": -0.8221282967609731,
+      "Local_BAR_gt1_pct": -0.0621520389649382,
+      "Pi10_mm": 0.02425049046115216,
+      "LLL_LoG1mm_GLVar": -0.45572252010600844
     },
-    "equation_logit": "+3.7933 +0.0780*LAA950_pct -0.8798*RUL_Airway_permille -0.0472*Local_BAR_gt1_pct +0.0174*Pi10_mm -0.4056*LLL_LoG1mm_GLVar",
-    "cv_auc": 0.8407468930724744,
-    "holdout_auc": 0.874614228699769,
-    "holdout_ci": "[0.843, 0.906]",
-    "holdout_brier": 0.1497629705550862,
-    "cal_intercept": -0.46924237615055897,
-    "cal_slope": 1.3316336191776217
+    "equation_logit": "+4.3224 +0.0727*LAA950_pct -0.8221*RUL_Airway_permille -0.0622*Local_BAR_gt1_pct +0.0243*Pi10_mm -0.4557*LLL_LoG1mm_GLVar",
+    "cv_auc": 0.8382672064777329,
+    "holdout_auc": 0.8785543403964458,
+    "holdout_ci": "[0.851, 0.910]",
+    "holdout_brier": 0.14763732155996212,
+    "cal_intercept": -0.48053043511900784,
+    "cal_slope": 1.3753877056795545,
+    "hold01_auc": NaN,
+    "hold01_ci": "—",
+    "hold01_brier": NaN,
+    "hold01_cal_intercept": NaN,
+    "hold01_cal_slope": NaN
   }
 }

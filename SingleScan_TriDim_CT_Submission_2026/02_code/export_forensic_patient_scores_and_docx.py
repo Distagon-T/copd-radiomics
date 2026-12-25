@@ -122,11 +122,24 @@ def _crop_square(mask_ref: np.ndarray, pad: int = 36) -> tuple[slice, slice]:
 
 
 def render_ct_pair_for_patient(cohort: str, folder: str) -> tuple[np.ndarray, np.ndarray]:
-    """Load real 1x1x1mm normalized CT + TotalSegmentator masks and render 4-chamber heart & PA-bifurcation views."""
+    """Load real 1x1x1mm normalized CT + TotalSegmentator masks and render 4-chamber heart & PA-bifurcation views
+    in strict standard radiological axial orientation (Sternum/Anterior UP, Spine/Posterior DOWN, Patient Right on Viewer Left)."""
     ndir = Path(r"E:\DICOM") / f"{cohort}-nifti" / folder
     sdir = Path(r"E:\DICOM") / f"{cohort}-seg-normalized" / f"{folder}_masks"
     cts = sorted(glob.glob(str(ndir / "*_normalized.nii.gz")))
-    ct_arr = sitk.GetArrayFromImage(sitk.ReadImage(cts[0])).astype(np.float32)
+    ct_img = sitk.ReadImage(cts[0])
+    dmat = ct_img.GetDirection()  # 3x3 flattened in LPS: +X=Left, +Y=Posterior, +Z=Superior
+    flip_y = (float(dmat[4]) < 0.0)  # In LPS, dir_yy > 0 already has row 0 = Anterior (Sternum UP)!
+    flip_x = (float(dmat[0]) < 0.0)  # In LPS, dir_xx > 0 already has col 0 = Patient Right!
+    ct_arr = sitk.GetArrayFromImage(ct_img).astype(np.float32)
+
+    def _orient_axial(arr2d_rgb: np.ndarray) -> np.ndarray:
+        out = arr2d_rgb
+        if flip_y:
+            out = np.flipud(out)
+        if flip_x:
+            out = np.fliplr(out)
+        return out
 
     rois = [
         "heart_atrium_left", "heart_atrium_right", "heart_ventricle_right", "heart_ventricle_left",
@@ -151,7 +164,7 @@ def render_ct_pair_for_patient(cohort: str, folder: str) -> tuple[np.ndarray, np
         | masks["heart_ventricle_right"][zh] | masks["heart_ventricle_left"][zh]
     )
     sy, sx = _crop_square(ref_h, pad=36)
-    heart_img = (np.clip(np.flipud(rgb_h[sy, sx]), 0, 1) * 255).astype(np.uint8)
+    heart_img = (np.clip(_orient_axial(rgb_h[sy, sx]), 0, 1) * 255).astype(np.uint8)
 
     score_pa = masks["pulmonary_artery"].sum(axis=(1, 2)) * 1.6 + masks["aorta"].sum(axis=(1, 2)) * 0.6
     zp = int(np.argmax(score_pa))
@@ -161,7 +174,7 @@ def render_ct_pair_for_patient(cohort: str, folder: str) -> tuple[np.ndarray, np
     rgb_p = _overlay_mask(rgb_p, masks["trachea"][zp], "#38BDF8", 0.45)
     ref_p = masks["pulmonary_artery"][zp] | masks["aorta"][zp] | masks["trachea"][zp]
     sy2, sx2 = _crop_square(ref_p, pad=44)
-    pa_img = (np.clip(np.flipud(rgb_p[sy2, sx2]), 0, 1) * 255).astype(np.uint8)
+    pa_img = (np.clip(_orient_axial(rgb_p[sy2, sx2]), 0, 1) * 255).astype(np.uint8)
     return heart_img, pa_img
 
 
@@ -279,15 +292,22 @@ def export_patient_scores_and_ct_atlas() -> tuple[pd.DataFrame, dict, Path]:
     q_order = ["Q0_LowBoth", "Q1_HighRH_Only", "Q2_HighAF_Only", "Q3_HighBoth"]
     q_stats = {}
     d02 = df[df["cohort"] == "2026-02"].copy()
+    d01 = df[df["cohort"] == "2026-01"].copy()
     for qk in q_order:
         sq_all = df[df["Quadrant"] == qk]
         sq_02 = d02[d02["Quadrant"] == qk]
-        sq_0h = df[(df["Quadrant"] == qk) & (df["zero_hit"] == 1)]
+        sq_01 = d01[d01["Quadrant"] == qk]
+        sq_0h_pool = df[(df["Quadrant"] == qk) & (df["zero_hit"] == 1)]
+        sq_0h_02 = d02[(d02["Quadrant"] == qk) & (d02["zero_hit"] == 1)]
+        bnp_0h_pool = sq_0h_pool["NTproBNP"].dropna()
+        bnp_0h_02 = sq_0h_02["NTproBNP"].dropna()
         q_stats[qk] = {
             "n_961": int(len(sq_all)),
             "pct_961": float(len(sq_all) / len(df) * 100.0),
             "n_02": int(len(sq_02)),
             "pct_02": float(len(sq_02) / len(d02) * 100.0),
+            "n_01": int(len(sq_01)),
+            "pct_01": float(len(sq_01) / max(1, len(d01)) * 100.0),
             "J96_02_pct": float(sq_02["has_J96"].mean() * 100.0),
             "I27_02_pct": float(sq_02["has_I27_clean"].mean() * 100.0),
             "I50_02_pct": float(sq_02["has_I50"].mean() * 100.0),
@@ -310,8 +330,12 @@ def export_patient_scores_and_ct_atlas() -> tuple[pd.DataFrame, dict, Path]:
             "rad_CM_961_pct": float(sq_all["rad_cm"].mean() * 100.0),
             "rad_EF_961_pct": float(sq_all["rad_ef"].mean() * 100.0),
             "BNP_med_all": float(sq_all["NTproBNP"].median()),
-            "BNP_med_0hit": float(sq_0h["NTproBNP"].median()),
-            "n_0hit_bnp": int(sq_0h["NTproBNP"].notna().sum()),
+            "BNP_med_0hit": float(bnp_0h_pool.median()) if len(bnp_0h_pool) else np.nan,
+            "n_0hit_bnp": int(len(bnp_0h_pool)),
+            "BNP_med_0hit_pooled848": float(bnp_0h_pool.median()) if len(bnp_0h_pool) else np.nan,
+            "n_0hit_bnp_pooled848": int(len(bnp_0h_pool)),
+            "BNP_med_0hit_hold02": float(bnp_0h_02.median()) if len(bnp_0h_02) else np.nan,
+            "n_0hit_bnp_hold02": int(len(bnp_0h_02)),
         }
 
     rep_cases = {}

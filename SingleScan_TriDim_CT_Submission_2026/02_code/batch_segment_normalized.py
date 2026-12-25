@@ -58,7 +58,7 @@ def write_segmentation_info(json_path, info):
         json.dump(info, f, indent=2, ensure_ascii=False)
 
 
-def process_patient(patient_folder_path, patient_name, output_base_dir):
+def process_patient(patient_folder_path, patient_name, output_base_dir, preserve_full_aorta=False):
     """
     处理单个患者：找到归一化 NIfTI 并分割。
     返回 (success, info_dict)。
@@ -126,12 +126,14 @@ def process_patient(patient_folder_path, patient_name, output_base_dir):
     try:
         _snapshot("processing")  # 开工前先记录选中输入
 
-        # 💡 引擎 1：提取全量大器官 (肺叶、完整胸主动脉、主气管、整体心脏)
+        # 💡 引擎 1：提取全量大器官 (肺叶、胸主动脉、主气管、整体心脏)
         totalsegmentator(nifti_path, patient_output_dir, device="gpu")
-        # 保护完整胸主动脉掩膜，防止后续 heartchambers_highres 局部裁剪主动脉将其覆盖 (Fix A7)
+        # 注：本数据集 2026-09 既有归档掩膜默认未启用 preserve_full_aorta（引擎 3 heartchambers_highres
+        # 局部更新心脏高分辨视野内的 aorta.nii.gz，远端降主动脉截断已在论文 Methods 2.2 与 Limitations 4.3 如实披露）；
+        # 新队列可通过 --preserve-full-aorta 备份并恢复引擎 1 完整胸主动脉掩膜。
         full_aorta_path = os.path.join(patient_output_dir, "aorta.nii.gz")
         full_aorta_bak = os.path.join(patient_output_dir, "_total_full_aorta.nii.gz")
-        if os.path.isfile(full_aorta_path):
+        if preserve_full_aorta and os.path.isfile(full_aorta_path):
             import shutil as _shutil
             _shutil.copy2(full_aorta_path, full_aorta_bak)
         _snapshot("processing")  # 引擎1完成，记录掩膜
@@ -144,11 +146,10 @@ def process_patient(patient_folder_path, patient_name, output_base_dir):
         totalsegmentator(nifti_path, patient_output_dir, task="lung_vessels_LEGACY")
         _snapshot("processing")  # 引擎2完成，记录掩膜
 
-        # 💡 引擎 3：提取高精心血管结构 (心肌、四腔室、肺动脉)
+        # 💡 引擎 3：提取高精心血管结构 (心肌、四腔室、肺动脉及心脏视野段主动脉)
         print("   -> 正在追加提取高精心血管与肺动脉...")
         totalsegmentator(nifti_path, patient_output_dir, task="heartchambers_highres")
-        # 恢复引擎 1 的完整胸主动脉掩膜，避免心腔局部框裁剪主动脉造成体积偏小 (Fix A7)
-        if os.path.isfile(full_aorta_bak):
+        if preserve_full_aorta and os.path.isfile(full_aorta_bak):
             os.replace(full_aorta_bak, full_aorta_path)
         _snapshot("processing")  # 引擎3完成，记录掩膜
 
@@ -180,7 +181,7 @@ def process_patient(patient_folder_path, patient_name, output_base_dir):
         return False, info
 
 
-def batch_segment_normalized(input_base_dir, output_base_dir, patients=None):
+def batch_segment_normalized(input_base_dir, output_base_dir, patients=None, preserve_full_aorta=False):
     print("🚀 启动「归一化 CT (_normalized.nii)」批量分割流水线...")
     print(f"输入目录: {input_base_dir}")
     print(f"输出目录: {output_base_dir}\n")
@@ -212,7 +213,7 @@ def batch_segment_normalized(input_base_dir, output_base_dir, patients=None):
         patient_path = os.path.join(input_base_dir, patient_name)
         print(f"\n[{idx}/{total}] 正在处理: {patient_name} ...")
 
-        ok, info = process_patient(patient_path, patient_name, output_base_dir)
+        ok, info = process_patient(patient_path, patient_name, output_base_dir, preserve_full_aorta=preserve_full_aorta)
         if info["status"] == "skipped":
             skip_count += 1
         elif ok:
@@ -252,7 +253,9 @@ if __name__ == "__main__":
                         help="分割结果输出目录（默认 seg_results_normalized，勿与原始 CT 的 seg_results 混用）")
     parser.add_argument("--patients", default=None,
                         help="只处理指定患者（逗号分隔），默认全部")
+    parser.add_argument("--preserve-full-aorta", action="store_true",
+                        help="可选前瞻性模式：保护引擎1完整胸主动脉掩膜；默认 False 对应 2026-09 既有归档掩膜（引擎3心脏高分辨视野覆盖段主动脉）")
     args = parser.parse_args()
 
     wanted = args.patients.split(",") if args.patients else None
-    batch_segment_normalized(args.input, args.output, wanted)
+    batch_segment_normalized(args.input, args.output, wanted, preserve_full_aorta=args.preserve_full_aorta)

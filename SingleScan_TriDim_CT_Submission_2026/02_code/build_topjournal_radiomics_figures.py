@@ -38,6 +38,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 from matplotlib.lines import Line2D
 import numpy as np
 import pandas as pd
@@ -256,6 +257,81 @@ def draw_single_nomogram_panel(ax, title: str, specs: list[tuple], bundle: dict,
                 last_px = xp
 
 
+def render_consort_qc_flowchart(cqc: dict, out_path: Path):
+    """Render publication-grade 300-DPI CONSORT Cohort & Automated 4-Stage Image/Segmentation QC Flowchart (Fig 0)."""
+    fig = plt.figure(figsize=(14.6, 9.2), facecolor="white")
+    ax = fig.add_axes([0.02, 0.02, 0.96, 0.90])
+    ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.axis("off")
+    fig.suptitle(
+        "图 0. 研究人群纳入、四级自动化影像/分割质量控制（QC）门禁与多批次验证 CONSORT 流程图\n"
+        "（建模前自动剔除疑似造影剂增强 CT、连续 HU 空气截断/剂量报告伪序列及肺叶/心腔分割失真病例，全程零人工主观挑选）",
+        fontsize=12.2, fontweight="bold", color="#0F294A", y=0.975,
+    )
+
+    def _box(xc, yc, w, h, title, body, edge="#1E3A8A", fill="#F8FAFC", tcol="#0F294A"):
+        ax.add_patch(FancyBboxPatch((xc - w / 2, yc - h / 2), w, h, boxstyle="round,pad=0.6",
+                                    facecolor=fill, edgecolor=edge, lw=1.8))
+        ax.text(xc, yc + h * 0.22, title, ha="center", va="center", fontsize=9.8, fontweight="bold", color=tcol)
+        ax.text(xc, yc - h * 0.14, body, ha="center", va="center", fontsize=8.4, color="#334155", linespacing=1.35)
+
+    def _arrow(x0, y0, x1, y1, col="#334155"):
+        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>", mutation_scale=13, lw=1.6, color=col))
+
+    b05, b02, b01 = cqc["by_batch"]["2026-05"], cqc["by_batch"]["2026-02"], cqc["by_batch"]["2026-01"]
+    _box(33, 89, 54, 13,
+         f"单中心 2013–2017 年三批次住院归档三维胸部 CT 总池 (N = {cqc['n_initial_total']:,})",
+         f"开发批次 2026-05 (n = {b05['raw_total']:,})  |  内部留出批次 1 · 2026-02 (n = {b02['raw_total']})  |  内部留出批次 2 · 2026-01 (n = {b01['raw_total']})",
+         edge="#0F294A", fill="#EFF6FF", tcol="#0F294A")
+
+    _box(77, 67, 40, 26,
+         f"建模前四级自动化影像与分割 QC 门禁剔除 (共剔除 n = {cqc['n_excluded_total']})",
+         f"① 疑似造影剂增强 CT（主动脉/肺动脉/心肌均值 > 100 HU）：n = {cqc['excluded_step1_contrast_ct_gt100HU']}\n"
+         f"② 连续 HU 缺失/剂量报告序列或空气截断 (Perc15 ≤ -1000 HU)：n = {cqc['excluded_step2_corrupt_or_missing_continuous_HU']}\n"
+         f"③ 肺叶分割零体积或严重塌陷（任一肺叶 ≤ 1 mL 或全肺 < 1 L）：n = {cqc['excluded_step3_zero_or_collapsed_pulmonary_lobe']}\n"
+         f"④ 心腔分割坍缩 (≤ 5 mL) 或大量心包积液溢出 (≥ 400 mL)：n = {cqc['excluded_step4_cardiac_chamber_collapse_or_spillover']}\n"
+         f"（分批次剔除：2026-05 剔除 {b05['excluded_total']} 例；2026-02 剔除 {b02['excluded_total']} 例；2026-01 剔除 {b01['excluded_total']} 例）",
+         edge="#DC2626", fill="#FEF2F2", tcol="#991B1B")
+
+    _arrow(33, 82.2, 33, 53.8, "#0F294A")
+    _arrow(33, 67.0, 56.5, 67.0, "#DC2626")
+
+    _box(33, 46, 54, 14,
+         f"通过自动化 QC 的清洁非增强平扫胸部 CT 主分析队列 (N = {cqc['n_final_clean_total']:,})",
+         f"三批次主诊断 J44 慢阻肺合计 n = {cqc['clean_J44_all3batches']} 例  |  主诊断 J47 支气管扩张 n = {cqc['clean_J47_dev2026_05']} 例  |  未归档主编码 n = {cqc['n_final_clean_total'] - cqc['clean_J44_all3batches'] - cqc['clean_J47_dev2026_05']} 例",
+         edge="#0D9488", fill="#F0FDFA", tcol="#0F766E")
+
+    cols_x = [16.0, 49.0, 82.0]
+    for cx in cols_x:
+        _arrow(33 if cx == 16.0 else (33 if cx == 49.0 else 48), 38.6, cx, 26.5, "#334155")
+
+    _box(16.0, 14.5, 29.5, 22.5,
+         f"开发批次 2026-05 (n = {b05['clean_total']:,})",
+         f"• 全人群 J44 慢阻肺开发集：n = {b05['clean_J44']}\n"
+         f"  （5 折 CV 锁定 L1-LASSO / 集成 / 列线图）\n"
+         f"• 全人群 J47 支扩跨病种验证集：n = {b05['clean_J47']}\n"
+         f"• 早→晚半程气道连续谱严格对半拆分 + BCOS",
+         edge="#1D4ED8", fill="#EFF6FF", tcol="#1E3A8A")
+
+    _box(49.0, 14.5, 29.5, 22.5,
+         f"内部留出批次 1 · 2026-02 (n = {b02['clean_total']})",
+         f"• 全人群零剔除 J44 主验证集：n = {b02['clean_J44']}\n"
+         f"  （训练全程零接触：主终点 P1–P9 ROC、\n"
+         f"   DCA 净获益、列线图校准与 0-Hit 偏相关）\n"
+         f"• 关联 cohort848 回顾性生化与 Firth 随访",
+         edge="#0D9488", fill="#F0FDFA", tcol="#0F766E")
+
+    _box(82.0, 14.5, 29.5, 22.5,
+         f"内部留出批次 2 · 2026-01 (n = {b01['clean_total']})",
+         f"• 全人群零剔除 J44 第二留出集：n = {b01['clean_J44']}\n"
+         f"  （全量透明公开 P1–P9 单指标、L1-LASSO、\n"
+         f"   软秩集成、床旁列线图 AUC [95% CI]\n"
+         f"   及小样本事件校准斜率与置信区间边界）",
+         edge="#7C3AED", fill="#F5F3FF", tcol="#5B21B6")
+
+    fig.savefig(out_path, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
 def build_all_topjournal_figures():
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     print("=" * 94)
@@ -276,6 +352,10 @@ def build_all_topjournal_figures():
     summary = json.loads((DATA_DIR / "master_statistical_summary.json").read_text(encoding="utf-8"))
     etio = json.loads((DATA_DIR / "quadrant_etiology_and_representative_cases.json").read_text(encoding="utf-8"))
     p961 = pd.read_csv(VERIF_REPORT_DIR / "forensic_j44_961_patient_scores.csv")
+
+    if "consort_qc_flow" in summary:
+        print("[0/8] Rendering Fig 0 (CONSORT Cohort & 4-Stage Automated Image/Segmentation QC Flowchart)...", flush=True)
+        render_consort_qc_flowchart(summary["consort_qc_flow"], FIG_DIR / "Fig0_CONSORT_Cohort_and_QC_Flowchart.png")
 
     age_sex = np.column_stack([
         pd.to_numeric(meta["Age"], errors="coerce").to_numpy(float),
@@ -439,6 +519,9 @@ def build_all_topjournal_figures():
     p_p3_sg = fmt_p(float(t2.loc["P3_AllComer_I27clean_CP", "p_bio_vs_single"]))
     s2_d = summary["s201_clean_early_to_late"]
 
+    t6_df_fig = pd.read_csv(DATA_DIR / "table6_15feature_bedside_nomogram_equations.csv")
+    af5_citl = float(t6_df_fig.iloc[2]["cal_intercept"])
+    af5_br = float(t6_df_fig.iloc[2]["holdout_brier"])
     _plot_roc_panel(
         fig1.add_subplot(gs1[0, 0]),
         f"A. 留出批次 2026-02 全人群 J44：心房颤动 (I48, n = {t2.loc['P1_AllComer_I48_AF', 'n_holdout02']})",
@@ -449,7 +532,7 @@ def build_all_topjournal_figures():
             (yte_p1, pas_p1, "Age + Sex 基线", "#64748B", "--", 1.5),
         ],
         ci_target_idx=0,
-        note_txt="全人群零剔除评估\nNomogram-AF5 截距 -0.07 | Brier = 0.050",
+        note_txt=f"全人群零剔除评估\nNomogram-AF5 截距 {af5_citl:+.2f} | Brier = {af5_br:.3f}",
     )
 
     _plot_roc_panel(
@@ -468,7 +551,7 @@ def build_all_topjournal_figures():
 
     _plot_roc_panel(
         fig1.add_subplot(gs1[1, 0]),
-        f"C. 继发肺心病 (I27_clean)：留出 J44 (n={n_h02_p3}) 与跨病种 J47 (n=55/604)",
+        f"C. 继发肺心病 (I27_clean)：留出 J44 (n={n_h02_p3}) 与跨病种 J47 (n={int(y_j47_cp.sum())}/{len(y_j47_cp)})",
         [
             (y_j47_cp, p_j47_cp_v2, "跨病种 J47 支扩 (J44-CleanBio_129)", "#0F766E", "-", 2.2),
             (y_j47_cp, p_j47_cp_wells, "跨病种 J47 支扩 (单一 Wells PA/AscAo)", "#5EEAD4", "-.", 1.7),
@@ -509,15 +592,15 @@ def build_all_topjournal_figures():
     fig2 = plt.figure(figsize=(16.2, 11.4), facecolor="white")
     gs2 = GridSpec(2, 2, figure=fig2, hspace=0.33, wspace=0.25)
     rho02 = summary["axis_correlations"]["Holdout_2026_02"]["spearman_rho"]
+    d02 = p961[p961["cohort"] == "2026-02"].copy()
     fig2.suptitle(
         "图 2. 单次平扫胸部 CT 二维心肺表型四象限、慢性气道连续谱定位与临床决策曲线分析 (DCA)\n"
-        "（所有阈值与模型参数均于开发批次锁定；全人群零剔除留出批次 2026-02 [n = 370] 与留出 BCOS [n = 77] 独立验证）",
+        f"（所有阈值与模型参数均于开发批次锁定；全人群零剔除留出批次 2026-02 [n = {len(d02)}] 与留出 BCOS [n = {len(p_bcos_v2_tex)}] 独立验证）",
         fontsize=12.4, fontweight="bold", color="#0F294A", y=0.97,
     )
 
-    # Panel A: 2D Quadrant Scatter (Holdout 2026-02 n=370)
+    # Panel A: 2D Quadrant Scatter
     ax2a = fig2.add_subplot(gs2[0, 0])
-    d02 = p961[p961["cohort"] == "2026-02"].copy()
     tau_rh, tau_af = float(etio["tau_RH"]), float(etio["tau_AF"])
     ax2a.axvspan(0, tau_rh, ymin=0, ymax=tau_af, color="#E0F2FE", alpha=0.45)
     ax2a.axvspan(tau_rh, 1, ymin=0, ymax=tau_af, color="#FEF3C7", alpha=0.45)
@@ -542,7 +625,7 @@ def build_all_topjournal_figures():
     ax2a.set_xlim(-0.02, 1.02); ax2a.set_ylim(-0.02, 1.02)
     ax2a.set_xlabel("右心-呼衰轴校准概率 P_RH（CleanBio_129）", fontsize=9.6)
     ax2a.set_ylabel("左房-房颤轴校准概率 P_AF（CleanBio_129）", fontsize=9.6)
-    ax2a.set_title(f"A. 留出批次 2026-02 全员 (n = 370) 二维心肺表型四象限 (实测 Spearman ρ = {rho02:.2f})", fontsize=10.4, fontweight="bold", color="#0F294A")
+    ax2a.set_title(f"A. 留出批次 2026-02 全员 (n = {len(d02)}) 二维心肺表型四象限 (实测 Spearman ρ = {rho02:.2f})", fontsize=10.4, fontweight="bold", color="#0F294A")
     ax2a.legend(loc="center right", fontsize=7.6, frameon=True, facecolor="white", framealpha=0.92)
     ax2a.grid(alpha=0.20)
 
@@ -567,7 +650,7 @@ def build_all_topjournal_figures():
     ax2b.set_xticks(xq); ax2b.set_xticklabels(qlbl, fontsize=9.0)
     ax2b.set_ylim(0, 102)
     ax2b.set_ylabel("留出批次 2026-02 实际临床编码率 (%)", fontsize=9.6)
-    ax2b.set_title("B. 留出批次 2026-02 (n = 370) 四象限实际心肺并发症分化阶梯", fontsize=10.4, fontweight="bold", color="#0F294A")
+    ax2b.set_title(f"B. 留出批次 2026-02 (n = {len(d02)}) 四象限实际心肺并发症分化阶梯", fontsize=10.4, fontweight="bold", color="#0F294A")
     ax2b.legend(loc="upper left", ncol=2, fontsize=8.0, frameon=True)
     ax2b.grid(axis="y", alpha=0.22)
 
@@ -606,7 +689,7 @@ def build_all_topjournal_figures():
     ax2d.set_xlim(0.05, 0.72); ax2d.set_ylim(-0.04, prev_p5 + 0.05)
     ax2d.set_xlabel("临床干预风险阈值概率 (Threshold Probability)", fontsize=9.6)
     ax2d.set_ylabel("净获益 (Net Benefit)", fontsize=9.6)
-    ax2d.set_title("D. 留出批次 2026-02 (n = 370) 临床决策曲线分析 (DCA Net Benefit)", fontsize=10.4, fontweight="bold", color="#0F294A")
+    ax2d.set_title(f"D. 留出批次 2026-02 (n = {len(d02)}) 临床决策曲线分析 (DCA Net Benefit)", fontsize=10.4, fontweight="bold", color="#0F294A")
     ax2d.legend(loc="lower left", bbox_to_anchor=(0.01, 0.08), fontsize=7.3, frameon=True, facecolor="white", framealpha=0.94)
     ax2d.grid(alpha=0.22)
 
@@ -742,8 +825,8 @@ def build_all_topjournal_figures():
     fig4 = plt.figure(figsize=(21.8, 11.4), facecolor="white")
     gs4 = GridSpec(2, 4, figure=fig4, width_ratios=[1.12, 0.032, 0.56, 0.88], height_ratios=[1.0, 1.06], hspace=0.44, wspace=0.07)
     fig4.suptitle(
-        "图 4. 全队列 (N = 1,589) 核心物理与影像组学特征相关性聚类热图、六大解剖模块矩阵及跨模态耦合\n"
-        "（所有相关性均基于经物理校准的清洁 V2 特征空间实算，揭示心肺血管与气道-实质结构的模块化耦合规律）",
+        f"图 4. 全队列 (N = {len(meta):,}) 核心物理与影像组学特征相关性聚类热图、六大解剖模块矩阵及跨模态耦合\n"
+        "（所有相关性均基于通过自动化 QC 门禁的清洁物理校准特征空间实算，揭示心肺血管与气道-实质结构的模块化耦合规律）",
         fontsize=13.0, fontweight="bold", color="#0F294A", y=0.975,
     )
 
@@ -762,7 +845,7 @@ def build_all_topjournal_figures():
     cax4a = fig4.add_subplot(gs4[:, 1])
     cbar = fig4.colorbar(im, cax=cax4a)
     cbar.set_label("Spearman 秩相关系数 (ρ)", fontsize=9.2)
-    ax4a.set_title("A. 23 项核心物理与 1.0 mm LoG 纹理特征 Spearman 层次聚类热图 (N = 1,589)", fontsize=10.8, fontweight="bold", color="#0F294A", pad=10)
+    ax4a.set_title(f"A. 23 项核心物理与 1.0 mm LoG 纹理特征 Spearman 层次聚类热图 (N = {len(meta):,})", fontsize=10.8, fontweight="bold", color="#0F294A", pad=10)
 
     # Dedicated empty spacer column (gs4[:, 2]) ensures Panel B/C y-labels NEVER collide with Panel A colorbar!
     ax_sp = fig4.add_subplot(gs4[:, 2]); ax_sp.axis("off")
@@ -872,6 +955,8 @@ def build_all_topjournal_figures():
         "aq::TD_ratio_cv_all": ("气道/V2伴行BAR", "全树气道管壁/内径比变异系数"),
         "aq::std_tortuosity": ("气道/V2伴行BAR", "全树支气管迂曲度标准差"),
         "aq::mean_tortuosity": ("气道/V2伴行BAR", "全树支气管平均迂曲度"),
+        "aq::wall_hu_mean": ("气道/V2伴行BAR", "全树气道管壁平均密度 (HU)"),
+        "aq::wall_hu_std": ("气道/V2伴行BAR", "全树气道管壁密度标准差"),
     }
     ORGAN_CN = {
         "heart_atrium_left": ("心腔/V2去噪钙化", "左心房"),
@@ -904,6 +989,7 @@ def build_all_topjournal_figures():
         "RunEntropy": "游程熵",
         "InverseVariance": "逆差矩",
         "SmallAreaEmphasis": "小区域强调",
+        "SizeZoneNonUniformityNormalized": "区域大小非均匀度",
         "ZoneEntropy": "区域熵",
         "Contrast": "对比度",
         "Busyness": "纹理繁忙度",
@@ -975,6 +1061,20 @@ def build_all_topjournal_figures():
     f_p1, nz_p1 = _fit_lasso_forest_data(X_bio_v2[tr_p1], ds["clean_bio_cols"], ytr_p1, False)
     f_p3, nz_p3 = _fit_lasso_forest_data(X_bio_v2[tr_p3], ds["clean_bio_cols"], ytr_p3, False)
     f_s1, nz_s1 = _fit_lasso_forest_data(X_full_v2[tr_s1], ds["clean_full_cols"], ytr_s1, True)
+
+    lasso_json = {
+        "P4_J96": {"n_nonzero": int(nz_p4), "top_desc": [{"label": x[0], "beta": x[1]} for x in f_p4[::-1]]},
+        "P1_I48": {"n_nonzero": int(nz_p1), "top_desc": [{"label": x[0], "beta": x[1]} for x in f_p1[::-1]]},
+        "P3_I27clean": {"n_nonzero": int(nz_p3), "top_desc": [{"label": x[0], "beta": x[1]} for x in f_p3[::-1]]},
+        "S1_Spectrum": {"n_nonzero": int(nz_s1), "top_desc": [{"label": x[0], "beta": x[1]} for x in f_s1[::-1]]},
+        "heatmap_top_couplings": [{"pair": x[2], "rho": x[1]} for x in top12[::-1]],
+        "airway_atlas_cases": {
+            "J47": {"P_Air": pr_j47 if "pr_j47" in locals() else None},
+        },
+    }
+    (DATA_DIR / "lasso_4endpoints_top_signatures.json").write_text(
+        json.dumps(lasso_json, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
     fig5 = plt.figure(figsize=(17.8, 11.4), facecolor="white")
     gs5 = GridSpec(2, 2, figure=fig5, hspace=0.32, wspace=0.55)
@@ -1096,7 +1196,12 @@ def build_all_topjournal_figures():
         ndir = Path(r"E:\DICOM\2026-05-nifti") / folder
         sdir = Path(r"E:\DICOM\2026-05-seg-normalized") / f"{folder}_masks"
         cts = sorted(glob.glob(str(ndir / "*_normalized.nii.gz")))
-        ct = sitk.GetArrayFromImage(sitk.ReadImage(cts[0])).astype(np.float32)
+        ct_img = sitk.ReadImage(cts[0])
+        dmat = ct_img.GetDirection()
+        flip_y_ax = (float(dmat[4]) < 0.0)   # LPS dir_yy > 0 already has row 0 = Anterior (Sternum UP)
+        flip_x_ax = (float(dmat[0]) < 0.0)   # LPS dir_xx > 0 already has col 0 = Patient Right
+        flip_z_cor = (float(dmat[8]) > 0.0)  # LPS dir_zz > 0 has z=0 Inferior -> flipud puts Apex UP
+        ct = sitk.GetArrayFromImage(ct_img).astype(np.float32)
         aw = sitk.GetArrayFromImage(sitk.ReadImage(str(sdir / "lung_trachea_bronchia.nii.gz"))) > 0
         ves = sitk.GetArrayFromImage(sitk.ReadImage(str(sdir / "lung_vessels.nii.gz"))) > 0
         lung = np.zeros_like(aw, dtype=bool)
@@ -1112,7 +1217,11 @@ def build_all_topjournal_figures():
         cor_emph = lung[:, yc, :] & (ct[:, yc, :] < -950.0)
         cor_rgb[cor_emph] = 0.55 * cor_rgb[cor_emph] + 0.45 * np.array([0.92, 0.78, 0.15])
         cor_rgb[aw[:, yc, :]] = 0.25 * cor_rgb[aw[:, yc, :]] + 0.75 * np.array([0.08, 0.72, 0.90])
-        cor_rgb = (np.clip(np.flipud(cor_rgb), 0, 1) * 255).astype(np.uint8)
+        if flip_z_cor:
+            cor_rgb = np.flipud(cor_rgb)
+        if flip_x_ax:
+            cor_rgb = np.fliplr(cor_rgb)
+        cor_rgb = (np.clip(cor_rgb, 0, 1) * 255).astype(np.uint8)
 
         # Axial mid-lower lung slice with highest intraparenchymal airway presence
         aw_in = aw & lung
@@ -1141,7 +1250,11 @@ def build_all_topjournal_figures():
             sx = slice(max(0, xx.min() - 14), min(ct.shape[2], xx.max() + 14))
             ax_rgb = ax_rgb[sy, sx]
             log_rgb = log_rgb[sy, sx]
-        return cor_rgb, (np.clip(np.flipud(ax_rgb), 0, 1) * 255).astype(np.uint8), (np.clip(np.flipud(log_rgb), 0, 1) * 255).astype(np.uint8)
+        if flip_y_ax:
+            ax_rgb = np.flipud(ax_rgb); log_rgb = np.flipud(log_rgb)
+        if flip_x_ax:
+            ax_rgb = np.fliplr(ax_rgb); log_rgb = np.fliplr(log_rgb)
+        return cor_rgb, (np.clip(ax_rgb, 0, 1) * 255).astype(np.uint8), (np.clip(log_rgb, 0, 1) * 255).astype(np.uint8)
 
     fig7 = plt.figure(figsize=(18.0, 13.0), facecolor="white")
     gs7 = GridSpec(3, 4, figure=fig7, hspace=0.42, wspace=0.28)
@@ -1211,8 +1324,8 @@ def build_all_topjournal_figures():
     fig8 = plt.figure(figsize=(17.0, 10.2), facecolor="white")
     gs8 = GridSpec(2, 2, figure=fig8, hspace=0.38, wspace=0.34)
     fig8.suptitle(
-        "图 8. 六大物理校准标志物留出验证、961 例心肺共病机制分化、协变量校正 NT-proBNP 与 Firth 惩罚纵向回归\n"
-        "（所有检验均严格校正年龄、性别、2021 CKD-EPI eGFR 及基线对应诊断编码，完整呈现横断面与纵向效应边界）",
+        f"图 8. 六大物理校准标志物留出验证、{len(p961)} 例心肺共病机制分化、cohort848 0-Hit NT-proBNP 与 Firth 惩罚纵向回归\n"
+        "（所有检验均严格校正年龄、性别、2021 CKD-EPI eGFR 及基线对应诊断编码，明确标注亚组样本量并呈现横断面与纵向边界）",
         fontsize=12.4, fontweight="bold", color="#0F294A", y=0.97,
     )
 
@@ -1256,33 +1369,36 @@ def build_all_topjournal_figures():
     ax8b.set_xticklabels([f"Q0\n(n={qs['Q0_LowBoth']['n_961']})", f"Q1\n(n={qs['Q1_HighRH_Only']['n_961']})",
                           f"Q2\n(n={qs['Q2_HighAF_Only']['n_961']})", f"Q3\n(n={qs['Q3_HighBoth']['n_961']})"], fontsize=9.0)
     ax8b.set_ylim(0, 82)
-    ax8b.set_ylabel("961 例住院 COPD 实测中位数 / 患病率 (%)", fontsize=9.2)
+    ax8b.set_ylabel(f"{len(p961)} 例住院 COPD 实测中位数 / 患病率 (%)", fontsize=9.2)
     ax8b.set_title("B. 本病肺气肿通气负荷 (Q1) vs 左心心血管共病富集 (Q2/Q3)", fontsize=10.4, fontweight="bold", color="#0F294A")
     ax8b.legend(loc="upper left", ncol=2, fontsize=7.8, frameon=True)
     ax8b.grid(axis="y", alpha=0.22)
 
-    # Panel C: Baseline 0-Hit Code-Free NT-proBNP Ladder + Adjusted Partial Correlation
+    # Panel C: cohort848 Pooled Baseline 0-Hit Code-Free NT-proBNP Ladder (with explicit per-bar sample size n!) + Adjusted Partial Correlation
     ax8c = fig8.add_subplot(gs8[1, 0])
     bnp = summary["ntprobnp_adjusted"]
     b0_vals = [qs[q]["BNP_med_0hit"] for q in q_ord]
+    b0_ns = [qs[q]["n_0hit_bnp"] for q in q_ord]
     ax8c.bar(x8, b0_vals, width=0.48, color=["#38BDF8", "#F59E0B", "#8B5CF6", "#EF4444"])
-    for i, v in enumerate(b0_vals):
-        ax8c.text(i, v + 28, f"{v:.0f} pg/mL", ha="center", fontsize=8.8, fontweight="bold", color="#0F172A")
-    ax8c.set_xticks(x8); ax8c.set_xticklabels(["Q0 双低", "Q1 右心呼衰", "Q2 左房房颤", "Q3 双高危"], fontsize=9.0)
-    ax8c.set_ylim(0, max(b0_vals) * 1.38 + 80)
-    ax8c.set_ylabel("基线 0-Hit 无编码亚组中位 NT-proBNP (pg/mL)", fontsize=9.2)
-    ax8c.set_title("C. 亚临床生化构念验证：基线无心肺编码亚组仍见 9 倍 BNP 阶梯", fontsize=10.4, fontweight="bold", color="#0F294A")
+    for i, (v, nk) in enumerate(zip(b0_vals, b0_ns)):
+        ax8c.text(i, v + 22, f"{v:.0f} pg/mL\n(n={nk})", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color="#0F172A")
+    ax8c.set_xticks(x8); ax8c.set_xticklabels([f"Q0 双低\n(n={b0_ns[0]})", f"Q1 右心呼衰\n(n={b0_ns[1]})",
+                                               f"Q2 左房房颤\n(n={b0_ns[2]})", f"Q3 双高危\n(n={b0_ns[3]})"], fontsize=8.6)
+    ax8c.set_ylim(0, max(b0_vals) * 1.44 + 110)
+    ax8c.set_ylabel("cohort848 合并 0-Hit 亚组中位 NT-proBNP (pg/mL)", fontsize=9.0)
+    ax8c.set_title("C. cohort848 合并 0-Hit 无编码亚组 NT-proBNP 分布（明确标注各组例数）", fontsize=10.1, fontweight="bold", color="#0F294A")
     ax8c.text(0.03, 0.94,
-              f"同时校正 Age + Sex + CKD-EPI 2021 eGFR + 基线 AF/HF：\n"
-              f"全集 (n={bnp['n_with_bnp_and_egfr_all']}) 偏 ρ = +{bnp['partial_rho_PAF_all_adj_AgeSexEGFR_AF_HF']:.3f} (P={fmt_p(bnp['partial_p_PAF_all'])})\n"
-              f"留出 0-Hit (n={bnp['n_holdout02_zero_hit']}) 偏 ρ = +{bnp['partial_rho_PAF_hold02_0Hit_adj_AgeSexEGFR']:.3f} (P={fmt_p(bnp['partial_p_PAF_hold02_0Hit'])})",
-              transform=ax8c.transAxes, fontsize=8.0, fontweight="bold", color="#065F46", va="top",
+              f"连续偏相关（校正 Age + Sex + CKD-EPI 2021 eGFR + 基线 AF/HF）：\n"
+              f"• cohort848 全集 (n={bnp['n_with_bnp_and_egfr_all']}): 偏 ρ = +{bnp['partial_rho_PAF_all_adj_AgeSexEGFR_AF_HF']:.3f} (P={fmt_p(bnp['partial_p_PAF_all'])})\n"
+              f"• 留出 2026-02 0-Hit (n={bnp['n_holdout02_zero_hit']}): 偏 ρ = +{bnp['partial_rho_PAF_hold02_0Hit_adj_AgeSexEGFR']:.3f} (P={fmt_p(bnp['partial_p_PAF_hold02_0Hit'])})",
+              transform=ax8c.transAxes, fontsize=7.8, fontweight="bold", color="#065F46", va="top",
               bbox=dict(boxstyle="round,pad=0.30", facecolor="#ECFDF5", edgecolor="#10B981", lw=1.0))
     ax8c.grid(axis="y", alpha=0.22)
 
     # Panel D: cohort848 Firth Penalized Longitudinal Forest Plot
     ax8d = fig8.add_subplot(gs8[1, 1])
-    f_all = t4[t4["subset"] == "All_cohort848_n848"].copy()
+    f_all = t4[t4["subset"] == "All_cohort848"].copy()
+    n_c848_clean = int(f_all["n_total"].iloc[0])
     plot_f = [
         ("cardio_event", "Q2_vs_Q0", "全随访期心血管再住院: Q2 vs Q0", "#7C3AED"),
         ("y_cardio", "Q2_vs_Q0", "1年心血管再住院: Q2 vs Q0", "#8B5CF6"),
@@ -1302,7 +1418,7 @@ def build_all_topjournal_figures():
     ax8d.set_xscale("log"); ax8d.set_xlim(0.25, 28.0)
     ax8d.set_yticks(yp8); ax8d.set_yticklabels([x[2] for x in plot_f], fontsize=8.2)
     ax8d.set_xlabel("Firth 惩罚多因素 OR（校正年龄/性别/CCI/既往住院/基线编码）", fontsize=9.0)
-    ax8d.set_title("D. cohort848 (n = 848) 全部随访结局 Firth 惩罚回归效应边界", fontsize=10.4, fontweight="bold", color="#0F294A")
+    ax8d.set_title(f"D. cohort848 (n = {n_c848_clean}) 全部随访结局 Firth 惩罚回归效应边界", fontsize=10.4, fontweight="bold", color="#0F294A")
     ax8d.grid(axis="x", alpha=0.22)
 
     p_fig8 = FIG_DIR / "Fig8_Construct_Validity_NTproBNP_and_Firth_Longitudinal.png"
@@ -1310,8 +1426,25 @@ def build_all_topjournal_figures():
     plt.close(fig8)
 
     # Copy script into standalone 02_code/
+    lasso_json["airway_atlas_cases"] = {
+        "J47": {"P_Air": float(pr_j47), "RUL_permille": float(Xc.iloc[i_j47]["v2::Lobar_Airway_to_Lobe_Vol_permille_RUL"]),
+                "LAA950_pct": float(Xc.iloc[i_j47]["orig_hu::Lung_LAA950_pct"]),
+                "WA_G3_6": float(Xc.iloc[i_j47]["v2::AQ_NativeTopology_WA_pct_gen3to6"]),
+                "LLL_LoG_var": float(Xc.iloc[i_j47]["norm_full::lung_lower_lobe_left::log-sigma-1-0-mm-3D_glrlm_GrayLevelVariance"])},
+        "BCOS": {"P_Air": float(pr_bcos), "RUL_permille": float(Xc.iloc[i_bcos]["v2::Lobar_Airway_to_Lobe_Vol_permille_RUL"]),
+                 "LAA950_pct": float(Xc.iloc[i_bcos]["orig_hu::Lung_LAA950_pct"]),
+                 "WA_G3_6": float(Xc.iloc[i_bcos]["v2::AQ_NativeTopology_WA_pct_gen3to6"]),
+                 "LLL_LoG_var": float(Xc.iloc[i_bcos]["norm_full::lung_lower_lobe_left::log-sigma-1-0-mm-3D_glrlm_GrayLevelVariance"])},
+        "J44": {"P_Air": float(pr_j44), "RUL_permille": float(Xc.iloc[i_j44]["v2::Lobar_Airway_to_Lobe_Vol_permille_RUL"]),
+                "LAA950_pct": float(Xc.iloc[i_j44]["orig_hu::Lung_LAA950_pct"]),
+                "WA_G3_6": float(Xc.iloc[i_j44]["v2::AQ_NativeTopology_WA_pct_gen3to6"]),
+                "LLL_LoG_var": float(Xc.iloc[i_j44]["norm_full::lung_lower_lobe_left::log-sigma-1-0-mm-3D_glrlm_GrayLevelVariance"])},
+    }
+    (DATA_DIR / "lasso_4endpoints_top_signatures.json").write_text(
+        json.dumps(lasso_json, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     shutil.copy2(Path(__file__).resolve(), PKG_DIR / "02_code" / Path(__file__).name)
-    print(f"\n[DONE] Saved all 8 300-DPI publication figures -> {FIG_DIR}")
+    print(f"\n[DONE] Saved all 9 300-DPI publication figures -> {FIG_DIR}")
     for fp in sorted(FIG_DIR.glob("Fig*.png")):
         print(f"  - {fp.name} ({fp.stat().st_size/1e6:.2f} MB)")
 

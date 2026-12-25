@@ -28,8 +28,10 @@ from __future__ import annotations
 import argparse
 import multiprocessing as mp
 import os
+import struct
 import sys
 import time
+import zlib
 from pathlib import Path
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -304,104 +306,288 @@ def compute_intraparenchymal_airway_and_local_bar(
     return res
 
 
+def _crop_raw_to_mask_bbox(raw_ct: sitk.Image, mask_ref: sitk.Image, pad_mm: float = 10.0) -> sitk.Image | None:
+    """Crop raw continuous-HU CT directly to physical 3D bounding box of mask_ref (+pad_mm) before resampling."""
+    m_arr = sitk.GetArrayFromImage(mask_ref) > 0
+    sl = crop_slice(m_arr, margin=1)
+    if sl is None:
+        return None
+    ix0, ix1 = sl[2].start, sl[2].stop - 1
+    iy0, iy1 = sl[1].start, sl[1].stop - 1
+    iz0, iz1 = sl[0].start, sl[0].stop - 1
+    corners_phys = [
+        mask_ref.TransformIndexToPhysicalPoint((int(x), int(y), int(z)))
+        for x in (ix0, ix1) for y in (iy0, iy1) for z in (iz0, iz1)
+    ]
+    raw_idxs = np.array([raw_ct.TransformPhysicalPointToContinuousIndex(pt) for pt in corners_phys])
+    sp = np.array(raw_ct.GetSpacing(), dtype=float)
+    pad_vox = np.ceil(pad_mm / np.maximum(sp, 0.2)).astype(int)
+    lo = np.maximum(0, np.floor(raw_idxs.min(axis=0)).astype(int) - pad_vox)
+    hi = np.minimum(np.array(raw_ct.GetSize(), dtype=int) - 1, np.ceil(raw_idxs.max(axis=0)).astype(int) + pad_vox)
+    sz = (hi - lo + 1).tolist()
+    if any(s <= 2 for s in sz):
+        return None
+    return sitk.RegionOfInterest(raw_ct, [int(s) for s in sz], [int(l) for l in lo])
+
+
+def score_epicardial_cac_from_arrays(
+    ct_arr: np.ndarray,
+    h_arr: np.ndarray,
+    great_vessel_arr: np.ndarray | None,
+    spacing_xyz: tuple[float, float, float],
+    sig_mm: float = 0.75,
+    epi_dilate_mm: float = 2.0,
+) -> tuple[float, float]:
+    """
+    Non-gated cardiac & epicardial coronary calcium scoring WITHOUT inward heart-surface erosion:
+      1. Zero inward erosion of the heart mask, plus 2.0 mm subepicardial groove inclusion to capture
+         epicardial coronary arteries (LAD/LCX/RCA) coursing in the subepicardial adipose groove;
+      2. Excludes great-vessel masks (aorta & pulmonary_artery) to avoid aortic/PA wall double counting;
+      3. Applies soft-kernel equivalent 3D Gaussian denoising (in-plane σ = 0.75 mm, through-plane 0.45 mm)
+         to suppress thin-slice sharp-kernel quantum noise without blurring 1.5–3 mm coronary plaques;
+      4. Exterior-bone connected-component rejection: evaluates a 4.0 mm outer collar around the epicardial
+         mask and rejects any high-attenuation (>= 130 HU) 3D component predominantly originating outside
+         the epicardial boundary (e.g., sternum, costal cartilages, or thoracic vertebrae grazing pericardium).
+    """
+    dx, dy, dz = [float(s) for s in spacing_xyz]
+    vv = dx * dy * dz
+
+    if epi_dilate_mm > 0.0:
+        d_xy = max(1, int(round(epi_dilate_mm / min(dx, dy))))
+        d_z = max(1, int(round(epi_dilate_mm / max(dz, 0.5))))
+        h_epi = ndimage.maximum_filter1d(h_arr > 0, size=2 * d_z + 1, axis=0, mode="constant", cval=False)
+        h_epi = ndimage.maximum_filter1d(h_epi, size=2 * d_xy + 1, axis=1, mode="constant", cval=False)
+        h_epi = ndimage.maximum_filter1d(h_epi, size=2 * d_xy + 1, axis=2, mode="constant", cval=False)
+    else:
+        h_epi = (h_arr > 0).copy()
+
+    if great_vessel_arr is not None:
+        h_epi &= ~(great_vessel_arr > 0)
+    # Exclude lung parenchyma air (< -400 HU) from the 2 mm epicardial collar
+    h_epi &= (ct_arr > -350.0)
+    if not h_epi.any():
+        return 0.0, 0.0
+
+    e_xy = max(2, int(round(4.0 / min(dx, dy))))
+    e_z = max(1, int(round(3.0 / max(dz, 0.5))))
+    h_ext = ndimage.maximum_filter1d(h_epi, size=2 * e_z + 1, axis=0, mode="constant", cval=False)
+    h_ext = ndimage.maximum_filter1d(h_ext, size=2 * e_xy + 1, axis=1, mode="constant", cval=False)
+    h_ext = ndimage.maximum_filter1d(h_ext, size=2 * e_xy + 1, axis=2, mode="constant", cval=False)
+
+    sig_zyx = (max(0.15, (0.6 * sig_mm) / dz), max(0.3, sig_mm / dy), max(0.3, sig_mm / dx))
+    pad_z = int(np.ceil(4.0 * sig_zyx[0])) + 2
+    pad_y = int(np.ceil(4.0 * sig_zyx[1])) + 2
+    pad_x = int(np.ceil(4.0 * sig_zyx[2])) + 2
+
+    hot = h_ext & (ct_arr >= 130.0)
+    if not hot.any():
+        return 0.0, 0.0
+
+    cs = crop_slice(hot, margin=0)
+    sl_hot = (
+        slice(max(0, cs[0].start - pad_z), min(ct_arr.shape[0], cs[0].stop + pad_z)),
+        slice(max(0, cs[1].start - pad_y), min(ct_arr.shape[1], cs[1].stop + pad_y)),
+        slice(max(0, cs[2].start - pad_x), min(ct_arr.shape[2], cs[2].stop + pad_x)),
+    )
+    ct_sm = ndimage.gaussian_filter(ct_arr[sl_hot].astype(np.float32), sigma=sig_zyx)
+    epi_sub = h_epi[sl_hot]
+    ext_sub = h_ext[sl_hot]
+
+    cand = ext_sub & (ct_sm >= 130.0)
+    lab_e, n_e = ndimage.label(cand)
+    if n_e == 0:
+        return 0.0, 0.0
+    tot_c = np.bincount(lab_e.ravel()); tot_c[0] = 0
+    in_c = np.bincount(lab_e[epi_sub].ravel(), minlength=len(tot_c)); in_c[0] = 0
+    min_vox = max(2, int(np.ceil(2.0 / max(vv, 0.05))))
+    valid_ids = np.flatnonzero((in_c >= min_vox) & ((in_c / np.maximum(1, tot_c)) >= 0.70))
+    if len(valid_ids) == 0:
+        return 0.0, 0.0
+
+    cal_3d = epi_sub & np.isin(lab_e, valid_ids)
+    ag = 0.0
+    dz_fac = dz / 3.0
+    for z in np.flatnonzero(cal_3d.any(axis=(1, 2))):
+        lab2, n2 = ndimage.label(cal_3d[z])
+        cnt2 = np.bincount(lab2.ravel())
+        for li in range(1, n2 + 1):
+            area_mm2 = float(cnt2[li]) * dx * dy
+            if area_mm2 < 1.0:
+                continue
+            pk = float(ct_sm[z][lab2 == li].max())
+            if pk > 1800.0:
+                continue
+            w = 1 if pk < 200.0 else (2 if pk < 300.0 else (3 if pk < 400.0 else 4))
+            ag += area_mm2 * w * dz_fac
+    return float(ag), float(cal_3d.sum()) * vv
+
+
+_NIFTI_DT_MAP = {
+    2: np.uint8,
+    4: np.int16,
+    8: np.int32,
+    16: np.float32,
+    64: np.float64,
+    256: np.int8,
+    512: np.uint16,
+    768: np.uint32,
+}
+
+
+def _crop_raw_path_to_mask_bbox_fast(raw_path: Path, mask_ref: sitk.Image, pad_mm: float = 10.0) -> sitk.Image | None:
+    """
+    Bit-exact partial-gzip streaming ROI extractor for .nii.gz raw CT volumes:
+    Reads NIfTI header geometry via ReadImageInformation(), streams 4 MB sequential chunks
+    only up to the superior slice hi[2] of mask_ref (+pad_mm), and stops immediately without
+    reading or decompressing the upper thoracic/cervical slab. Falls back to full sitk.ReadImage
+    if any header convention is non-standard.
+    """
+    if not str(raw_path).lower().endswith(".nii.gz"):
+        return _crop_raw_to_mask_bbox(sitk.ReadImage(str(raw_path)), mask_ref, pad_mm=pad_mm)
+    try:
+        rdr = sitk.ImageFileReader()
+        rdr.SetFileName(str(raw_path))
+        rdr.ReadImageInformation()
+        if rdr.GetDimension() != 3:
+            return _crop_raw_to_mask_bbox(sitk.ReadImage(str(raw_path)), mask_ref, pad_mm=pad_mm)
+        origin = np.array(rdr.GetOrigin(), dtype=float)
+        sp = np.array(rdr.GetSpacing(), dtype=float)
+        D = np.array(rdr.GetDirection(), dtype=float).reshape(3, 3)
+        M = D @ np.diag(sp)
+        M_inv = np.linalg.inv(M)
+
+        m_arr = sitk.GetArrayFromImage(mask_ref) > 0
+        sl = crop_slice(m_arr, margin=1)
+        if sl is None:
+            return None
+        ix0, ix1 = sl[2].start, sl[2].stop - 1
+        iy0, iy1 = sl[1].start, sl[1].stop - 1
+        iz0, iz1 = sl[0].start, sl[0].stop - 1
+        corners = np.array([
+            mask_ref.TransformIndexToPhysicalPoint((int(x), int(y), int(z)))
+            for x in (ix0, ix1) for y in (iy0, iy1) for z in (iz0, iz1)
+        ])
+        raw_idxs = (corners - origin) @ M_inv.T
+        pad_vox = np.ceil(pad_mm / np.maximum(sp, 0.2)).astype(int)
+        lo = np.maximum(0, np.floor(raw_idxs.min(axis=0)).astype(int) - pad_vox)
+        hi = np.minimum(np.array(rdr.GetSize(), dtype=int) - 1, np.ceil(raw_idxs.max(axis=0)).astype(int) + pad_vox)
+        sz = (hi - lo + 1).tolist()
+        if any(s <= 2 for s in sz):
+            return None
+
+        dec = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        buf = bytearray()
+        vox_off = None
+        dtype = None
+        slope, inter = 1.0, 0.0
+        nx = ny = 0
+        target_bytes = None
+        with open(raw_path, "rb") as f:
+            while True:
+                chunk = f.read(4 * 1024 * 1024)
+                if not chunk:
+                    break
+                buf.extend(dec.decompress(chunk))
+                if vox_off is None and len(buf) >= 352:
+                    hdr = bytes(buf[:348])
+                    sizeof_hdr = struct.unpack("<i", hdr[0:4])[0]
+                    if sizeof_hdr != 348:
+                        return _crop_raw_to_mask_bbox(sitk.ReadImage(str(raw_path)), mask_ref, pad_mm=pad_mm)
+                    dims = struct.unpack("<8h", hdr[40:56])
+                    nx, ny = int(dims[1]), int(dims[2])
+                    dt_code = int(struct.unpack("<h", hdr[70:72])[0])
+                    if dt_code not in _NIFTI_DT_MAP:
+                        return _crop_raw_to_mask_bbox(sitk.ReadImage(str(raw_path)), mask_ref, pad_mm=pad_mm)
+                    dtype = _NIFTI_DT_MAP[dt_code]
+                    vox_off = max(352, int(struct.unpack("<f", hdr[108:112])[0]))
+                    slope, inter = struct.unpack("<2f", hdr[112:120])
+                    if slope == 0.0 or not np.isfinite(slope):
+                        slope = 1.0
+                    if not np.isfinite(inter):
+                        inter = 0.0
+                    target_bytes = vox_off + int(hi[2] + 1) * nx * ny * np.dtype(dtype).itemsize
+                if target_bytes is not None and len(buf) >= target_bytes:
+                    break
+        if target_bytes is None or len(buf) < target_bytes:
+            return _crop_raw_to_mask_bbox(sitk.ReadImage(str(raw_path)), mask_ref, pad_mm=pad_mm)
+
+        n_sl = int(hi[2] + 1)
+        arr_sub = np.frombuffer(buf, dtype=dtype, offset=vox_off, count=n_sl * ny * nx).reshape(n_sl, ny, nx)
+        roi = arr_sub[lo[2]:hi[2] + 1, lo[1]:hi[1] + 1, lo[0]:hi[0] + 1]
+        if slope != 1.0 or inter != 0.0:
+            roi = roi.astype(np.float32) * float(slope) + float(inter)
+        out = sitk.GetImageFromArray(np.ascontiguousarray(roi))
+        out.SetOrigin((origin + M @ lo.astype(float)).tolist())
+        out.SetSpacing(sp.tolist())
+        out.SetDirection(rdr.GetDirection())
+        return out
+    except Exception:
+        return _crop_raw_to_mask_bbox(sitk.ReadImage(str(raw_path)), mask_ref, pad_mm=pad_mm)
+
+
 def compute_denoised_nongated_cardiac_and_aortic_calcium(
     nifti_pdir: Path,
     cohort: str,
     patient: str,
     orig_mdir: Path,
     norm_mdir: Path,
+    include_aorta: bool = True,
 ) -> dict:
     """
-    Kernel-harmonized (σ = 1.25 mm 3D physical Gaussian smoothing + 3 mm pericardial margin erosion)
-    non-gated cardiac & thoracic aortic calcium scoring on raw continuous-HU CT (SCCT/STR 2016 + Radiology).
-    Uses separable O(1) 1D box erosion + Gaussian convexity support cropping (bit-for-bit identical, ~5x faster).
+    Kernel-harmonized non-gated epicardial cardiac (zero surface erosion + 2 mm subepicardial groove +
+    exterior-bone rejection) & thoracic aortic calcium scoring on raw continuous-HU CT (SCCT/STR 2016 + Radiology).
     """
     res = {
         "v2::Denoised_NonGated_CAC_Agatston": np.nan,
         "v2::Denoised_NonGated_CAC_Volume_mm3": np.nan,
         "v2::Log1p_Denoised_CAC_Agatston": np.nan,
-        "v2::Denoised_ThoracicAorta_Calc_Volume_mm3": np.nan,
     }
+    if include_aorta:
+        res["v2::Denoised_ThoracicAorta_Calc_Volume_mm3"] = np.nan
     raw_path = _resolve_raw_ct(nifti_pdir, cohort, patient)
     if raw_path is None or not raw_path.is_file():
         return res
-    h_img = _load_mask(orig_mdir, norm_mdir, "heart")
+    h_img = _load_mask(norm_mdir, orig_mdir, "heart")
     if h_img is None:
         return res
 
-    raw_ct = sitk.ReadImage(str(raw_path))
-    if h_img.GetSize() != raw_ct.GetSize() or not np.allclose(h_img.GetSpacing(), raw_ct.GetSpacing(), rtol=1e-3):
-        h_img = sitk.Resample(h_img, raw_ct, sitk.Transform(), sitk.sitkNearestNeighbor, 0, h_img.GetPixelID())
-
-    dx, dy, dz = [float(s) for s in raw_ct.GetSpacing()]
-    vv = dx * dy * dz
-    ct_arr = sitk.GetArrayFromImage(raw_ct)
-    h_arr = sitk.GetArrayFromImage(h_img) > 0
-    sig_zyx = (max(0.2, 1.25 / dz), max(0.4, 1.25 / dy), max(0.4, 1.25 / dx))
-    pad_z = int(np.ceil(4.0 * sig_zyx[0])) + 2
-    pad_y = int(np.ceil(4.0 * sig_zyx[1])) + 2
-    pad_x = int(np.ceil(4.0 * sig_zyx[2])) + 2
-
-    sl_h = crop_slice(h_arr, margin=4)
-    if sl_h is not None:
-        ct_sub = ct_arr[sl_h]
-        h_sub = h_arr[sl_h]
-        er_xy = max(1, int(round(3.0 / min(dx, dy))))
-        h_in = ndimage.minimum_filter1d(h_sub, size=2 * er_xy + 1, axis=1, mode="constant", cval=False)
-        h_in = ndimage.minimum_filter1d(h_in, size=2 * er_xy + 1, axis=2, mode="constant", cval=False)
-        h_reach = ndimage.maximum_filter1d(h_in, size=2 * pad_z + 1, axis=0, mode="constant", cval=False)
-        h_reach = ndimage.maximum_filter1d(h_reach, size=2 * pad_y + 1, axis=1, mode="constant", cval=False)
-        h_reach = ndimage.maximum_filter1d(h_reach, size=2 * pad_x + 1, axis=2, mode="constant", cval=False)
-        hot = h_reach & (ct_sub >= 130.0)
-
-        if not hot.any():
-            ag, c_vol = 0.0, 0.0
-        else:
-            cs = crop_slice(hot, margin=0)
-            sl_hot = (
-                slice(max(0, cs[0].start - pad_z), min(ct_sub.shape[0], cs[0].stop + pad_z)),
-                slice(max(0, cs[1].start - pad_y), min(ct_sub.shape[1], cs[1].stop + pad_y)),
-                slice(max(0, cs[2].start - pad_x), min(ct_sub.shape[2], cs[2].stop + pad_x)),
-            )
-            ct_sm = ndimage.gaussian_filter(ct_sub[sl_hot].astype(np.float32), sigma=sig_zyx)
-            cal_raw = h_in[sl_hot] & (ct_sm >= 130.0)
-
-            min_vox_3d = max(2, int(np.ceil(3.0 / max(vv, 0.05))))
-            lab3, n3 = ndimage.label(cal_raw)
-            if n3 > 0:
-                cnts = np.bincount(lab3.ravel())
-                cnts[0] = 0
-                cal_3d = np.isin(lab3, np.flatnonzero(cnts >= min_vox_3d))
-            else:
-                cal_3d = np.zeros_like(cal_raw, dtype=bool)
-
-            ag = 0.0
-            dz_fac = dz / 3.0
-            for z in np.flatnonzero(cal_3d.any(axis=(1, 2))):
-                lab2, n2 = ndimage.label(cal_3d[z])
-                cnt2 = np.bincount(lab2.ravel())
-                for li in range(1, n2 + 1):
-                    area_mm2 = float(cnt2[li]) * dx * dy
-                    if area_mm2 < 1.5:
-                        continue
-                    pk = float(ct_sm[z][lab2 == li].max())
-                    w = 1 if pk < 200.0 else (2 if pk < 300.0 else (3 if pk < 400.0 else 4))
-                    ag += area_mm2 * w * dz_fac
-            c_vol = float(cal_3d.sum()) * vv
-
+    if include_aorta:
+        raw_ct = sitk.ReadImage(str(raw_path))
+        raw_h_sub = _crop_raw_to_mask_bbox(raw_ct, h_img, pad_mm=10.0)
+    else:
+        raw_ct = None
+        raw_h_sub = _crop_raw_path_to_mask_bbox_fast(raw_path, h_img, pad_mm=10.0)
+    if raw_h_sub is not None:
+        h_res = sitk.Resample(h_img, raw_h_sub, sitk.Transform(), sitk.sitkNearestNeighbor, 0, h_img.GetPixelID())
+        h_arr = sitk.GetArrayFromImage(h_res) > 0
+        gv_arr = np.zeros_like(h_arr, dtype=bool)
+        for gv_name in ("aorta", "pulmonary_artery"):
+            g_img = _load_mask(norm_mdir, orig_mdir, gv_name)
+            if g_img is not None:
+                g_res = sitk.Resample(g_img, raw_h_sub, sitk.Transform(), sitk.sitkNearestNeighbor, 0, g_img.GetPixelID())
+                gv_arr |= (sitk.GetArrayFromImage(g_res) > 0)
+        ct_h_arr = sitk.GetArrayFromImage(raw_h_sub)
+        ag, c_vol = score_epicardial_cac_from_arrays(ct_h_arr, h_arr, gv_arr, raw_h_sub.GetSpacing())
         res["v2::Denoised_NonGated_CAC_Agatston"] = float(ag)
         res["v2::Denoised_NonGated_CAC_Volume_mm3"] = float(c_vol)
         res["v2::Log1p_Denoised_CAC_Agatston"] = float(np.log1p(ag))
 
-    ao_img = _load_mask(orig_mdir, norm_mdir, "aorta")
+    if not include_aorta:
+        return res
+
+    ao_img = _load_mask(norm_mdir, orig_mdir, "aorta")
     if ao_img is not None:
-        if ao_img.GetSize() != raw_ct.GetSize() or not np.allclose(ao_img.GetSpacing(), raw_ct.GetSpacing(), rtol=1e-3):
-            ao_img = sitk.Resample(ao_img, raw_ct, sitk.Transform(), sitk.sitkNearestNeighbor, 0, ao_img.GetPixelID())
-        ao_arr = sitk.GetArrayFromImage(ao_img) > 0
-        sl_a = crop_slice(ao_arr, margin=3)
-        if sl_a is not None:
-            ct_a = ct_arr[sl_a]
-            ao_s = ao_arr[sl_a]
+        raw_ao_sub = _crop_raw_to_mask_bbox(raw_ct, ao_img, pad_mm=6.0)
+        if raw_ao_sub is not None:
+            dx, dy, dz = [float(s) for s in raw_ao_sub.GetSpacing()]
+            vv = dx * dy * dz
+            sig_zyx = (max(0.2, 1.25 / dz), max(0.4, 1.25 / dy), max(0.4, 1.25 / dx))
+            pad_z = int(np.ceil(4.0 * sig_zyx[0])) + 2
+            pad_y = int(np.ceil(4.0 * sig_zyx[1])) + 2
+            pad_x = int(np.ceil(4.0 * sig_zyx[2])) + 2
+            ao_res = sitk.Resample(ao_img, raw_ao_sub, sitk.Transform(), sitk.sitkNearestNeighbor, 0, ao_img.GetPixelID())
+            ao_s = sitk.GetArrayFromImage(ao_res) > 0
+            ct_a = sitk.GetArrayFromImage(raw_ao_sub)
             ao_in = ndimage.minimum_filter1d(ao_s, size=3, axis=1, mode="constant", cval=False)
             ao_in = ndimage.minimum_filter1d(ao_in, size=3, axis=2, mode="constant", cval=False)
             ao_reach = ndimage.maximum_filter1d(ao_in, size=2 * pad_z + 1, axis=0, mode="constant", cval=False)
@@ -522,13 +708,60 @@ def _worker_bar_only(job: tuple[int, str, str]) -> dict:
     return row
 
 
+def _worker_cac_only(job: tuple[int, str, str]) -> dict:
+    """Fast ROI-cropped updater strictly for zero-surface-erosion epicardial CAC across 1,589 CTs."""
+    job_idx, cohort, patient = job
+    nifti_pdir = Path(rf"E:\DICOM\{cohort}-nifti\{patient}")
+    norm_mdir = Path(rf"E:\DICOM\{cohort}-seg-normalized\{patient}_masks")
+    orig_mdir = Path(rf"E:\DICOM\{cohort}-seg\{patient}_masks")
+    row: dict[str, object] = {
+        "_job_idx": job_idx,
+        "patient_folder": patient,
+        "v2::Denoised_NonGated_CAC_Agatston": np.nan,
+        "v2::Denoised_NonGated_CAC_Volume_mm3": np.nan,
+        "v2::Log1p_Denoised_CAC_Agatston": np.nan,
+    }
+    try:
+        res = compute_denoised_nongated_cardiac_and_aortic_calcium(
+            nifti_pdir, cohort, patient, orig_mdir, norm_mdir, include_aorta=False
+        )
+        row.update(res)
+    except Exception:
+        pass
+    return row
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--update-bar-only", action="store_true", help="Fast update of Local_Companion_BAR_* columns in existing OUT_V2_CSV")
+    ap.add_argument("--update-cac-only", action="store_true", help="Fast update of zero-surface-erosion epicardial CAC columns in existing OUT_V2_CSV")
     args = ap.parse_args()
 
     t0 = time.time()
+    if args.update_cac_only and OUT_V2_CSV.is_file():
+        df = pd.read_csv(OUT_V2_CSV, low_memory=False)
+        jobs = [(i, str(df.loc[i, "cohort"]), str(df.loc[i, "patient_folder"])) for i in range(len(df))]
+        print(f"[Fast Zero-Surface-Erosion Epicardial CAC Update] Updating {len(jobs)} CTs across {args.workers} workers...", flush=True)
+        ctx = mp.get_context("spawn")
+        with ctx.Pool(processes=args.workers, initializer=_init_worker) as pool:
+            c_rows = []
+            for idx, r in enumerate(pool.imap_unordered(_worker_cac_only, jobs, chunksize=2), 1):
+                c_rows.append(r)
+                if idx % 100 == 0 or idx == len(jobs):
+                    print(f"  Updated CAC {idx}/{len(jobs)} ({100.0*idx/len(jobs):.1f}%) in {time.time()-t0:.1f}s", flush=True)
+        cdf = pd.DataFrame(c_rows).sort_values("_job_idx").reset_index(drop=True)
+        assert (cdf["patient_folder"].astype(str).values == df["patient_folder"].astype(str).values).all()
+        for k in ("v2::Denoised_NonGated_CAC_Agatston", "v2::Denoised_NonGated_CAC_Volume_mm3",
+                  "v2::Log1p_Denoised_CAC_Agatston"):
+            df[k] = cdf[k].to_numpy(float)
+        df.to_csv(OUT_V2_CSV, index=False, encoding="utf-8-sig")
+        print(f"[DONE CAC UPDATE in {time.time()-t0:.1f}s] Saved -> {OUT_V2_CSV}", flush=True)
+        for k in ("v2::Denoised_NonGated_CAC_Agatston", "v2::Log1p_Denoised_CAC_Agatston", "v2::Denoised_ThoracicAorta_Calc_Volume_mm3"):
+            s = pd.to_numeric(df[k], errors="coerce").dropna()
+            q25, q50, q75 = np.percentile(s, [25, 50, 75])
+            print(f"  {k:46s}: n={len(s):4d}/1589 | median [IQR] = {q50:7.2f} [{q25:7.2f}, {q75:7.2f}]", flush=True)
+        return
     if args.update_bar_only and OUT_V2_CSV.is_file():
         df = pd.read_csv(OUT_V2_CSV, low_memory=False)
         jobs = [(i, str(df.loc[i, "cohort"]), str(df.loc[i, "patient_folder"])) for i in range(len(df))]

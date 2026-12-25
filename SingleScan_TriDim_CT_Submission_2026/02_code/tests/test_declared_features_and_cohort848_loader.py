@@ -310,4 +310,25 @@ def test_v2_taskbook_physical_operators_bv5_diaphragm_and_local_bar():
     assert res_norm["v2::Local_Companion_BAR_mean"] < 0.95
     assert res_norm["v2::Local_Companion_BAR_gt1_pct"] == 0.0
 
+    # 4. Zero-surface-erosion epicardial CAC guard:
+    # An epicardial coronary plaque sitting right on/1 mm outside the heart surface in epicardial fat (-80 HU)
+    # MUST be preserved (never stripped by inward erosion!), whereas an exterior sternal/rib bone protruding from
+    # outside the 4 mm pericardial collar MUST be rejected!
+    ct_cac = np.full((30, 60, 60), -80.0, dtype=np.float32)  # epicardial fat background
+    h_cac = np.zeros((30, 60, 60), dtype=bool)
+    h_cac[6:24, 18:44, 18:44] = True
+    ct_cac[h_cac] = 42.0  # myocardium / blood pool
+    # True epicardial LAD plaque right at the anterior epicardial groove (y=17..19, x=29..32, z=12..15)
+    ct_cac[12:16, 17:20, 29:33] = 420.0
+    ag_lad, vol_lad = v2b.score_epicardial_cac_from_arrays(ct_cac, h_cac, None, (1.0, 1.0, 1.0))
+    assert ag_lad > 15.0 and vol_lad > 8.0
+
+    # Exterior sternum/rib bone (y=8..17, x=26..36, z=10..20) originating outside heart and merely grazing y=17
+    ct_rib = np.full((30, 60, 60), -80.0, dtype=np.float32)
+    ct_rib[h_cac] = 42.0
+    ct_rib[10:20, 8:18, 26:36] = 650.0
+    ag_rib, _ = v2b.score_epicardial_cac_from_arrays(ct_rib, h_cac, None, (1.0, 1.0, 1.0))
+    assert ag_rib == 0.0
+
+
 

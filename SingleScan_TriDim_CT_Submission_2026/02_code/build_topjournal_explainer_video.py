@@ -153,29 +153,60 @@ def place_framed_image(fig, img_rgb: np.ndarray, box_rect: list[float], alpha: f
 
 def num_to_cn_speech(val_str: str) -> str:
     """Convert decimal string like '0.912' into crisp Mandarin speech '零点九一二'."""
-    dmap = {"0": "零", "1": "一", "2": "二", "3": "三", "4": "四", "5": "五", "6": "六", "7": "七", "8": "八", "9": "九", ".": "点"}
-    return "".join(dmap.get(ch, ch) for ch in val_str)
+    dmap = {"0": "零", "1": "一", "2": "二", "3": "三", "4": "四", "5": "五", "6": "六", "7": "七", "8": "八", "9": "九", ".": "点", "-": "负", "+": "正"}
+    return "".join(dmap.get(ch, ch) for ch in str(val_str))
+
+
+def int_to_cn_speech(n: int) -> str:
+    """Convert non-negative integer (0..9999) into natural Mandarin speech ('一千五百三十四', '三百五十七', '九十四')."""
+    n = int(n)
+    d = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
+    if n < 10:
+        return d[n]
+    if n < 100:
+        tens, ones = divmod(n, 10)
+        s = "十" if tens == 1 else (d[tens] + "十")
+        return s + (d[ones] if ones else "")
+    if n < 1000:
+        h, rem = divmod(n, 100)
+        if rem == 0:
+            return d[h] + "百"
+        if rem < 10:
+            return d[h] + "百零" + d[rem]
+        tens, ones = divmod(rem, 10)
+        return d[h] + "百" + d[tens] + "十" + (d[ones] if ones else "")
+    th, rem = divmod(n, 1000)
+    if rem == 0:
+        return d[th] + "千"
+    if rem < 100:
+        if rem < 10:
+            return d[th] + "千零" + d[rem]
+        tens, ones = divmod(rem, 10)
+        return d[th] + "千零" + d[tens] + "十" + (d[ones] if ones else "")
+    return d[th] + "千" + int_to_cn_speech(rem)
 
 
 # =========================================================================== #
 # 9-Act Chinese Report Renderers (Split Heatmap & LASSO into Full-Screen Acts!)
 # =========================================================================== #
 def render_cn_act1_vision(t: float, gfrac: float, ctx: dict) -> np.ndarray:
+    cqc = ctx["cqc"]
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
     fig.text(0.5, 0.935, "单次平扫胸部 CT「一扫三维」双分支定量影像与六大物理精确标志物体系",
              ha="center", va="center", fontsize=25.2, fontweight="bold", color=TEXT_LIGHT)
-    fig.text(0.5, 0.885, "1,589 例常规非心电门控平扫胸部 CT · 零额外辐射、零造影剂 · 同步解析右心-呼衰、左房-房颤与慢性气道连续谱",
-             ha="center", va="center", fontsize=13.6, color="#38BDF8")
+    fig.text(0.5, 0.885,
+             f"1,589 例经四级自动化 QC 纳入 {cqc['n_final_clean_total']:,} 例清洁平扫 CT · 零额外辐射、零造影剂 · 同步解析右心-呼衰、左房-房颤与气道连续谱",
+             ha="center", va="center", fontsize=13.4, color="#38BDF8")
 
     ax_l = fig.add_axes([0.030, 0.11, 0.408, 0.72])
     ax_l.set_facecolor(BG_DARK); ax_l.set_xlim(0, 1); ax_l.set_ylim(0, 1); ax_l.axis("off")
     branches = [
-        ("分支一 · 原始连续 HU 与核平滑物理域", "#38BDF8", "#0E243B",
-         "• 未离散化连续 HU 全肺/五肺叶 Perc15 与 LAA-950%\n• σ=1.25mm 核平滑 + 3mm 内缩非门控心/主动脉钙化"),
+        ("分支一 · 原始连续 HU 与心外膜钙化物理域", "#38BDF8", "#0E243B",
+         "• 未离散化连续 HU 全肺/五肺叶 Perc15 与 LAA-950%\n• 零心表内缩 + 2mm 心外膜冠脉沟软核去噪心/主动脉钙化\n• 如实界定心脏视野段胸主动脉掩膜（分叉层 Wells 完整）"),
         ("分支二 · 16 靶区六大物理标志物 (CleanBio_129)", "#14B8A6", "#0D2B36",
          "• 三维欧氏球开运算外周微血管 BV5/TBV (r=1.262mm)\n• 分叶气道千分比、Dysanapsis 与同束伴行内腔 BAR>1.0%\n• Wells PA/AscAo、气管 TI、原生 WA%_G3-6 与 3D 膈穹窿"),
         ("分支三 · IBSI 空间纹理与床旁列线图 (2,184维)", "#A78BFA", "#1F1A3B",
-         "• 抗混叠重采样 1mm³，提取五肺叶 LoG+心肌 1,425 维纹理\n• 提炼三轴 15 特征 0–100 分列线图，后台毫秒级转化"),
+         "• 1mm³ 重采样 + σ=0.5mm 去噪：五肺叶 LoG+心肌 1,425 维纹理\n• 提炼三轴 15 特征 0–100 分列线图，后台毫秒级转化"),
     ]
     for i, (bt, bcol, bbg, bbody) in enumerate(branches):
         pi = ease_out((t - i * 0.14) / 0.25)
@@ -215,30 +246,33 @@ def render_cn_act1_vision(t: float, gfrac: float, ctx: dict) -> np.ndarray:
 
 
 def render_cn_act2_roc(t: float, gfrac: float, ctx: dict) -> np.ndarray:
+    cqc, ep, s2, j47, t6 = ctx["cqc"], ctx["ep"], ctx["s2"], ctx["j47"], ctx["t6"]
+    b02_n = cqc["by_batch"]["2026-02"]["clean_J44"]
+    b01_n = cqc["by_batch"]["2026-01"]["clean_J44"]
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
-    fig.text(0.5, 0.94, "全人群零剔除独立留出队列多模型 ROC 曲线、跨病种迁移与气道连续谱两级跃升",
+    fig.text(0.5, 0.94, "全人群零剔除双留出队列多模型 ROC 曲线、跨病种迁移与气道连续谱两级跃升",
              ha="center", va="center", fontsize=24.4, fontweight="bold", color=TEXT_LIGHT)
-    fig.text(0.5, 0.895, "所有模型权重严格锁定于开发队列 · 独立留出队列 2026-02 (n=370)、跨病种 J47 支扩 (n=604) 与未接触晚半程 (n=510)",
-             ha="center", va="center", fontsize=13.2, color="#38BDF8")
+    fig.text(0.5, 0.895,
+             f"开发队列锁定 · 留出队列 1 (2026-02, n={b02_n})、留出队列 2 (2026-01, n={b01_n})、跨病种 J47 (n={j47['n_J47_allcomer']}) 与晚半程 (n={s2['n_late_holdout']})",
+             ha="center", va="center", fontsize=13.0, color="#38BDF8")
 
     p_img = ease_out(t / 0.45)
     place_framed_image(fig, ctx["figs"]["fig1"], [0.035, 0.085, 0.62, 0.77], alpha=p_img, edge_col="#38BDF8")
 
-    ep, s2, j47, t6 = ctx["ep"], ctx["s2"], ctx["j47"], ctx["t6"]
     r1 = ep.loc["P1_AllComer_I48_AF"]
     r3 = ep.loc["P3_AllComer_I27clean_CP"]
     r4 = ep.loc["P4_AllComer_J96_RF"]
     cards = [
-        (f"A. 全人群房颤 (I48, n={r1['n_holdout02']})", "#A78BFA", "#1C1838",
-         f"CleanBio_129 (L1 / 集成) = {r1['hold02_bio_l1_auc']:.3f} / {r1['hold02_bio_ens_auc']:.3f}\n"
-         f"床旁 5 特征 Nomogram-AF5 = {t6['af_auc']:.3f}\n较 Age+Sex ({r1['hold02_agesex_auc']:.3f}) 显著提升 P<10⁻⁹"),
-        (f"B. 全人群编码呼衰 (J96, n={r4['n_holdout02']})", "#F87171", "#2F1520",
-         f"CleanBio_129 (CV集成) = {r4['hold02_bio_cvsel_auc']:.3f} (L1={r4['hold02_bio_l1_auc']:.3f})\n"
+        (f"A. 全人群房颤 (留出1 {r1['n_holdout02']} · 留出2 {r1['n_holdout01']})", "#A78BFA", "#1C1838",
+         f"留出1 L1/集成 = {r1['hold02_bio_l1_auc']:.3f} / {r1['hold02_bio_ens_auc']:.3f} (AF5={t6['af_auc']:.3f})\n"
+         f"留出2 集成 = {r1['hold01_bio_ens_auc']:.3f}\n较 Age+Sex ({r1['hold02_agesex_auc']:.3f}) 显著提升"),
+        (f"B. 全人群编码呼衰 (留出1 {r4['n_holdout02']} · 留出2 {r4['n_holdout01']})", "#F87171", "#2F1520",
+         f"留出1 CleanBio_129 = {r4['hold02_bio_cvsel_auc']:.3f} (RH5={t6['rh_rf_auc']:.3f})\n"
          f"较 Wells ({r4['hold02_single_auc']:.3f}) {r4['delta_bio_vs_single']:+.3f} (P={r4['p_bio_vs_single']:.2e})\n"
-         f"融入 BV5 的 Nomogram-RH5 = {t6['rh_rf_auc']:.3f}"),
+         f"留出2 小样本 J96 全透明披露 = {r4['hold01_bio_cvsel_auc']:.3f}"),
         (f"C. 继发肺心病 ({r3['n_holdout02']}) & J47 跨病种", "#38BDF8", "#0F2640",
-         f"留出 J44 I27_clean = {r3['hold02_bio_cvsel_auc']:.3f} (vs Wells {r3['delta_bio_vs_single']:+.3f})\n"
-         f"零再训练投射 604 例支扩：\nI27_clean = {j47['AllComer_I27clean_J44CleanBio_auc']:.3f} · J96 = {j47['AllComer_J96_J44CleanBio_auc']:.3f}"),
+         f"留出1 J44 = {r3['hold02_bio_cvsel_auc']:.3f} · 留出2 = {r3['hold01_bio_cvsel_auc']:.3f}\n"
+         f"零再训练投射 {j47['n_J47_allcomer']} 例支扩：\nI27_clean = {j47['AllComer_I27clean_J44CleanBio_auc']:.3f} · J96 = {j47['AllComer_J96_J44CleanBio_auc']:.3f}"),
         (f"D. 气道连续谱两级显著跃升 (n={s2['n_late_holdout']})", "#2DD4BF", "#0E2D2F",
          f"基础物理 {s2['late_auc_clean_phys5']:.3f} → 六域物理 {s2['late_auc_v2_phys10']:.3f}\n"
          f"叠加早半锁定 1.0 mm LoG 纹理 → {s2['late_auc_v2_phys10_plus_tex']:.3f}\n联合人口学达 {s2['late_auc_agesex_v2_phys10_plus_tex']:.3f}"),
@@ -263,9 +297,10 @@ def render_cn_act2_roc(t: float, gfrac: float, ctx: dict) -> np.ndarray:
 
 def render_cn_act3_heatmap_fullscreen(t: float, gfrac: float, ctx: dict) -> np.ndarray:
     """Dedicated FULL-SCREEN Act 3 exclusively for Fig 4 (23-Feature Heatmap + 6-Domain Matrix + Top 12 Couplings)."""
+    n_clean = ctx["cqc"]["n_final_clean_total"]
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
-    fig.text(0.5, 0.945, "全队列 (N = 1,589) 23 项核心物理与 LoG 纹理相关性层次聚类热图及六模块耦合",
-             ha="center", va="center", fontsize=24.2, fontweight="bold", color=TEXT_LIGHT)
+    fig.text(0.5, 0.945, f"QC 后全队列 (N = {n_clean:,}) 23 项核心物理与 LoG 纹理相关性层次聚类热图及六模块耦合",
+             ha="center", va="center", fontsize=24.0, fontweight="bold", color=TEXT_LIGHT)
     fig.text(0.5, 0.902, "跨心腔/肺实质解剖模块平均 |ρ| ≤ 0.25 保证多模态互补 · 清晰揭示肺过度充气与微血管修剪的跨器官生理耦合",
              ha="center", va="center", fontsize=13.0, color="#38BDF8")
 
@@ -278,10 +313,9 @@ def render_cn_act3_heatmap_fullscreen(t: float, gfrac: float, ctx: dict) -> np.n
         ax_b.set_facecolor(BG_DARK); ax_b.set_xlim(0, 1); ax_b.set_ylim(0, 1); ax_b.axis("off")
         ax_b.add_patch(FancyBboxPatch((0.0, 0.05), 1.0, 0.90, boxstyle="round,pad=0.01",
                                       facecolor="#10223E", edgecolor="#2DD4BF", lw=1.6, alpha=0.95 * p_b))
-        ax_b.text(0.50, 0.50,
-                  "三大跨模块生理学耦合：① 三维心胸比 CTR × 原始连续 HU Perc15 (ρ = +0.55，肺过度充气致心影相对受压缩小)  "
-                  "② 球开运算 BV5/TBV × 右心房容积 (ρ = −0.41，外周微血管修剪伴右心负荷增大)  "
-                  "③ 气道发育不匹配比 × 原生段级 WA%_G3–6 (ρ = −0.56)",
+        tc = ctx["lasso_sig"]["heatmap_top_couplings"][:3]
+        coup_s = "  |  ".join(f"{x['pair']} (ρ = {x['rho']:+.2f})" for x in tc)
+        ax_b.text(0.50, 0.50, f"跨模块强生理耦合 Top 3：{coup_s}",
                   ha="center", va="center", fontsize=10.8, fontweight="bold", color="#CCFBF1", alpha=p_b)
 
     draw_footer(fig, gfrac, "单次平扫胸部 CT「一扫三维」研究  |  第三幕：全队列特征层次聚类热图与六大解剖模块耦合",
@@ -303,14 +337,17 @@ def render_cn_act4_lasso_fullscreen(t: float, gfrac: float, ctx: dict) -> np.nda
 
     p_b = ease_out((t - 0.35) / 0.35)
     if p_b > 0:
+        ls = ctx["lasso_sig"]
+        p1_top = ls["P1_I48"]["top_desc"][0]
         ax_b = fig.add_axes([0.060, 0.056, 0.880, 0.064])
         ax_b.set_facecolor(BG_DARK); ax_b.set_xlim(0, 1); ax_b.set_ylim(0, 1); ax_b.axis("off")
         ax_b.add_patch(FancyBboxPatch((0.0, 0.05), 1.0, 0.90, boxstyle="round,pad=0.01",
                                       facecolor="#1F1A38", edgecolor="#A78BFA", lw=1.6, alpha=0.95 * p_b))
         ax_b.text(0.50, 0.50,
-                  "稀疏驱动规律：房颤仅需 7 项非零特征（左心房三维容积 β = +1.502 居主导，辅以心胸比与胸主动脉球形度）；"
-                  "呼衰与继发肺心病由三维 PA/Ao、RV/LV、中细血管与 3D 膈穹窿高度稳定驱动；气道谱系融合右上叶气道比与多肺叶 1.0 mm LoG 纹理。",
-                  ha="center", va="center", fontsize=10.6, fontweight="bold", color="#EDE9FE", alpha=p_b)
+                  f"稀疏驱动规律：房颤仅需 {ls['P1_I48']['n_nonzero']} 项非零特征（{p1_top['label'].split(' (')[0]} β = {p1_top['beta']:+.3f} 居主导）；"
+                  f"呼衰 ({ls['P4_J96']['n_nonzero']}项) 与肺心病 ({ls['P3_I27clean']['n_nonzero']}项) 由肺动脉/右心重构与 3D 膈穹窿稳定驱动；"
+                  f"气道谱系 ({ls['S1_Spectrum']['n_nonzero']}项) 融合分叶气道比与多肺叶 1.0 mm LoG 纹理。",
+                  ha="center", va="center", fontsize=10.5, fontweight="bold", color="#EDE9FE", alpha=p_b)
 
     draw_footer(fig, gfrac, "单次平扫胸部 CT「一扫三维」研究  |  第四幕：四大临床终点 L1-LASSO 标准化回归系数与稳定特征谱",
                 "北京市自然科学基金重点项目 (L256014) · TRIPOD+AI & IBSI")
@@ -319,14 +356,16 @@ def render_cn_act4_lasso_fullscreen(t: float, gfrac: float, ctx: dict) -> np.nda
 
 
 def render_cn_act5_quadrants_dca(t: float, gfrac: float, ctx: dict) -> np.ndarray:
+    d02 = ctx["d02"]
+    n_d02 = len(d02)
+    n_bcos = int(ctx["s2"].get("n_heldout_BCOS", 75))
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
     rho02 = ctx["rho02"]
-    fig.text(0.5, 0.94, "独立留出队列 2026-02 (n = 370) 二维心肺表型四象限动态落点与临床决策曲线分析 (DCA)",
+    fig.text(0.5, 0.94, f"独立留出队列 2026-02 (n = {n_d02}) 二维心肺表型四象限动态落点与临床决策曲线分析 (DCA)",
              ha="center", va="center", fontsize=24.0, fontweight="bold", color=TEXT_LIGHT)
     fig.text(0.5, 0.895, f"双轴实测 Spearman ρ = {rho02:.2f}（独立校准概率坐标） · CleanBio_129 在 0.05–0.70 临床阈值全区间提供显著正净获益",
              ha="center", va="center", fontsize=13.2, color="#38BDF8")
 
-    d02 = ctx["d02"]
     tau_rh, tau_af = ctx["tau_RH"], ctx["tau_AF"]
     n_show = max(1, int(len(d02) * ease_out(t / 0.72)))
     sub = d02.iloc[:n_show]
@@ -364,7 +403,7 @@ def render_cn_act5_quadrants_dca(t: float, gfrac: float, ctx: dict) -> np.ndarra
     ax1.set_xlim(-0.02, 1.02); ax1.set_ylim(-0.02, 1.02)
     ax1.set_xlabel("右心-呼衰轴校准概率 P_RH（CleanBio_129）", fontsize=11.5, color="#CBD5E1")
     ax1.set_ylabel("左房-房颤轴校准概率 P_AF（CleanBio_129）", fontsize=11.5, color="#CBD5E1")
-    ax1.set_title(f"A. 独立留出队列 2026-02 (已入组 {n_show}/370 例) 实时落点", fontsize=13.2, fontweight="bold", color="#5EEAD4", pad=10)
+    ax1.set_title(f"A. 独立留出队列 2026-02 (已入组 {n_show}/{n_d02} 例) 实时落点", fontsize=13.2, fontweight="bold", color="#5EEAD4", pad=10)
     ax1.legend(loc="center right", fontsize=9.2, facecolor="#0B192E", edgecolor="#475569", labelcolor="white")
     ax1.grid(alpha=0.18, color="#94A3B8")
 
@@ -386,7 +425,7 @@ def render_cn_act5_quadrants_dca(t: float, gfrac: float, ctx: dict) -> np.ndarra
     ax2.set_xlim(0.05, 0.72); ax2.set_ylim(-0.04, 0.48)
     ax2.set_xlabel("临床干预风险阈值概率 (Threshold Probability)", fontsize=11.5, color="#CBD5E1")
     ax2.set_ylabel("临床净获益 (Net Benefit)", fontsize=11.5, color="#CBD5E1")
-    ax2.set_title("B. 独立留出队列 2026-02 (n = 370) 临床决策曲线分析 (DCA)", fontsize=13.2, fontweight="bold", color="#FDE68A", pad=10)
+    ax2.set_title(f"B. 独立留出队列 2026-02 (n = {n_d02}) 临床决策曲线分析 (DCA)", fontsize=13.2, fontweight="bold", color="#FDE68A", pad=10)
     ax2.legend(loc="upper right", fontsize=9.2, facecolor="#0B192E", edgecolor="#475569", labelcolor="white")
     ax2.grid(alpha=0.18, color="#94A3B8")
 
@@ -398,7 +437,7 @@ def render_cn_act5_quadrants_dca(t: float, gfrac: float, ctx: dict) -> np.ndarra
                                       facecolor="#0E2D2F", edgecolor="#2DD4BF", lw=1.6, alpha=0.95 * p_bcos))
         s2 = ctx["s2"]
         ax_c.text(0.50, 0.50,
-                  f"气道连续谱同步验证：独立留出 77 例 BCOS 重叠综合征均值 = {s2['heldout_mean_prob_BCOS_n77']:.3f}\n"
+                  f"气道连续谱同步验证：独立留出 {n_bcos} 例 BCOS 重叠综合征均值 = {s2['heldout_mean_prob_BCOS_n77']:.3f}\n"
                   f"精准居中于纯 J47 支扩 ({s2['late_mean_prob_pure_J47']:.3f}) 与纯 J44 慢阻肺 ({s2['late_mean_prob_pure_J44']:.3f}) 正中",
                   ha="center", va="center", fontsize=10.8, fontweight="bold", color="#99F6E4", linespacing=1.4, alpha=p_bcos)
 
@@ -459,10 +498,12 @@ def render_cn_act6_ct_quadrants(t: float, gfrac: float, ctx: dict) -> np.ndarray
 
 
 def render_cn_act7_ct_airway_log(t: float, gfrac: float, ctx: dict) -> np.ndarray:
+    ac = ctx["lasso_sig"]["airway_atlas_cases"]
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
     fig.text(0.5, 0.94, "慢性气道疾病连续谱真实平扫 CT、1.0 mm LoG 管周滤波响应与六维雷达图谱",
              ha="center", va="center", fontsize=24.4, fontweight="bold", color=TEXT_LIGHT)
-    fig.text(0.5, 0.895, "从纯 J47 支扩 (P_Air=0.08) → 独立留出 BCOS 重叠态 (0.48) → 肺气肿型纯 J44 慢阻肺 (0.94) 的多模态解剖演进",
+    fig.text(0.5, 0.895,
+             f"标准放射学轴位正置 · 从纯 J47 支扩 (P_Air={ac['J47']['P_Air']:.2f}) → 留出 BCOS ({ac['BCOS']['P_Air']:.2f}) → 肺气肿型慢阻肺 ({ac['J44']['P_Air']:.2f})",
              ha="center", va="center", fontsize=13.0, color="#38BDF8")
 
     p_img = ease_out(t / 0.45)
@@ -471,12 +512,12 @@ def render_cn_act7_ct_airway_log(t: float, gfrac: float, ctx: dict) -> np.ndarra
     ax_r = fig.add_axes([0.702, 0.080, 0.268, 0.78])
     ax_r.set_facecolor(BG_DARK); ax_r.set_xlim(0, 1); ax_r.set_ylim(0, 1); ax_r.axis("off")
     notes = [
-        ("纯 J47 支扩极 (P_Air = 0.08)", "#2DD4BF", "#0D2B36",
-         "右上叶实质内气道千分比达 0.29‰，\n肺气肿仅 2.3%；1.0 mm LoG 热图\n在增厚支气管壁与管周呈现高亮响应\n（管周纹理方差高达 17.18）。"),
-        ("留出 BCOS 重叠态 (P_Air = 0.48)", "#FBBF24", "#2B2110",
-         "兼具段级支气管扩张壁增厚\n(WA%_G3–6 = 82.6%) 与轻中度肺气肿\n(9.2%)，LoG 方差 (11.95) 与六维\n百分位雷达自然居于中间过渡态。"),
-        ("肺气肿型慢阻肺极 (P_Air = 0.94)", "#60A5FA", "#102442",
-         "弥漫低衰减肺气肿达 37.8% 伴显著\n3D 膈穹窿低平，管周 LoG 边缘响应\n大幅减弱 (方差 8.97)，雷达全面\n倒向肺气肿与过度充气轴。"),
+        (f"纯 J47 支扩极 (P_Air = {ac['J47']['P_Air']:.2f})", "#2DD4BF", "#0D2B36",
+         f"右上叶实质内气道千分比达 {ac['J47']['RUL_permille']:.2f}‰，\n肺气肿仅 {ac['J47']['LAA950_pct']:.1f}%；1.0 mm LoG 热图\n在增厚支气管壁与管周呈现高亮响应\n（管周纹理方差达 {ac['J47']['LLL_LoG_var']:.2f}）。"),
+        (f"留出 BCOS 重叠态 (P_Air = {ac['BCOS']['P_Air']:.2f})", "#FBBF24", "#2B2110",
+         f"兼具段级支气管扩张壁增厚\n(WA%_G3–6 = {ac['BCOS']['WA_G3_6']:.1f}%) 与轻中度肺气肿\n({ac['BCOS']['LAA950_pct']:.1f}%)，LoG 方差 ({ac['BCOS']['LLL_LoG_var']:.2f}) 与六维\n百分位雷达自然居于中间过渡态。"),
+        (f"肺气肿型慢阻肺极 (P_Air = {ac['J44']['P_Air']:.2f})", "#60A5FA", "#102442",
+         f"弥漫低衰减肺气肿达 {ac['J44']['LAA950_pct']:.1f}% 伴显著\n3D 膈穹窿低平，管周 LoG 边缘响应\n大幅减弱 (方差 {ac['J44']['LLL_LoG_var']:.2f})，雷达全面\n倒向肺气肿与过度充气轴。"),
         ("为何 1.0 mm LoG 带来独立增量？", "#A78BFA", "#1C1838",
          "σ = 1.0 mm 高斯-拉普拉斯核恰好\n匹配亚段气道壁厚与细支气管炎空间\n频率，因而在 10 项物理指标之上\n仍贡献显著增量 (P < 0.001)。"),
     ]
@@ -534,37 +575,43 @@ def render_cn_act8_nomograms(t: float, gfrac: float, ctx: dict) -> np.ndarray:
 
 
 def render_cn_act9_construct_closing(t: float, gfrac: float, ctx: dict) -> np.ndarray:
+    cqc = ctx["cqc"]
+    n_j44_all = cqc["clean_J44_all3batches"]
+    n_c848 = ctx["n_c848_clean"]
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
-    fig.text(0.5, 0.94, "协变量独立亚临床 NT-proBNP 构念验证、Firth 随访边界与多中心临床转化展望",
-             ha="center", va="center", fontsize=24.2, fontweight="bold", color=TEXT_LIGHT)
-    fig.text(0.5, 0.895, "校正年龄、性别、2021 CKD-EPI eGFR 与基线心律后仍具独立生化关联 · 审慎界定横断面筛查与纵向预后适用边界",
-             ha="center", va="center", fontsize=13.0, color="#38BDF8")
+    fig.text(0.5, 0.94, "协变量独立 NT-proBNP 构念验证（标注 0-Hit 样本量）、Firth 随访边界与多中心转化展望",
+             ha="center", va="center", fontsize=23.8, fontweight="bold", color=TEXT_LIGHT)
+    fig.text(0.5, 0.895, "校正年龄、性别、2021 CKD-EPI eGFR 与基线心律后仍具独立生化关联 · 透明披露合并 cohort848 0-Hit 例数与双留出队列边界",
+             ha="center", va="center", fontsize=12.8, color="#38BDF8")
 
     qs, bnp = ctx["qs"], ctx["bnp"]
-    b0_vals = [qs["Q0_LowBoth"]["BNP_med_0hit"], qs["Q1_HighRH_Only"]["BNP_med_0hit"],
-               qs["Q2_HighAF_Only"]["BNP_med_0hit"], qs["Q3_HighBoth"]["BNP_med_0hit"]]
+    q_keys = ["Q0_LowBoth", "Q1_HighRH_Only", "Q2_HighAF_Only", "Q3_HighBoth"]
+    b0_vals = [qs[q]["BNP_med_0hit"] for q in q_keys]
+    b0_ns = [qs[q]["n_0hit_bnp"] for q in q_keys]
     p_bar = ease_out(t / 0.55)
 
     ax1 = fig.add_axes([0.055, 0.14, 0.42, 0.68])
     ax1.set_facecolor(PANEL_DARK)
     for sp in ("top", "right"): ax1.spines[sp].set_visible(False)
     for sp in ("left", "bottom"): ax1.spines[sp].set_color("#475569")
-    ax1.tick_params(colors=TEXT_LIGHT, labelsize=11.0)
+    ax1.tick_params(colors=TEXT_LIGHT, labelsize=10.6)
     xb = np.arange(4)
     ax1.bar(xb, [v * p_bar for v in b0_vals], width=0.50, color=["#38BDF8", "#F59E0B", "#A78BFA", "#F87171"], alpha=0.92)
     if p_bar > 0.68:
-        for i, v in enumerate(b0_vals):
-            ax1.text(i, v + 32, f"{v:.0f} pg/mL", ha="center", fontsize=12.0, fontweight="bold", color=TEXT_LIGHT)
-    ax1.set_xticks(xb); ax1.set_xticklabels(["Q0 双低", "Q1 右心呼衰", "Q2 左房房颤", "Q3 双高危"], fontsize=11.5, color=TEXT_LIGHT)
-    ax1.set_ylim(0, 1680)
-    ax1.set_ylabel("基线 0-Hit 无编码亚组中位 NT-proBNP (pg/mL)", fontsize=11.4, color="#CBD5E1")
-    ax1.set_title("A. 基线无心肺并发症编码 (0-Hit) 亚组逾 9 倍 BNP 阶梯", fontsize=13.2, fontweight="bold", color="#5EEAD4", pad=12)
+        for i, (v, nk) in enumerate(zip(b0_vals, b0_ns)):
+            ax1.text(i, v + 28, f"{v:.0f} pg/mL\n(n={nk})", ha="center", va="bottom", fontsize=11.0, fontweight="bold", color=TEXT_LIGHT)
+    ax1.set_xticks(xb)
+    ax1.set_xticklabels([f"Q0 双低\n(n={b0_ns[0]})", f"Q1 右心呼衰\n(n={b0_ns[1]})",
+                         f"Q2 左房房颤\n(n={b0_ns[2]})", f"Q3 双高危\n(n={b0_ns[3]})"], fontsize=10.6, color=TEXT_LIGHT)
+    ax1.set_ylim(0, max(b0_vals) * 1.48 + 120)
+    ax1.set_ylabel("cohort848 合并 0-Hit 无编码亚组中位 NT-proBNP (pg/mL)", fontsize=11.0, color="#CBD5E1")
+    ax1.set_title("A. cohort848 合并 0-Hit 无编码亚组 NT-proBNP（逐柱标注 n）", fontsize=12.8, fontweight="bold", color="#5EEAD4", pad=12)
     ax1.text(0.03, 0.94,
              f"同时校正 Age + Sex + CKD-EPI 2021 eGFR + 基线 AF/HF：\n"
-             f"• 全集 (n={bnp['n_with_bnp_and_egfr_all']}) 偏 ρ = +{bnp['partial_rho_PAF_all_adj_AgeSexEGFR_AF_HF']:.3f} (P = {bnp['partial_p_PAF_all']:.2e})\n"
-             f"• 留出 0-Hit (n={bnp['n_holdout02_zero_hit']}) 偏 ρ = +{bnp['partial_rho_PAF_hold02_0Hit_adj_AgeSexEGFR']:.3f} (P = {bnp['partial_p_PAF_hold02_0Hit']:.4f})\n"
-             f"• 纯平扫 CT 留出识别 BNP≥900 AUC = {bnp['imaging_only_auc_BNP900_hold02_PAF']:.3f}",
-             transform=ax1.transAxes, fontsize=10.2, fontweight="bold", color="#CCFBF1", va="top",
+             f"• cohort848 全集 (n={bnp['n_with_bnp_and_egfr_all']}) 偏 ρ = +{bnp['partial_rho_PAF_all_adj_AgeSexEGFR_AF_HF']:.3f} (P = {bnp['partial_p_PAF_all']:.2e})\n"
+             f"• 留出 2026-02 0-Hit (n={bnp['n_holdout02_zero_hit']}) 连续偏 ρ = +{bnp['partial_rho_PAF_hold02_0Hit_adj_AgeSexEGFR']:.3f} (P = {bnp['partial_p_PAF_hold02_0Hit']:.4f})\n"
+             f"• 纯平扫 CT 留出 2026-02 识别 BNP≥900 AUC = {bnp['imaging_only_auc_BNP900_hold02_PAF']:.3f}",
+             transform=ax1.transAxes, fontsize=9.8, fontweight="bold", color="#CCFBF1", va="top",
              bbox=dict(boxstyle="round,pad=0.35", facecolor="#0D2B36", edgecolor="#14B8A6", lw=1.4))
     ax1.grid(axis="y", alpha=0.18, color="#94A3B8")
 
@@ -573,14 +620,14 @@ def render_cn_act9_construct_closing(t: float, gfrac: float, ctx: dict) -> np.nd
 
     f_cf = ctx["f_cfull"]
     blocks = [
-        ("B. 961 例心肺机制分化与同次报告一致性", "#FBBF24", "#2B2110",
+        (f"B. {n_j44_all} 例心肺机制分化与同次报告一致性", "#FBBF24", "#2B2110",
          f"• Q1 集中重度肺气肿 ({qs['Q1_HighRH_Only']['LAA950_med_961']:.1f}%) 与高机械通气率 ({qs['Q1_HighRH_Only']['Vent_961_pct']:.1f}%)\n"
          f"• Q2 富集高血压 ({qs['Q2_HighAF_Only']['HTN_961_pct']:.1f}%)、冠心病 ({qs['Q2_HighAF_Only']['CAD_961_pct']:.1f}%) 与左房扩大 ({qs['Q2_HighAF_Only']['LA_mL_med_961']:.0f} mL)\n"
-         f"• 否定词感知同次放射科报告一致：PA 增宽 AUC={ctx['rad']['PA_enlargement_auc_by_PRH']:.3f}、心影增大 {ctx['rad']['Cardiomegaly_auc_by_PAF']:.3f}"),
-        ("C. cohort848 纵向 Firth 惩罚回归与适用边界", "#A78BFA", "#1C1838",
+         f"• 否定词感知同次报告一致：PA 增宽 AUC={ctx['rad']['PA_enlargement_auc_by_PRH']:.3f}、心影增大 {ctx['rad']['Cardiomegaly_auc_by_PAF']:.3f}"),
+        (f"C. cohort848 (n={n_c848}) Firth 回归与小样本批次边界", "#A78BFA", "#1C1838",
          f"• 全随访期心血管再住院 Q2 vs Q0：Firth OR = {f_cf['OR']:.2f} (名义 P = {f_cf['P']:.4f})\n"
-         f"• 1 年固定窗口叠加 CT 无显著增量 AUC (DeLong P ≥ 0.47)\n"
-         f"• 双高危 Q3 记录再住院 OR={f_cf['OR_q3_r1']:.2f}，提示院外全因死亡竞争风险影响"),
+         f"• 1 年固定窗口叠加 CT 无显著增量 AUC (DeLong P ≥ 0.45)，Q3 OR={f_cf['OR_q3_r1']:.2f} 提示死亡竞争风险\n"
+         f"• 留出2 (2026-01, n={cqc['by_batch']['2026-01']['clean_J44']}) 全指标公开：稀疏事件宽 CI 与重校准需求"),
         ("D. 面向多中心前瞻性验证与临床转化路线", "#2DD4BF", "#0D2B36",
          "• 开展多中心、多厂商与配对软组织核外部验证，同步对接心超/肺功能/血气\n"
          "• 建立含全因死亡日期的前瞻性 Fine–Gray 竞争风险生存随访队列\n"
@@ -606,21 +653,23 @@ def render_cn_act9_construct_closing(t: float, gfrac: float, ctx: dict) -> np.nd
 # 6-Act Concise English Top-Journal Video Abstract Renderers (~165 seconds!)
 # =========================================================================== #
 def render_en_act1_design(t: float, gfrac: float, ctx: dict) -> np.ndarray:
+    cqc = ctx["cqc"]
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
     fig.text(0.5, 0.935, "Single-Scan Tri-Dimensional Quantitative Non-Contrast Chest CT Radiomics",
              ha="center", va="center", fontsize=25.0, fontweight="bold", color=TEXT_LIGHT)
-    fig.text(0.5, 0.885, "N = 1,589 Non-Gated Chest CTs · Zero Contrast, Zero Extra Radiation · Simultaneous Cardiopulmonary & Airway Continuum Phenotyping",
-             ha="center", va="center", fontsize=13.2, color="#38BDF8")
+    fig.text(0.5, 0.885,
+             f"1,589 Screened → N = {cqc['n_final_clean_total']:,} QC-Passed Non-Gated Chest CTs · Zero Contrast, Zero Extra Radiation · Cardiopulmonary & Airway Phenotyping",
+             ha="center", va="center", fontsize=12.8, color="#38BDF8")
 
     ax_l = fig.add_axes([0.04, 0.12, 0.43, 0.71])
     ax_l.set_facecolor(BG_DARK); ax_l.set_xlim(0, 1); ax_l.set_ylim(0, 1); ax_l.axis("off")
     b_en = [
-        ("Branch 1 · Raw Continuous-HU & Harmonized Calcium", "#38BDF8", "#0E243B",
-         "• Undiscretized continuous-HU Perc15 & LAA-950% across 5 lobes\n• σ = 1.25 mm Gaussian kernel harmonization + 3 mm pericardial erosion\n  for non-gated cardiac & thoracic aortic calcification"),
+        ("Branch 1 · Raw Continuous-HU & Subepicardial Calcium", "#38BDF8", "#0E243B",
+         "• Undiscretized continuous-HU Perc15 & LAA-950% across 5 lobes\n• Zero surface erosion + 2 mm subepicardial groove & exterior-bone\n  rejection for denoised cardiac & cardiac-FOV aortic calcium"),
         ("Branch 2 · 16-Target Six Biophysical Domains (129D)", "#14B8A6", "#0D2B36",
          "• 3D Euclidean spherical-opening microvascular BV5/TBV (r = 1.262 mm)\n• Lobar airway-to-lobe ‰, dysanapsis & homologous inner-lumen BAR > 1.0%\n• Wells PA/AscAo, carina tracheal index, native WA%_G3-6 & 3D diaphragm"),
         ("Branch 3 · IBSI 1.0 mm LoG Radiomics & Nomograms", "#A78BFA", "#1F1A3B",
-         "• Anti-aliased 1 mm³ resampling: 1,425D lobar 1.0 mm LoG & myocardial textures\n• Three locked 5-feature bedside nomograms (0–100 points) for PACS triage"),
+         "• 1 mm³ resampling + σ = 0.5 mm denoising: 1,425D lobar LoG & myocardium\n• Three locked 5-feature bedside nomograms (0–100 points) for PACS triage"),
     ]
     for i, (bt, bcol, bbg, bbody) in enumerate(b_en):
         pi = ease_out((t - i * 0.15) / 0.28)
@@ -660,14 +709,18 @@ def render_en_act1_design(t: float, gfrac: float, ctx: dict) -> np.ndarray:
 
 
 def render_en_act2_roc_dca(t: float, gfrac: float, ctx: dict) -> np.ndarray:
+    cqc, ep, s2, j47, t6 = ctx["cqc"], ctx["ep"], ctx["s2"], ctx["j47"], ctx["t6"]
+    b02_n = cqc["by_batch"]["2026-02"]["clean_J44"]
+    b01_n = cqc["by_batch"]["2026-01"]["clean_J44"]
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
     fig.text(0.5, 0.94, "All-Comer Holdout Discrimination & Clinical Decision Curve Net Benefit",
              ha="center", va="center", fontsize=24.8, fontweight="bold", color=TEXT_LIGHT)
-    fig.text(0.5, 0.895, "Untouched Holdout Batch (n = 370 All-Comer COPD), Cross-Disease Bronchiectasis (n = 604) & Early-Locked Airway Spectrum (n = 510)",
-             ha="center", va="center", fontsize=12.8, color="#38BDF8")
+    fig.text(0.5, 0.895,
+             f"Primary Holdout 1 (n={b02_n}), Holdout 2 (n={b01_n}), Cross-Disease Bronchiectasis (n={j47['n_J47_allcomer']}) & Late-Half Airway Spectrum (n={s2['n_late_holdout']})",
+             ha="center", va="center", fontsize=12.6, color="#38BDF8")
 
-    ep, s2, j47, t6 = ctx["ep"], ctx["s2"], ctx["j47"], ctx["t6"]
     r1, r3, r4 = ep.loc["P1_AllComer_I48_AF"], ep.loc["P3_AllComer_I27clean_CP"], ep.loc["P4_AllComer_J96_RF"]
+    n_p3_tot = str(r3["n_holdout02"]).split("/")[-1]
 
     # Left: Crisp English Grouped Holdout AUC Bar Comparison
     ax1 = fig.add_axes([0.06, 0.14, 0.42, 0.68])
@@ -675,8 +728,8 @@ def render_en_act2_roc_dca(t: float, gfrac: float, ctx: dict) -> np.ndarray:
     for sp in ("top", "right"): ax1.spines[sp].set_visible(False)
     for sp in ("left", "bottom"): ax1.spines[sp].set_color("#475569")
     ax1.tick_params(colors=TEXT_LIGHT, labelsize=10.5)
-    tasks = ["Atrial Fib.\n(I48, n=370)", "Coded Resp. Fail.\n(J96, n=370)", "Cor Pulmonale\n(I27, n=360)",
-             "J47 Transfer\n(I27, n=604)", "Airway Spectrum\n(Late Half, n=510)"]
+    tasks = [f"Atrial Fib.\n(I48, n={b02_n})", f"Coded Resp. Fail.\n(J96, n={b02_n})", f"Cor Pulmonale\n(I27, n={n_p3_tot})",
+             f"J47 Transfer\n(I27, n={j47['n_J47_allcomer']})", f"Airway Spectrum\n(Late Half, n={s2['n_late_holdout']})"]
     v_base = [r1["hold02_single_auc"], r4["hold02_single_auc"], r3["hold02_single_auc"],
               j47["AllComer_I27clean_Wells_PAAscAo_auc"], s2["late_auc_clean_phys5"]]
     v_tri = [t6["af_auc"], r4["hold02_bio_cvsel_auc"], r3["hold02_bio_cvsel_auc"],
@@ -772,9 +825,11 @@ def render_en_act3_ct_atlas(t: float, gfrac: float, ctx: dict) -> np.ndarray:
 def render_en_act4_airway_continuum(t: float, gfrac: float, ctx: dict) -> np.ndarray:
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
     s2 = ctx["s2"]
+    n_bcos = int(s2.get("n_heldout_BCOS", 75))
+    ac = ctx["lasso_sig"]["airway_atlas_cases"]
     fig.text(0.5, 0.94, "Chronic Airway Disease Continuum & 1.0 mm LoG Peribronchial Radiomics",
              ha="center", va="center", fontsize=24.6, fontweight="bold", color=TEXT_LIGHT)
-    fig.text(0.5, 0.895, f"Two-Stage Untouched Late-Half Gain ({s2['late_auc_clean_phys5']:.3f} → {s2['late_auc_v2_phys10']:.3f} → {s2['late_auc_agesex_v2_phys10_plus_tex']:.3f}) · Held-Out BCOS (n=77) Centered at {s2['heldout_mean_prob_BCOS_n77']:.3f}",
+    fig.text(0.5, 0.895, f"Two-Stage Untouched Late-Half Gain ({s2['late_auc_clean_phys5']:.3f} → {s2['late_auc_v2_phys10']:.3f} → {s2['late_auc_agesex_v2_phys10_plus_tex']:.3f}) · Held-Out BCOS (n={n_bcos}) Centered at {s2['heldout_mean_prob_BCOS_n77']:.3f}",
              ha="center", va="center", fontsize=12.8, color="#38BDF8")
 
     place_framed_image(fig, ctx["figs"]["fig7"], [0.032, 0.080, 0.640, 0.78], alpha=ease_out(t / 0.45), edge_col="#14B8A6")
@@ -782,13 +837,13 @@ def render_en_act4_airway_continuum(t: float, gfrac: float, ctx: dict) -> np.nda
     ax_r = fig.add_axes([0.690, 0.080, 0.280, 0.78])
     ax_r.set_facecolor(BG_DARK); ax_r.set_xlim(0, 1); ax_r.set_ylim(0, 1); ax_r.axis("off")
     cards = [
-        ("Pure Bronchiectasis Pole (P_Air = 0.08)", "#2DD4BF", "#0D2B36",
+        (f"Pure Bronchiectasis Pole (P_Air = {ac['J47']['P_Air']:.2f})", "#2DD4BF", "#0D2B36",
          "High intraparenchymal airway ratio &\nhomologous inner-lumen BAR > 1.0%;\nstrong 1.0 mm LoG edge response\nalong thickened bronchial walls."),
         (f"Held-Out BCOS Overlap (Mean = {s2['heldout_mean_prob_BCOS_n77']:.3f})", "#FBBF24", "#2B2110",
-         "77 independent overlap patients sit\nnaturally midway between pure J47\n"
+         f"{n_bcos} independent overlap patients sit\nnaturally midway between pure J47\n"
          f"({s2['late_mean_prob_pure_J47']:.3f}) and pure J44 COPD ({s2['late_mean_prob_pure_J44']:.3f})."),
-        ("Emphysematous COPD Pole (P_Air = 0.94)", "#60A5FA", "#102442",
-         "Diffuse continuous-HU emphysema\n(37.8%) with 3D diaphragmatic dome\nflattening and attenuated peribronchial\n1.0 mm LoG texture variance."),
+        (f"Emphysematous COPD Pole (P_Air = {ac['J44']['P_Air']:.2f})", "#60A5FA", "#102442",
+         f"Diffuse continuous-HU emphysema\n({ac['J44']['LAA950_pct']:.1f}%) with 3D diaphragmatic dome\nflattening and attenuated peribronchial\n1.0 mm LoG texture variance."),
     ]
     for i, (ct, col, bg, txt) in enumerate(cards):
         pi = ease_out((t - 0.18 - i * 0.15) / 0.28)
@@ -841,52 +896,57 @@ def render_en_act5_nomograms(t: float, gfrac: float, ctx: dict) -> np.ndarray:
 
 
 def render_en_act6_construct_closing(t: float, gfrac: float, ctx: dict) -> np.ndarray:
+    cqc = ctx["cqc"]
+    n_j44_all = cqc["clean_J44_all3batches"]
     fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor=BG_DARK)
-    fig.text(0.5, 0.94, "Covariate-Adjusted Subclinical NT-proBNP Construct & Translational Conclusions",
+    fig.text(0.5, 0.94, "Covariate-Adjusted NT-proBNP Construct & Translational Conclusions",
              ha="center", va="center", fontsize=24.4, fontweight="bold", color=TEXT_LIGHT)
-    fig.text(0.5, 0.895, "Independent of Age, Sex, 2021 CKD-EPI eGFR & Baseline AF/HF · Penetrating Dyspnea Diagnostic Masking in Routine COPD Care",
+    fig.text(0.5, 0.895, "Independent of Age, Sex, 2021 CKD-EPI eGFR & Baseline AF/HF · Transparent Cell Sample Sizes & Multi-Batch Boundaries",
              ha="center", va="center", fontsize=12.8, color="#38BDF8")
 
     qs, bnp, f_cf = ctx["qs"], ctx["bnp"], ctx["f_cfull"]
-    b0_vals = [qs["Q0_LowBoth"]["BNP_med_0hit"], qs["Q1_HighRH_Only"]["BNP_med_0hit"],
-               qs["Q2_HighAF_Only"]["BNP_med_0hit"], qs["Q3_HighBoth"]["BNP_med_0hit"]]
+    q_keys = ["Q0_LowBoth", "Q1_HighRH_Only", "Q2_HighAF_Only", "Q3_HighBoth"]
+    b0_vals = [qs[q]["BNP_med_0hit"] for q in q_keys]
+    b0_ns = [qs[q]["n_0hit_bnp"] for q in q_keys]
     pb = ease_out(t / 0.55)
     ax1 = fig.add_axes([0.055, 0.14, 0.42, 0.68])
     ax1.set_facecolor(PANEL_DARK)
     for sp in ("top", "right"): ax1.spines[sp].set_visible(False)
     for sp in ("left", "bottom"): ax1.spines[sp].set_color("#475569")
-    ax1.tick_params(colors=TEXT_LIGHT, labelsize=10.8)
+    ax1.tick_params(colors=TEXT_LIGHT, labelsize=10.4)
     xb = np.arange(4)
     ax1.bar(xb, [v * pb for v in b0_vals], width=0.50, color=["#38BDF8", "#F59E0B", "#A78BFA", "#F87171"])
     if pb > 0.68:
-        for i, v in enumerate(b0_vals):
-            ax1.text(i, v + 32, f"{v:.0f} pg/mL", ha="center", fontsize=11.8, fontweight="bold", color=TEXT_LIGHT)
-    ax1.set_xticks(xb); ax1.set_xticklabels(["Q0 Low", "Q1 Right-Heart", "Q2 Left-Atrial", "Q3 Dual-High"], fontsize=10.8, color=TEXT_LIGHT)
-    ax1.set_ylim(0, 1680)
-    ax1.set_ylabel("Baseline Code-Free (0-Hit) Median NT-proBNP (pg/mL)", fontsize=10.8, color="#CBD5E1")
-    ax1.set_title("A. >9-Fold Subclinical NT-proBNP Gradient in 0-Hit Subgroup", fontsize=12.6, fontweight="bold", color="#5EEAD4", pad=12)
+        for i, (v, nk) in enumerate(zip(b0_vals, b0_ns)):
+            ax1.text(i, v + 28, f"{v:.0f} pg/mL\n(n={nk})", ha="center", va="bottom", fontsize=10.8, fontweight="bold", color=TEXT_LIGHT)
+    ax1.set_xticks(xb)
+    ax1.set_xticklabels([f"Q0 Low\n(n={b0_ns[0]})", f"Q1 Right-Heart\n(n={b0_ns[1]})",
+                         f"Q2 Left-Atrial\n(n={b0_ns[2]})", f"Q3 Dual-High\n(n={b0_ns[3]})"], fontsize=10.2, color=TEXT_LIGHT)
+    ax1.set_ylim(0, max(b0_vals) * 1.48 + 120)
+    ax1.set_ylabel("Pooled cohort848 Code-Free (0-Hit) Median NT-proBNP (pg/mL)", fontsize=10.6, color="#CBD5E1")
+    ax1.set_title("A. Pooled cohort848 0-Hit Median NT-proBNP (Explicit Cell n)", fontsize=12.4, fontweight="bold", color="#5EEAD4", pad=12)
     ax1.text(0.03, 0.94,
              f"Adjusted for Age + Sex + 2021 CKD-EPI eGFR + Baseline AF/HF:\n"
-             f"• Full Cohort (n={bnp['n_with_bnp_and_egfr_all']}): partial ρ = +{bnp['partial_rho_PAF_all_adj_AgeSexEGFR_AF_HF']:.3f} (P = {bnp['partial_p_PAF_all']:.2e})\n"
-             f"• Holdout 0-Hit (n={bnp['n_holdout02_zero_hit']}): partial ρ = +{bnp['partial_rho_PAF_hold02_0Hit_adj_AgeSexEGFR']:.3f} (P = {bnp['partial_p_PAF_hold02_0Hit']:.4f})\n"
+             f"• cohort848 All (n={bnp['n_with_bnp_and_egfr_all']}): partial ρ = +{bnp['partial_rho_PAF_all_adj_AgeSexEGFR_AF_HF']:.3f} (P = {bnp['partial_p_PAF_all']:.2e})\n"
+             f"• Holdout 2026-02 0-Hit (n={bnp['n_holdout02_zero_hit']}): partial ρ = +{bnp['partial_rho_PAF_hold02_0Hit_adj_AgeSexEGFR']:.3f} (P = {bnp['partial_p_PAF_hold02_0Hit']:.4f})\n"
              f"• Imaging-Only Holdout AUC for BNP ≥ 900 pg/mL = {bnp['imaging_only_auc_BNP900_hold02_PAF']:.3f}",
-             transform=ax1.transAxes, fontsize=9.8, fontweight="bold", color="#CCFBF1", va="top",
+             transform=ax1.transAxes, fontsize=9.6, fontweight="bold", color="#CCFBF1", va="top",
              bbox=dict(boxstyle="round,pad=0.35", facecolor="#0D2B36", edgecolor="#14B8A6", lw=1.4))
     ax1.grid(axis="y", alpha=0.18, color="#94A3B8")
 
     ax_r = fig.add_axes([0.525, 0.12, 0.44, 0.72])
     ax_r.set_facecolor(BG_DARK); ax_r.set_xlim(0, 1); ax_r.set_ylim(0, 1); ax_r.axis("off")
     blocks = [
-        ("Pathophysiological Pathway Differentiation (n = 961)", "#FBBF24", "#2B2110",
+        (f"Pathophysiological Pathway Differentiation (n = {n_j44_all})", "#FBBF24", "#2B2110",
          f"• Q1 captures severe emphysema ({qs['Q1_HighRH_Only']['LAA950_med_961']:.1f}%) & ventilation burden ({qs['Q1_HighRH_Only']['Vent_961_pct']:.1f}%)\n"
          f"• Q2 enriches hypertension ({qs['Q2_HighAF_Only']['HTN_961_pct']:.1f}%), CAD ({qs['Q2_HighAF_Only']['CAD_961_pct']:.1f}%) & LA dilation ({qs['Q2_HighAF_Only']['LA_mL_med_961']:.0f} mL)\n"
          f"• Negation-aware radiologist agreement: PA AUC {ctx['rad']['PA_enlargement_auc_by_PRH']:.3f}, Cardiomegaly {ctx['rad']['Cardiomegaly_auc_by_PAF']:.3f}"),
-        ("Longitudinal Boundaries & Competing-Risk Perspective", "#A78BFA", "#1C1838",
+        ("Multi-Batch Transparency & Longitudinal Boundaries", "#A78BFA", "#1C1838",
          f"• Multivariable Firth Q2 vs Q0 full-period CV OR = {f_cf['OR']:.2f} (P = {f_cf['P']:.4f})\n"
-         f"• 1-year readmission incremental AUC non-significant (P ≥ 0.47)\n"
-         f"• Lower recorded Q3 readmissions highlight out-of-hospital mortality censoring"),
+         f"• 1-year readmission incremental AUC non-significant (P ≥ 0.45); mortality censoring\n"
+         f"• Small Holdout 2 (2026-01, n={cqc['by_batch']['2026-01']['clean_J44']}) fully reported with sparse-event CIs"),
         ("Take-Home Message & Prospective Translation", "#2DD4BF", "#0D2B36",
-         "• Single routine non-contrast chest CT delivers robust cross-sectional\n"
+         "• Quality-controlled single non-contrast chest CT delivers reproducible\n"
          "  airway-spectrum & opportunistic cardiopulmonary comorbidity triage\n"
          "• Next: Multicentre soft-kernel validation, concurrent TTE/PFT & survival registry"),
     ]
@@ -941,15 +1001,27 @@ def _render_job(job: tuple[str, float, float]) -> np.ndarray:
 # =========================================================================== #
 def build_cn_9act_scripts(ctx: dict) -> list[dict]:
     """Each item has `srt_text` (academic notation) and `tts_text` (100% pure Mandarin with ZERO Latin letters!)."""
-    ep, s2, j47, t6, rc = ctx["ep"], ctx["s2"], ctx["j47"], ctx["t6"], ctx["rep_cases"]
+    cqc, ep, s2, j47, t6, rc = ctx["cqc"], ctx["ep"], ctx["s2"], ctx["j47"], ctx["t6"], ctx["rep_cases"]
+    n_clean = int(cqc["n_final_clean_total"])
+    n_excl = int(cqc["n_excluded_total"])
+    n_h02 = int(cqc["by_batch"]["2026-02"]["clean_J44"])
+    n_h01 = int(cqc["by_batch"]["2026-01"]["clean_J44"])
+    n_j47 = int(j47["n_J47_allcomer"])
+    n_late = int(s2["n_late_holdout"])
+    n_bcos = int(s2.get("n_heldout_BCOS", 75))
+    n_j44_all = int(cqc["clean_J44_all3batches"])
+    n_c848 = int(ctx["n_c848_clean"])
+
     r1 = ep.loc["P1_AllComer_I48_AF"]
     r3 = ep.loc["P3_AllComer_I27clean_CP"]
     r4 = ep.loc["P4_AllComer_J96_RF"]
     c1, c2, c3 = rc["Q1_HighRH_Only"], rc["Q2_HighAF_Only"], rc["Q3_HighBoth"]
 
     a_af = f"{r1['hold02_bio_cvsel_auc']:.3f}"
+    a_af_01 = f"{r1['hold01_bio_ens_auc']:.3f}"
     a_rf = f"{r4['hold02_bio_cvsel_auc']:.3f}"
     a_cp = f"{r3['hold02_bio_cvsel_auc']:.3f}"
+    a_cp_01 = f"{r3['hold01_bio_cvsel_auc']:.3f}"
     a_j47_cp = f"{j47['AllComer_I27clean_J44CleanBio_auc']:.3f}"
     a_j47_rf = f"{j47['AllComer_J96_J44CleanBio_auc']:.3f}"
     a_p5 = f"{s2['late_auc_clean_phys5']:.3f}"
@@ -957,28 +1029,38 @@ def build_cn_9act_scripts(ctx: dict) -> list[dict]:
     a_s1 = f"{s2['late_auc_agesex_v2_phys10_plus_tex']:.3f}"
     a_bcos = f"{s2['heldout_mean_prob_BCOS_n77']:.3f}"
     a_naf = f"{t6['af_auc']:.3f}"
+    a_naf_citl = f"{t6['af_citl']:+.2f}"
     a_nrh = f"{t6['rh_rf_auc']:.3f}"
+    a_nrh_slp = f"{t6['rh_rf_slope']:.2f}"
     a_nair = f"{t6['air_auc']:.3f}"
     qs = ctx["qs"]
     q2_af_s = f"{qs['Q2_HighAF_Only']['I48_02_pct']:.1f}"
     rho_s = f"{ctx['rho02']:.2f}"
     c1_laa_cn = num_to_cn_speech(f"{c1['LAA950_pct']:.1f}")
     c1_rv_cn = num_to_cn_speech(f"{c1['RV_LV']:.2f}")
+    ls = ctx["lasso_sig"]
+    nz_p1 = int(ls["P1_I48"]["n_nonzero"])
+    b0_q0 = int(round(qs["Q0_LowBoth"]["BNP_med_0hit"]))
+    b0_q2 = int(round(qs["Q2_HighAF_Only"]["BNP_med_0hit"]))
+    b0_q3 = int(round(qs["Q3_HighBoth"]["BNP_med_0hit"]))
+    n0_q2 = int(qs["Q2_HighAF_Only"]["n_0hit_bnp"])
+    n0_q3 = int(qs["Q3_HighBoth"]["n_0hit_bnp"])
 
     return [
         {
             "seg": "cn_act1_vision", "pre": 0.30, "post": 0.55,
             "srt_text": (
                 "慢阻肺、支气管扩张及重叠综合征患者常伴发呼吸衰竭、肺心病与隐匿性房颤。"
-                "本研究基于 1,589 例常规平扫胸部 CT 建立双分支「一扫三维」定量表型框架："
-                "在零造影剂条件下同步提取原始连续 HU 肺密度、核平滑去噪心与主动脉钙化、"
+                f"本研究自 1,589 例归档序列经四级自动化 QC 门禁剔除 {n_excl} 例增强或分割失真扫描，纳入 {n_clean:,} 例清洁平扫胸部 CT："
+                "在零造影剂条件下同步提取原始连续 HU 肺密度、零心表内缩心外膜下冠脉沟非门控心与主动脉钙化、"
                 "三维球开运算外周微血管 BV5/TBV、肺实质内分叶气道千分比与同束伴行内腔 BAR>1.0%、"
                 "原生树段级壁厚及三维膈穹窿高度等六大物理精确标志物域，全部六域均在独立留出队列显著。"
             ),
             "tts_text": (
                 "慢阻肺、支气管扩张及重叠综合征患者，常伴发呼吸衰竭、肺心病与隐匿性房颤。"
-                "本研究基于一千五百八十九例常规平扫胸部计算机断层扫描，建立双分支一扫三维定量表型框架。"
-                "在零造影剂条件下，同步提取原始连续亨氏单位肺密度、核平滑去噪心脏与主动脉钙化、"
+                f"本研究自一千五百八十九例归档序列，经建模前四级自动化质控门禁剔除{int_to_cn_speech(n_excl)}例增强或分割失真扫描，"
+                f"最终纳入{int_to_cn_speech(n_clean)}例清洁平扫胸部计算机断层图像。"
+                "在零造影剂条件下，同步提取原始连续亨氏单位肺密度、零心表内缩的心外膜下冠脉沟非门控心脏与主动脉钙化、"
                 "三维球开运算外周微血管占比、肺实质内分叶气道千分比、同束伴行支气管内腔动脉比、"
                 "原生气道树段级壁厚，以及三维膈穹窿高度等六大物理精确生物标志物域；"
                 "全部六大领域均在未接触的独立留出队列上呈现统计显著的判别价值。"
@@ -987,29 +1069,30 @@ def build_cn_9act_scripts(ctx: dict) -> list[dict]:
         {
             "seg": "cn_act2_roc", "pre": 0.25, "post": 0.55,
             "srt_text": (
-                f"在零剔除的独立留出队列评估中，129 维物理精确主集 CleanBio_129 识别房颤 AUC 达 {a_af}，"
-                f"识别编码呼吸衰竭达 {a_rf}、继发肺心病达 {a_cp}，均显著优于传统横断面 Wells PA/AscAo。"
-                f"零再训练跨病种投射至 604 例支气管扩张患者，识别肺心病与呼衰 AUC 分别达 {a_j47_cp} 与 {a_j47_rf}。"
-                f"在早半程锁定的气道连续谱验证中，物理六域使纯物理 AUC 从 {a_p5} 跃升至 {a_p10}，叠加 1.0 mm LoG 空间纹理后达 {a_s1}。"
+                f"在全人群零剔除的主留出队列 2026-02 (n={n_h02}) 中，CleanBio_129 识别房颤 AUC 达 {a_af}、"
+                f"编码呼衰达 {a_rf}、继发肺心病达 {a_cp}（均显著优于横断面 Wells PA/AscAo）；"
+                f"第二留出队列 2026-01 (n={n_h01}) 全量公开，房颤与肺心病达 {a_af_01} 与 {a_cp_01}，跨病种投射 {n_j47} 例支扩达 {a_j47_cp} 与 {a_j47_rf}。"
+                f"早半程锁定的气道连续谱在晚半程 (n={n_late}) 实现物理 {a_p5}→{a_p10}、叠加 1.0 mm LoG 纹理达 {a_s1} 的两级跃升。"
             ),
             "tts_text": (
-                f"在全人群零剔除的独立留出队列评估中，一百二十九维物理精确特征集识别心房颤动的曲线下面积达{num_to_cn_speech(a_af)}，"
+                f"在全人群零剔除的主留出队列{int_to_cn_speech(n_h02)}例患者评估中，一百二十九维物理精确特征集识别心房颤动的曲线下面积达{num_to_cn_speech(a_af)}，"
                 f"识别编码呼吸衰竭达{num_to_cn_speech(a_rf)}，识别继发肺心病达{num_to_cn_speech(a_cp)}，均显著优于传统横断面肺动脉与升主动脉管径比。"
-                f"将该模型零再训练直接跨病种投射至六百零四例支气管扩张患者，识别肺心病与呼吸衰竭的曲线下面积分别达{num_to_cn_speech(a_j47_cp)}和{num_to_cn_speech(a_j47_rf)}。"
-                f"在严格早半程锁定的气道连续谱验证中，纳入物理六域使纯物理曲线下面积从{num_to_cn_speech(a_p5)}显著提升至{num_to_cn_speech(a_p10)}，"
-                f"进一步融合一毫米高斯-拉普拉斯空间纹理与人口学特征后达到{num_to_cn_speech(a_s1)}。"
+                f"在全量公开的第二留出队列{int_to_cn_speech(n_h01)}例患者中，心房颤动与继发肺心病保持{num_to_cn_speech(a_af_01)}与{num_to_cn_speech(a_cp_01)}；"
+                f"零再训练跨病种投射至{int_to_cn_speech(n_j47)}例支气管扩张患者，识别肺心病与呼吸衰竭分别达{num_to_cn_speech(a_j47_cp)}和{num_to_cn_speech(a_j47_rf)}。"
+                f"在严格早半程锁定的晚半程{int_to_cn_speech(n_late)}例气道连续谱验证中，纳入物理六域使纯物理曲线下面积从{num_to_cn_speech(a_p5)}提升至{num_to_cn_speech(a_p10)}，"
+                f"进一步融合经一毫米立方重采样与半毫米高斯去噪提取的一毫米高斯-拉普拉斯空间纹理后达到{num_to_cn_speech(a_s1)}。"
             ),
         },
         {
             "seg": "cn_act3_heatmap", "pre": 0.25, "post": 0.55,
             "srt_text": (
-                "第三幕单独放大展示全队列 23 项核心物理与 1.0 mm LoG 纹理特征的 Spearman 层次聚类热图与六模块耦合矩阵。"
+                f"第三幕单独放大展示 QC 后全队列 (N={n_clean:,}) 23 项核心物理与 1.0 mm LoG 纹理特征的 Spearman 层次聚类热图与六模块耦合矩阵。"
                 "心腔血管域与肺实质气道域间跨模块平均相关性低于 0.25，确保了多模态特征的低冗余互补；"
-                "同时定量捕获了重度肺气肿致心胸比相对缩小（ρ=+0.55）、外周微血管修剪伴右心房扩张（ρ=-0.41）"
-                "以及气道发育不匹配伴段级管壁增厚（ρ=-0.56）三大跨器官生理耦合。"
+                "同时定量捕获了重度肺气肿致心胸比相对缩小、外周微血管修剪伴右心房扩张"
+                "以及气道发育不匹配伴段级管壁增厚三大跨器官生理耦合。"
             ),
             "tts_text": (
-                "下面全屏展示全队列二十三项核心物理与一毫米高斯-拉普拉斯纹理特征的层次聚类热图及六模块耦合矩阵。"
+                f"下面全屏展示质控后全队列{int_to_cn_speech(n_clean)}例二十三项核心物理与一毫米高斯-拉普拉斯纹理特征的层次聚类热图及六模块耦合矩阵。"
                 "可以看到，心腔血管模块与肺实质气道模块之间的跨模块平均相关系数低于零点二五，确保了多模态信息的低冗余互补；"
                 "同时清晰捕获了三大跨器官生理学耦合：包括肺过度充气致心胸比相对缩小、外周微血管修剪伴随右心房扩张，"
                 "以及气道发育不匹配伴随段级管壁增厚。"
@@ -1019,57 +1102,57 @@ def build_cn_9act_scripts(ctx: dict) -> list[dict]:
             "seg": "cn_act4_lasso", "pre": 0.25, "post": 0.55,
             "srt_text": (
                 "第四幕全屏展示四大核心临床终点在开发队列拟合锁定的 L1-LASSO 标准化回归系数与 5 折稳定入选频次。"
-                "心房颤动呈现高度稀疏结构，仅需 7 项非零特征，左心房三维容积以 +1.502 居主导，辅以三维心胸比与胸主动脉球形度；"
-                "编码呼吸衰竭与继发肺心病由三维肺动脉主动脉比、右左室容积比、中细血管占比与三维膈穹窿高度稳定驱动；"
-                "气道连续谱则由右上叶气道千分比与多肺叶 1.0 mm LoG 管周纹理共同锁定。"
+                f"心房颤动呈现高度稀疏结构（共 {nz_p1} 项非零特征），左心房三维容积居主导，辅以三维心胸比与心脏视野段胸主动脉三维球形度；"
+                "编码呼吸衰竭与继发肺心病由肺动脉主动脉比、右左室容积比、微血管占比与三维膈穹窿高度稳定驱动；"
+                "气道连续谱则由分叶气道千分比与多肺叶 1.0 mm LoG 管周纹理共同锁定。"
             ),
             "tts_text": (
                 "在开发队列严格拟合锁定的一阶稀疏正则化回归系数森林图中，四个核心终点展现出截然不同的生物物理驱动指纹。"
-                "心房颤动模型高度稀疏，仅需七项非零特征，其中左心房三维容积居绝对主导地位，辅以三维心胸比与胸主动脉三维球形度微调校准；"
-                "编码呼吸衰竭与继发肺心病，由三维肺动脉与主动脉容积比、右心室与左心室容积比、中细血管占比以及三维膈穹窿高度在五折交叉验证中稳定驱动；"
+                f"心房颤动模型高度稀疏，仅需{int_to_cn_speech(nz_p1)}项非零特征，其中左心房三维容积居绝对主导地位，辅以三维心胸比与心脏视野段胸主动脉三维球形度微调校准；"
+                "编码呼吸衰竭与继发肺心病，由肺动脉与主动脉容积比、右心室与左心室容积比、外周微血管占比以及三维膈穹窿高度在五折交叉验证中稳定驱动；"
                 "而慢性气道连续谱则由右上叶实质内气道千分比与多肺叶一毫米高斯-拉普拉斯管周纹理协同锁定。"
             ),
         },
         {
             "seg": "cn_act5_quadrants", "pre": 0.25, "post": 0.55,
             "srt_text": (
-                f"在独立留出队列 370 例慢阻肺患者中，双轴校准概率（实测 ρ={rho_s}）将人群划分为四个临床表型象限："
-                f"Q1 右心主导象限集中了近半数呼吸衰竭与肺心病，Q2 左房主导象限房颤率达 {q2_af_s}% 而呼衰为 0。"
+                f"在主留出队列 {n_h02} 例慢阻肺患者中，双轴校准概率（实测 ρ={rho_s}）将人群划分为四个临床表型象限："
+                f"Q1 右心主导象限集中了近半数呼吸衰竭与肺心病，Q2 左房主导象限房颤率达 {q2_af_s}%。"
                 f"临床决策曲线分析（DCA）证实 CleanBio_129 在 0.05–0.70 阈值全区间持续提供正向临床净获益；"
-                f"独立留出的 77 例 BCOS 重叠综合征均值精准居于 {a_bcos}。"
+                f"独立留出的 {n_bcos} 例 BCOS 重叠综合征均值精准居于 {a_bcos}。"
             ),
             "tts_text": (
-                f"基于开发队列锁定的校准概率阈值，独立留出队列三百七十例慢阻肺患者在双维平面上清晰分化为四个表型象限，两轴实测秩相关系数为{num_to_cn_speech(rho_s)}。"
-                f"第一象限右心主导型集中了近半数呼吸衰竭与肺心病患者；第二象限左房主导型心房颤动患病率达百分之{num_to_cn_speech(q2_af_s)}，而呼吸衰竭为零。"
-                f"临床决策曲线分析进一步证实，一百二十九维物理精确特征集在零点零五至零点七零风险阈值全区间，持续提供高于人口学与单指标基线的正向临床净获益；"
-                f"同时，独立留出的七十七例慢阻肺合并支扩重叠综合征患者，气道连续谱得分均值精准居中于{num_to_cn_speech(a_bcos)}。"
+                f"基于开发队列锁定的校准概率阈值，主留出队列{int_to_cn_speech(n_h02)}例慢阻肺患者在双维平面上清晰分化为四个表型象限，两轴实测秩相关系数为{num_to_cn_speech(rho_s)}。"
+                f"第一象限右心主导型集中了高比例呼吸衰竭与肺心病患者；第二象限左房主导型心房颤动患病率达百分之{num_to_cn_speech(q2_af_s)}。"
+                "临床决策曲线分析进一步证实，一百二十九维物理精确特征集在零点零五至零点七零风险阈值全区间，持续提供高于人口学与单指标基线的正向临床净获益；"
+                f"同时，独立留出的{int_to_cn_speech(n_bcos)}例慢阻肺合并支扩重叠综合征患者，气道连续谱得分均值精准居中于{num_to_cn_speech(a_bcos)}。"
             ),
         },
         {
             "seg": "cn_act6_ct_quad", "pre": 0.25, "post": 0.55,
             "srt_text": (
-                f"独立留出队列四象限代表患者的真实三维平扫 CT 切面直观展示了心肺解剖重构轨迹："
+                f"按胸骨朝上、脊柱朝下标准放射学轴位正置，留出队列四象限代表患者的真实三维平扫 CT 切面展示了心肺解剖重构轨迹："
                 f"Q0 双低代偿型四心腔与肺动脉正常；Q1 右心主导型肺气肿达 {c1['LAA950_pct']:.1f}%、右左室比 {c1['RV_LV']:.2f}，左房仅 {c1['LA_mL']:.0f} mL；"
                 f"Q2 左房主导型肺气肿轻微，左房显著扩大至 {c2['LA_mL']:.0f} mL；"
-                f"Q3 双高危共病型呈现双心房扩大（LA {c3['LA_mL']:.0f} / RA {c3['RA_mL']:.0f} mL）、肺动脉增宽且 BNP 达 {c3['NTproBNP']:.0f} pg/mL。"
+                f"Q3 双高危共病型呈现双心房扩大（LA {c3['LA_mL']:.0f} / RA {c3['RA_mL']:.0f} mL）与肺动脉增宽。"
             ),
             "tts_text": (
-                f"独立留出队列四个象限代表患者的真实三维平扫断层切面，直观呈现了心肺解剖重构轨迹。"
-                f"第零象限双低代偿型患者，四心腔与主肺动脉形态正常，外周微血管占比达百分之七十五；"
-                f"第一象限右心主导型患者，肺气肿占比达百分之{c1_laa_cn}，右左心室容积比升至{c1_rv_cn}，而左心房仅{int(round(c1['LA_mL']))}毫升；"
-                f"第二象限左房主导型患者肺实质破坏轻微，左心房却扩大至{int(round(c2['LA_mL']))}毫升并伴发房颤；"
-                f"第三象限双高危共病型患者同时呈现双心房显著扩大，左心房{int(round(c3['LA_mL']))}毫升、右心房{int(round(c3['RA_mL']))}毫升，伴主肺动脉增宽且脑钠肽前体达{int(round(c3['NTproBNP']))}皮克每毫升。"
+                "按胸骨朝上、脊柱朝下的标准放射学轴位阅片方位，主留出队列四个象限代表患者的真实三维平扫断层切面，直观呈现了心肺解剖重构轨迹。"
+                "第零象限双低代偿型患者，四心腔与主肺动脉形态正常；"
+                f"第一象限右心主导型患者，肺气肿占比达百分之{c1_laa_cn}，右左心室容积比升至{c1_rv_cn}，而左心房仅{int_to_cn_speech(int(round(c1['LA_mL'])))}毫升；"
+                f"第二象限左房主导型患者肺实质破坏轻微，左心房却扩大至{int_to_cn_speech(int(round(c2['LA_mL'])))}毫升并伴发房颤；"
+                f"第三象限双高危共病型患者同时呈现双心房显著扩大，左心房{int_to_cn_speech(int(round(c3['LA_mL'])))}毫升、右心房{int_to_cn_speech(int(round(c3['RA_mL'])))}毫升，伴主肺动脉显著增宽。"
             ),
         },
         {
             "seg": "cn_act7_ct_air", "pre": 0.25, "post": 0.55,
             "srt_text": (
-                "在慢性气道疾病连续谱图谱中，纯支气管扩张极实质内气道千分比高，1.0 mm LoG 热图在增厚支气管壁与管周呈现高亮响应；"
+                "在慢性气道疾病连续谱正置轴位与冠状位图谱中，纯支气管扩张极实质内气道千分比高，1.0 mm LoG 热图在增厚支气管壁与管周呈现高亮响应；"
                 "独立留出 BCOS 重叠态兼具段级支气管壁增厚与轻中度肺气肿，六维百分位雷达自然居于过渡态；"
                 "肺气肿型慢阻肺极呈现弥漫低衰减与三维膈穹窿低平，管周 LoG 响应显著减弱。"
             ),
             "tts_text": (
-                "在慢性气道疾病连续谱图谱中，真实肺窗与一毫米高斯-拉普拉斯管周滤波热图直观解释了高阶纹理的物理机制。"
+                "在慢性气道疾病连续谱正置轴位与冠状位图谱中，真实肺窗与一毫米高斯-拉普拉斯管周滤波热图直观解释了高阶纹理的物理机制。"
                 "纯支气管扩张患者右上叶实质内气道千分比高，一毫米高斯-拉普拉斯热图在增厚支气管壁与管周边界呈现强烈高亮响应；"
                 "独立留出的慢阻肺合并支扩重叠患者同时具备段级管壁增厚与轻中度肺气肿，六维百分位雷达自然居于中间过渡态；"
                 "而重度肺气肿型慢阻肺则表现为弥漫低衰减与三维膈穹窿低平，管周滤波响应显著减弱。"
@@ -1079,30 +1162,31 @@ def build_cn_9act_scripts(ctx: dict) -> list[dict]:
             "seg": "cn_act8_nomogram", "pre": 0.25, "post": 0.55,
             "srt_text": (
                 f"为实现常规床旁零黑盒转化，每维度精选 5 项零冗余物理指标构建 0–100 分床旁列线图："
-                f"Nomogram-AF5 留出房颤 AUC 达 {a_naf}（校准截距 -0.07）；"
-                f"融入 BV5 的 Nomogram-RH5 留出呼衰 AUC 达 {a_nrh}（Cox 校准斜率 0.99）；"
+                f"Nomogram-AF5 留出房颤 AUC 达 {a_naf}（校准截距 {a_naf_citl}）；"
+                f"融入 BV5 的 Nomogram-RH5 留出呼衰 AUC 达 {a_nrh}（Cox 校准斜率 {a_nrh_slp}）；"
                 f"Nomogram-Air5 晚半程气道谱系 AUC 达 {a_nair}，三条闭式方程均支持 PACS 后台毫秒级计算。"
             ),
             "tts_text": (
-                f"为推动高维定量模型走向常规床旁应用，我们为每个维度精选五项零冗余物理精确标志物，构建了三轴十五特征零至一百分床旁列线图。"
-                f"独立留出队列验证表明，五特征房颤列线图的曲线下面积达{num_to_cn_speech(a_naf)}，校准截距为负零点零七；"
-                f"融入外周微血管占比的五特征呼衰列线图，曲线下面积达{num_to_cn_speech(a_nrh)}，校准斜率达近乎理想的零点九九；"
+                "为推动高维定量模型走向常规床旁应用，我们为每个维度精选五项零冗余物理精确标志物，构建了三轴十五特征零至一百分床旁列线图。"
+                f"主留出队列验证表明，五特征房颤列线图的曲线下面积达{num_to_cn_speech(a_naf)}，校准截距为{num_to_cn_speech(a_naf_citl)}；"
+                f"融入外周微血管占比的五特征呼衰列线图，曲线下面积达{num_to_cn_speech(a_nrh)}，校准斜率达{num_to_cn_speech(a_nrh_slp)}；"
                 f"五特征气道列线图在未接触晚半程的曲线下面积达{num_to_cn_speech(a_nair)}；三条闭式线性方程均支持医院影像归档系统后台毫秒级透明计算。"
             ),
         },
         {
             "seg": "cn_act9_construct", "pre": 0.25, "post": 0.75,
             "srt_text": (
-                "961 例住院慢阻肺分析证实 Q1 代表肺气肿通气负荷通路，Q2 富集高血压与冠心病左心共病通路。"
-                "同时校正年龄、性别、2021 CKD-EPI eGFR 及基线房颤心衰编码后，纯平扫 CT 评分仍与血浆 NT-proBNP 独立偏相关；"
-                "在独立留出队列基线 0-Hit 无心肺编码亚组中，中位 NT-proBNP 跨 Q0→Q3 仍呈 125 至 1,199 pg/mL 逾 9 倍阶梯。"
-                "Firth 惩罚回归同时客观界定了当前单中心随访在 1 年增量判别与院外死亡竞争风险上的边界，为下一步多中心软核验证与前瞻性转化指明方向。"
+                f"{n_j44_all} 例住院慢阻肺分析证实 Q1 代表肺气肿通气负荷通路，Q2 富集高血压与冠心病左心共病通路。"
+                "校正年龄、性别、2021 CKD-EPI eGFR 及基线房颤心衰后，纯平扫 CT 评分在全集及留出 2026-02 0-Hit 亚组均与血浆 NT-proBNP 独立偏相关；"
+                f"在 cohort848 合并基线 0-Hit 无编码亚组中，高左房负荷象限 Q2 ({b0_q2} pg/mL, n={n0_q2}) 与 Q3 ({b0_q3} pg/mL, n={n0_q3}) 中位 NT-proBNP 明显高于双低 Q0 ({b0_q0} pg/mL，各组例数已逐柱标明)。"
+                f"cohort848 (n={n_c848}) Firth 回归与小样本第二留出队列透明披露共同界定了当前回顾性边界，指明多中心软核验证与前瞻性生存登记方向。"
             ),
             "tts_text": (
-                "九百六十一例住院慢阻肺机制分析证实，第一象限代表本病肺气肿与通气负荷通路，而第二象限显著富集高血压与冠心病等左心心血管共病。"
-                "尤为关键的是，在同时校正年龄、性别、二零二一慢性肾病肾小球滤过率公式以及基线房颤心衰编码后，仅凭平扫断层图像推理的风险评分，仍与血浆脑钠肽前体高度独立相关；"
-                "在独立留出队列基线无任何心肺并发症编码的亚组中，中位脑钠肽前体跨四个象限依然呈现一百二十五至一千一百九十九皮克每毫升、逾九倍的显著阶梯。"
-                "在八百四十八例回顾性随访中，弗斯惩罚似然回归提示第二象限对全随访期心血管再住院呈名义正关联，同时也审慎界定了当前单中心回顾性队列在一年再住院增量判别与院外死亡竞争风险上的科学边界。"
+                f"{int_to_cn_speech(n_j44_all)}例住院慢阻肺机制分析证实，第一象限代表本病肺气肿与通气负荷通路，而第二象限显著富集高血压与冠心病等左心心血管共病。"
+                "尤为关键的是，在同时校正年龄、性别、二零二一慢性肾病肾小球滤过率公式以及基线房颤心衰编码后，仅凭平扫断层图像推理的风险评分，在全集及主留出队列无编码亚组中均与血浆脑钠肽前体保持显著独立正偏相关；"
+                f"在合并随访队列基线无任何心肺并发症编码的亚组中，高左房负荷的第二象限与第三象限中位脑钠肽前体分别达{int_to_cn_speech(b0_q2)}与{int_to_cn_speech(b0_q3)}皮克每毫升，明显高于第零象限的{int_to_cn_speech(b0_q0)}皮克每毫升，"
+                f"其中高危无编码第二与第三象限有效样本分别为{int_to_cn_speech(n0_q2)}例和{int_to_cn_speech(n0_q3)}例，已在图中逐柱如实标明。"
+                f"在{int_to_cn_speech(n_c848)}例回顾性随访中，弗斯惩罚似然回归提示第二象限对全随访期心血管再住院呈名义正关联，同时也客观界定了小样本第二留出队列的稀疏事件置信区间、心脏视野段主动脉掩膜边界以及院外死亡竞争风险。"
                 "未来通过多中心标准软组织核外部验证、同期心超肺功能标定与前瞻性生存登记，一扫三维定量平扫技术有望成为慢性气道疾病心肺共管的高效无创工具。"
             ),
         },
@@ -1111,48 +1195,59 @@ def build_cn_9act_scripts(ctx: dict) -> list[dict]:
 
 def build_en_6act_scripts(ctx: dict) -> list[dict]:
     """Concise ~165-second (2.75-minute, strictly within 2.5–3.0 min) English Top-Journal Video Abstract script."""
-    ep, s2, j47, t6 = ctx["ep"], ctx["s2"], ctx["j47"], ctx["t6"]
+    cqc, ep, s2, j47, t6, qs = ctx["cqc"], ctx["ep"], ctx["s2"], ctx["j47"], ctx["t6"], ctx["qs"]
+    n_clean = int(cqc["n_final_clean_total"])
+    n_h02 = int(cqc["by_batch"]["2026-02"]["clean_J44"])
+    n_h01 = int(cqc["by_batch"]["2026-01"]["clean_J44"])
+    n_j47 = int(j47["n_J47_allcomer"])
+    n_late = int(s2["n_late_holdout"])
+    n_bcos = int(s2.get("n_heldout_BCOS", 75))
     r1 = ep.loc["P1_AllComer_I48_AF"]
     r3 = ep.loc["P3_AllComer_I27clean_CP"]
     r4 = ep.loc["P4_AllComer_J96_RF"]
+    b0_q0 = int(round(qs["Q0_LowBoth"]["BNP_med_0hit"]))
+    b0_q2 = int(round(qs["Q2_HighAF_Only"]["BNP_med_0hit"]))
+    b0_q3 = int(round(qs["Q3_HighBoth"]["BNP_med_0hit"]))
+    n0_q2 = int(qs["Q2_HighAF_Only"]["n_0hit_bnp"])
+    n0_q3 = int(qs["Q3_HighBoth"]["n_0hit_bnp"])
     return [
         {
             "seg": "en_act1_design", "pre": 0.20, "post": 0.35,
             "srt_text": (
                 "Patients with COPD, bronchiectasis, and overlap syndrome frequently harbor unrecognized cardiopulmonary comorbidities. "
-                "Across 1,589 routine non-contrast chest CTs, we built a dual-branch Single-Scan Tri-Dimensional framework "
-                "combining continuous-HU densitometry, kernel-harmonized calcium, spherical-opening microvascular BV5, "
+                f"From 1,589 archival scans, a four-stage automated QC gate selected {n_clean:,} clean non-contrast chest CTs for our Single-Scan Tri-Dimensional framework "
+                "combining continuous-HU densitometry, zero-erosion subepicardial calcium, spherical-opening microvascular BV5, "
                 "homologous inner-lumen broncho-arterial ratios, and 1.0 mm LoG lobar radiomics."
             ),
             "tts_text": (
                 "Patients with COPD, bronchiectasis, and overlap syndrome frequently harbor unrecognized cardiopulmonary comorbidities. "
-                "Across 1,589 routine non-contrast chest CTs, we built a dual-branch Single-Scan Tri-Dimensional framework "
-                "combining continuous Hounsfield densitometry, kernel-harmonized calcium, spherical-opening microvascular B-V-5, "
+                f"From 1,589 archival scans, a four-stage automated quality-control gate selected {n_clean:,} clean non-contrast chest CTs for our Single-Scan Tri-Dimensional framework "
+                "combining continuous Hounsfield densitometry, zero-erosion subepicardial calcium, spherical-opening microvascular B-V-5, "
                 "homologous inner-lumen broncho-arterial ratios, and one-millimeter Laplacian-of-Gaussian lobar radiomics."
             ),
         },
         {
             "seg": "en_act2_roc_dca", "pre": 0.20, "post": 0.35,
             "srt_text": (
-                f"On 370 untouched all-comer holdout COPD patients, our locked 129-feature biophysical model achieved AUCs of {r1['hold02_bio_ens_auc']:.3f} for atrial fibrillation, "
+                f"On {n_h02} untouched all-comer primary holdout COPD patients, our locked 129-feature biophysical model achieved AUCs of {r1['hold02_bio_ens_auc']:.3f} for atrial fibrillation, "
                 f"{r4['hold02_bio_cvsel_auc']:.3f} for coded respiratory failure, and {r3['hold02_bio_cvsel_auc']:.3f} for secondary cor pulmonale, outperforming Wells PA-to-aorta ratio, "
-                f"generalizing to 604 bronchiectasis scans at {j47['AllComer_I27clean_J44CleanBio_auc']:.3f}, and yielding positive decision-curve net benefit."
+                f"generalizing to {n_j47} bronchiectasis scans at {j47['AllComer_I27clean_J44CleanBio_auc']:.3f}, with full transparent reporting on {n_h01} second-holdout patients."
             ),
             "tts_text": (
-                f"On 370 untouched all-comer holdout COPD patients, our locked 129-feature biophysical model achieved A-U-Cs of {r1['hold02_bio_ens_auc']:.3f} for atrial fibrillation, "
+                f"On {n_h02} untouched all-comer primary holdout COPD patients, our locked 129-feature biophysical model achieved A-U-Cs of {r1['hold02_bio_ens_auc']:.3f} for atrial fibrillation, "
                 f"{r4['hold02_bio_cvsel_auc']:.3f} for coded respiratory failure, and {r3['hold02_bio_cvsel_auc']:.3f} for secondary cor pulmonale, outperforming Wells pulmonary-artery-to-aorta ratio, "
-                f"generalizing to 604 bronchiectasis scans at {j47['AllComer_I27clean_J44CleanBio_auc']:.3f}, and yielding positive decision-curve net benefit."
+                f"generalizing to {n_j47} bronchiectasis scans at {j47['AllComer_I27clean_J44CleanBio_auc']:.3f}, with full transparent reporting on {n_h01} second-holdout patients."
             ),
         },
         {
             "seg": "en_act3_ct_atlas", "pre": 0.20, "post": 0.35,
             "srt_text": (
-                "Calibrated right-heart and left-atrial probability axes separate four actionable phenotypes: "
+                "In standard upright axial orientation, calibrated right-heart and left-atrial probability axes separate four actionable phenotypes: "
                 "from compensated Q0, to emphysema-driven right-ventricular overload in Q1 with small left atria, "
                 "to marked left-atrial dilation and atrial fibrillation in Q2 despite mild emphysema, and dual remodeling in Q3."
             ),
             "tts_text": (
-                "Calibrated right-heart and left-atrial probability axes separate four actionable phenotypes: "
+                "In standard upright axial orientation, calibrated right-heart and left-atrial probability axes separate four actionable phenotypes: "
                 "from compensated Quadrant Zero, to emphysema-driven right-ventricular overload in Quadrant One with small left atria, "
                 "to marked left-atrial dilation and atrial fibrillation in Quadrant Two despite mild emphysema, and dual remodeling in Quadrant Three."
             ),
@@ -1160,40 +1255,40 @@ def build_en_6act_scripts(ctx: dict) -> list[dict]:
         {
             "seg": "en_act4_airway", "pre": 0.20, "post": 0.35,
             "srt_text": (
-                f"On 510 untouched late-half airway-continuum scans, calibrated airway-vascular geometry raised physical AUC from {s2['late_auc_clean_phys5']:.3f} to {s2['late_auc_v2_phys10']:.3f}, "
+                f"On {n_late} untouched late-half airway-continuum scans, calibrated airway-vascular geometry raised physical AUC from {s2['late_auc_clean_phys5']:.3f} to {s2['late_auc_v2_phys10']:.3f}, "
                 f"and 1.0 mm LoG peribronchial textures reached {s2['late_auc_agesex_v2_phys10_plus_tex']:.3f}, "
-                f"positioning 77 held-out overlap patients centrally at {s2['heldout_mean_prob_BCOS_n77']:.3f}."
+                f"positioning {n_bcos} held-out overlap patients centrally at {s2['heldout_mean_prob_BCOS_n77']:.3f}."
             ),
             "tts_text": (
-                f"On 510 untouched late-half airway-continuum scans, calibrated airway-vascular geometry raised physical A-U-C from {s2['late_auc_clean_phys5']:.3f} to {s2['late_auc_v2_phys10']:.3f}, "
+                f"On {n_late} untouched late-half airway-continuum scans, calibrated airway-vascular geometry raised physical A-U-C from {s2['late_auc_clean_phys5']:.3f} to {s2['late_auc_v2_phys10']:.3f}, "
                 f"and one-millimeter Laplacian-of-Gaussian peribronchial textures reached {s2['late_auc_agesex_v2_phys10_plus_tex']:.3f}, "
-                f"positioning 77 held-out overlap patients centrally at {s2['heldout_mean_prob_BCOS_n77']:.3f}."
+                f"positioning {n_bcos} held-out overlap patients centrally at {s2['heldout_mean_prob_BCOS_n77']:.3f}."
             ),
         },
         {
             "seg": "en_act5_nomogram", "pre": 0.20, "post": 0.35,
             "srt_text": (
-                f"Three five-feature 0-to-100 point bedside nomograms achieved holdout AUCs of {t6['af_auc']:.3f} for atrial fibrillation, "
-                f"{t6['rh_rf_auc']:.3f} for respiratory failure with a 0.99 calibration slope, and {t6['air_auc']:.3f} for the airway continuum, "
+                f"Three five-feature 0-to-100 point bedside nomograms achieved primary holdout AUCs of {t6['af_auc']:.3f} for atrial fibrillation, "
+                f"{t6['rh_rf_auc']:.3f} for respiratory failure with a {t6['rh_rf_slope']:.2f} calibration slope, and {t6['air_auc']:.3f} for the airway continuum, "
                 "enabling transparent millisecond background PACS triage."
             ),
             "tts_text": (
-                f"Three five-feature zero-to-one-hundred point bedside nomograms achieved holdout A-U-Cs of {t6['af_auc']:.3f} for atrial fibrillation, "
-                f"{t6['rh_rf_auc']:.3f} for respiratory failure with a 0.99 calibration slope, and {t6['air_auc']:.3f} for the airway continuum, "
+                f"Three five-feature zero-to-one-hundred point bedside nomograms achieved primary holdout A-U-Cs of {t6['af_auc']:.3f} for atrial fibrillation, "
+                f"{t6['rh_rf_auc']:.3f} for respiratory failure with a {t6['rh_rf_slope']:.2f} calibration slope, and {t6['air_auc']:.3f} for the airway continuum, "
                 "enabling transparent millisecond background triage."
             ),
         },
         {
             "seg": "en_act6_closing", "pre": 0.20, "post": 0.55,
             "srt_text": (
-                "Independent of age, sex, 2021 CKD-EPI eGFR, and baseline arrhythmia or heart failure, imaging-only scores tracked plasma NT-proBNP, "
-                "revealing a nine-fold subclinical gradient from 125 to 1,199 pg/mL among code-free holdout patients. "
-                "Single-scan tri-dimensional CT provides a contrast-free bridge for integrated cardiopulmonary care."
+                "Adjusted for age, sex, 2021 CKD-EPI eGFR, and baseline AF/HF, imaging-only scores correlated with NT-proBNP in both the full and holdout code-free subgroups, "
+                f"with pooled cohort848 code-free medians of {b0_q0} in Q0 versus {b0_q2} (n={n0_q2}) and {b0_q3} pg/mL (n={n0_q3}) in Q2 and Q3. "
+                "Quality-controlled single-scan CT provides a transparent bridge for integrated cardiopulmonary care."
             ),
             "tts_text": (
-                "Independent of age, sex, estimated glomerular filtration rate, and baseline arrhythmia or heart failure, imaging-only scores tracked plasma N-T-pro-B-N-P, "
-                "revealing a nine-fold subclinical gradient from 125 to 1,199 picograms per milliliter among code-free holdout patients. "
-                "Single-scan tri-dimensional CT provides a contrast-free bridge for integrated cardiopulmonary care."
+                "Adjusted for age, sex, estimated glomerular filtration rate, and baseline arrhythmia or heart failure, imaging-only scores correlated with N-T-pro-B-N-P in both the full and holdout code-free subgroups, "
+                f"with pooled cohort 848 code-free medians rising from {b0_q0} in Quadrant Zero to {b0_q2} and {b0_q3} picograms per milliliter in Quadrants Two and Three, with cell sample sizes transparently annotated. "
+                "Quality-controlled single-scan CT provides a transparent bridge for integrated cardiopulmonary care."
             ),
         },
     ]
@@ -1207,18 +1302,22 @@ def assert_video_scripts_clean(cn_items: list[dict], en_items: list[dict]):
     banned_rebuttal = [
         "法医级", "止血", "排雷", "内部审稿", "审稿人", "任务书", "回应影像专家", "伪特征", "P0 剥离", "补数",
     ]
-    banned_stale = ["78/362", "446", "BAR>1.05", "留出批次"]
+    banned_stale = [
+        "78/362", "446", "BAR>1.05", "留出批次",
+        "3mm 内缩", "抗混叠", "Confirmed_Followup", "留出队列基线 0-Hit",
+        "370", "三百七十", "604", "六百零四", "961", "九百六十一", "一千五百八十九例常规",
+    ]
 
     for it in cn_items:
         for w in banned_hyperbole + banned_rebuttal + banned_stale:
             assert w not in it["srt_text"] and w not in it["tts_text"], f"Banned phrase '{w}' in CN {it['seg']}"
-        # HARD GUARANTEE: ZERO Latin letters in Mandarin tts_text so Chinese TTS NEVER garbles acronyms!
-        bad_lat = re.findall(r"[A-Za-z]+", it["tts_text"])
-        assert len(bad_lat) == 0, f"FATAL Latin tokens leaked into pure Mandarin TTS ({it['seg']}): {bad_lat}"
+        # HARD GUARANTEE: ZERO Latin letters OR Arabic digits in Mandarin tts_text so Chinese TTS NEVER garbles acronyms!
+        bad_lat = re.findall(r"[A-Za-z0-9]+", it["tts_text"])
+        assert len(bad_lat) == 0, f"FATAL Latin/digit tokens leaked into pure Mandarin TTS ({it['seg']}): {bad_lat}"
 
     for it in en_items:
-        for w in ["78/362", "446", "BAR>1.05"]:
-            assert w not in it["srt_text"], f"Stale token '{w}' in EN {it['seg']}"
+        for w in ["78/362", "446", "BAR>1.05", "3 mm pericardial", "Anti-aliased", "code-free holdout patients", "370", "604", "961"]:
+            assert w not in it["srt_text"] and w not in it["tts_text"], f"Stale token '{w}' in EN {it['seg']}"
 
 
 def fmt_srt_time(sec: float) -> str:
@@ -1447,10 +1546,14 @@ def main():
         qv = float(sr["v2_bh_fdr_q"])
         v2_bars.append((slbl, float(sr["v2_holdout_auc"]), f"{qv:.2e}" if qv < 1e-4 else f"{qv:.4f}", chex))
 
-    f_cf_row = t4[(t4["subset"] == "All_cohort848_n848") & (t4["outcome"] == "cardio_event") & (t4["term"] == "Q2_vs_Q0")].iloc[0]
-    f_q3_row = t4[(t4["subset"] == "All_cohort848_n848") & (t4["outcome"] == "y_resp") & (t4["term"] == "Q3_vs_Q0")].iloc[0]
+    f_cf_row = t4[(t4["subset"] == "All_cohort848") & (t4["outcome"] == "cardio_event") & (t4["term"] == "Q2_vs_Q0")].iloc[0]
+    f_q3_row = t4[(t4["subset"] == "All_cohort848") & (t4["outcome"] == "y_resp") & (t4["term"] == "Q3_vs_Q0")].iloc[0]
+    lasso_sig = json.loads((DATA_DIR / "lasso_4endpoints_top_signatures.json").read_text(encoding="utf-8"))
 
     ctx = {
+        "cqc": summary["consort_qc_flow"],
+        "n_c848_clean": int(f_cf_row["n_total"]),
+        "lasso_sig": lasso_sig,
         "ep": t2,
         "s2": summary["s201_clean_early_to_late"],
         "j47": summary["j47_allcomer_transfer_vs_paao"],

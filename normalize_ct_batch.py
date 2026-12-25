@@ -70,6 +70,8 @@ def parse_args():
                    help="输出文件名后缀，默认 _normalized.nii.gz")
     p.add_argument("--save-continuous-hu", action="store_true",
                    help="同时保存未经 25-HU 离散化的 1x1x1mm 连续 HU 图像 (*_continuous_1mm.nii.gz) 供肺气肿/密度定量")
+    p.add_argument("--pre-smooth-antialias", action="store_true",
+                   help="可选前瞻性模式：在重采样前先执行高斯平滑；默认 False 以精确对应 2026-08-30 既有归档数据（先重采样至 1mm³ 后 σ=0.5mm 高斯去噪）")
     p.add_argument("--compress", dest="compress", action="store_true", default=True,
                    help="gzip 压缩输出（默认）")
     p.add_argument("--no-compress", dest="compress", action="store_false",
@@ -155,9 +157,8 @@ def resample_isotropic(image, target_spacing, interpolator):
 
 def gaussian_smooth(image, sigma_mm):
     """
-    物理空间（mm）抗混叠/抑噪高斯低通滤波：
-    在重采样降采样前于原始连续 HU 图像上执行（UseImageSpacing=True），
-    既抑制加锐核高频量子噪声，又避免降采样时高频噪声混叠入 1x1x1 mm 网格。
+    物理空间（mm）高斯低通去噪滤波（UseImageSpacing=True）：
+    抑制薄层加锐重建核高频量子噪声，保持 HU 强度尺度不变。
     """
     gf = sitk.SmoothingRecursiveGaussianImageFilter()
     gf.SetSigma([float(sigma_mm)] * image.GetDimension())
@@ -280,12 +281,14 @@ def main():
         t_p = time.time()
         try:
             img = sitk.ReadImage(nii_src)
-            # 先在原始物理间距上执行高斯抗混叠低通滤波，再重采样至 1x1x1 mm 各向同性网格（修复混叠顺序）
-            if smooth_on:
-                pre_smoothed = gaussian_smooth(img, args.gauss_sigma)
+            # 默认顺序精确对应本数据集既有落盘 *_normalized.nii.gz：先线性重采样至 1x1x1 mm³，后施加 σ=0.5 mm 高斯去噪；
+            # 若显式传入 --pre-smooth-antialias，则面向新采集队列执行重采样前抗混叠平滑。
+            if smooth_on and args.pre_smooth_antialias:
+                cont_1mm = resample_isotropic(gaussian_smooth(img, args.gauss_sigma), spacing, interp)
             else:
-                pre_smoothed = img
-            cont_1mm = resample_isotropic(pre_smoothed, spacing, interp)
+                cont_1mm = resample_isotropic(img, spacing, interp)
+                if smooth_on:
+                    cont_1mm = gaussian_smooth(cont_1mm, args.gauss_sigma)
             if args.save_continuous_hu:
                 cont_path = os.path.join(pdir, stem + "_continuous_1mm.nii.gz")
                 sitk.WriteImage(sitk.Cast(cont_1mm, sitk.sitkFloat32), cont_path, useCompression=args.compress)

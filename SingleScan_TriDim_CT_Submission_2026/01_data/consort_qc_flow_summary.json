@@ -1,0 +1,52 @@
+{
+  "n_initial_total": 1589,
+  "excluded_step1_contrast_ct_gt100HU": 10,
+  "n_after_step1": 1579,
+  "excluded_step2_corrupt_or_missing_continuous_HU": 35,
+  "n_after_step2": 1544,
+  "excluded_step3_zero_or_collapsed_pulmonary_lobe": 7,
+  "n_after_step3": 1537,
+  "excluded_step4_cardiac_chamber_collapse_or_spillover": 3,
+  "n_excluded_total": 55,
+  "n_final_clean_total": 1534,
+  "by_batch": {
+    "2026-05": {
+      "raw_total": 1106,
+      "excluded_contrast": 3,
+      "excluded_hu_corrupt": 19,
+      "excluded_lobe_fail": 3,
+      "excluded_chamber_fail": 2,
+      "excluded_total": 27,
+      "clean_total": 1079,
+      "clean_J44": 472,
+      "clean_J47": 598,
+      "clean_other_or_uncoded": 9
+    },
+    "2026-02": {
+      "raw_total": 383,
+      "excluded_contrast": 7,
+      "excluded_hu_corrupt": 12,
+      "excluded_lobe_fail": 3,
+      "excluded_chamber_fail": 1,
+      "excluded_total": 23,
+      "clean_total": 360,
+      "clean_J44": 357,
+      "clean_J47": 0,
+      "clean_other_or_uncoded": 3
+    },
+    "2026-01": {
+      "raw_total": 100,
+      "excluded_contrast": 0,
+      "excluded_hu_corrupt": 4,
+      "excluded_lobe_fail": 1,
+      "excluded_chamber_fail": 0,
+      "excluded_total": 5,
+      "clean_total": 95,
+      "clean_J44": 94,
+      "clean_J47": 0,
+      "clean_other_or_uncoded": 1
+    }
+  },
+  "clean_J44_all3batches": 923,
+  "clean_J47_dev2026_05": 598
+}

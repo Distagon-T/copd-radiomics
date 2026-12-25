@@ -122,12 +122,14 @@ def fit_clean_bedside_equations(ds: dict, endpoints: list[dict]) -> tuple[pd.Dat
         if ep["scope"] == "J44_3Batches":
             tr = np.flatnonzero((coh == "2026-05") & np.isin(y_all, [0, 1]))
             te = np.flatnonzero((coh == "2026-02") & np.isin(y_all, [0, 1]))
+            te01 = np.flatnonzero((coh == "2026-01") & np.isin(y_all, [0, 1]))
         else:
             idx05 = np.flatnonzero((coh == "2026-05") & np.isin(y_all, [0, 1]))
             order = np.argsort(meta.iloc[idx05]["patient_folder"].astype(str).to_numpy())
             s_idx = idx05[order]
             half = len(s_idx) // 2
             tr, te = s_idx[:half], s_idx[half:]
+            te01 = np.array([], dtype=int)
 
         X_tr_raw = df_u.iloc[tr][cols].to_numpy(float)
         X_te_raw = df_u.iloc[te][cols].to_numpy(float)
@@ -158,6 +160,19 @@ def fit_clean_bedside_equations(ds: dict, endpoints: list[dict]) -> tuple[pd.Dat
         auc_te, lo_te, hi_te = bootstrap_auc_ci(y_te, p_te)
         citl, cslope = calibration_intercept_slope(y_te, p_te)
 
+        if len(te01) >= 10:
+            X01_raw = df_u.iloc[te01][cols].to_numpy(float)
+            y_01 = y_all[te01]
+            X01_i = np.where(np.isfinite(X01_raw), X01_raw, med_tr)
+            p_01 = clf_full.predict_proba((X01_i - mu_tr) / sd_tr)[:, 1]
+            auc_01, lo_01, hi_01 = bootstrap_auc_ci(y_01, p_01)
+            brier_01 = float(brier_score_loss(y_01, p_01))
+            citl_01, cslope_01 = calibration_intercept_slope(y_01, p_01)
+            ci_01_s = f"[{lo_01:.3f}, {hi_01:.3f}]"
+        else:
+            auc_01 = brier_01 = citl_01 = cslope_01 = np.nan
+            ci_01_s = "—"
+
         eq_terms = [f"{b_raw:+.4f}"] + [f"{w:+.4f}*{c}" for c, w in zip(cols, w_raw)]
         eq_str = " ".join(eq_terms)
         formulas[f"{m_name}__{eid}"] = {
@@ -173,6 +188,11 @@ def fit_clean_bedside_equations(ds: dict, endpoints: list[dict]) -> tuple[pd.Dat
             "holdout_brier": float(brier_score_loss(y_te, p_te)),
             "cal_intercept": citl,
             "cal_slope": cslope,
+            "hold01_auc": auc_01,
+            "hold01_ci": ci_01_s,
+            "hold01_brier": brier_01,
+            "hold01_cal_intercept": citl_01,
+            "hold01_cal_slope": cslope_01,
         }
         rows.append({
             "model_name": m_name,
@@ -185,6 +205,11 @@ def fit_clean_bedside_equations(ds: dict, endpoints: list[dict]) -> tuple[pd.Dat
             "holdout_brier": float(brier_score_loss(y_te, p_te)),
             "cal_intercept": citl,
             "cal_slope": cslope,
+            "hold01_auc": auc_01,
+            "hold01_ci": ci_01_s,
+            "hold01_brier": brier_01,
+            "hold01_cal_intercept": citl_01,
+            "hold01_cal_slope": cslope_01,
             "equation_logit": eq_str,
         })
 
@@ -320,7 +345,7 @@ def render_clean_figures(
     )
 
     ax2a = fig2.add_subplot(gs2[0, 0])
-    q02 = q_df[q_df["view"] == "Holdout_2026_02_AllJ44_n370"].set_index("quadrant")
+    q02 = q_df[q_df["view"] == "Holdout_2026_02_AllJ44"].set_index("quadrant")
     qs = ["Q0_LowBoth", "Q1_HighRH_Only", "Q2_HighAF_Only", "Q3_HighBoth"]
     qlbl = [f"{q.split('_')[0]}\n(n={int(q02.loc[q, 'n'])})" for q in qs]
     xq = np.arange(4)
@@ -337,7 +362,7 @@ def render_clean_figures(
     ax2a.grid(axis="y", alpha=0.22)
 
     ax2b = fig2.add_subplot(gs2[0, 1])
-    q0h = q_df[q_df["view"] == "cohort848_0Hit_BaselineCodeFree"].set_index("quadrant")
+    q0h = q_df[q_df["view"] == "cohort848_Pooled_0Hit_BaselineCodeFree"].set_index("quadrant")
     qlbl_0h = [f"{q.split('_')[0]}\n(n={int(q0h.loc[q, 'n'])})" for q in qs]
     bnp_vals = [float(q0h.loc[q, "NTproBNP_median"]) if pd.notna(q0h.loc[q, "NTproBNP_median"]) else 0.0 for q in qs]
     ax2b.bar(xq, bnp_vals, width=0.48, color=["#63b3ed", "#f6ad55", "#b794f4", "#fc8181"])
@@ -366,7 +391,7 @@ def render_clean_figures(
     ax2c.grid(axis="y", alpha=0.22)
 
     ax2d = fig2.add_subplot(gs2[1, 1])
-    f_all = firth_df[firth_df["subset"] == "All_cohort848_n848"].copy()
+    f_all = firth_df[firth_df["subset"] == "All_cohort848"].copy()
     plot_items = [
         ("y_cardio", "Q2_vs_Q0", "1年心血管: Q2 vs Q0", "#805ad5"),
         ("y_cardio", "Q1_vs_Q0", "1年心血管: Q1 vs Q0", "#3182ce"),
@@ -558,15 +583,14 @@ def build_manuscript_markdown(
         sub = t4[(t4["subset"] == sub_k) & (t4["outcome"] == out_k) & (t4["term"] == term_k)].iloc[0]
         return f"Firth OR = {sub['firth_OR']:.2f} [95% CI: {sub['CI_lo']:.2f}–{sub['CI_hi']:.2f}], P = {fmt_p(sub['p_raw'])}, FDR q = {fmt_p(sub['q_bh_fdr'])}"
 
-    f_all_c1_q2 = get_firth("All_cohort848_n848", "y_cardio", "Q2_vs_Q0")
-    f_all_cfull_q2 = get_firth("All_cohort848_n848", "cardio_event", "Q2_vs_Q0")
-    f_02_c1_q2 = get_firth("Holdout_2026_02_n366", "y_cardio", "Q2_vs_Q0")
+    f_all_c1_q2 = get_firth("All_cohort848", "y_cardio", "Q2_vs_Q0")
+    f_all_cfull_q2 = get_firth("All_cohort848", "cardio_event", "Q2_vs_Q0")
+    f_02_c1_q2 = get_firth("Holdout_2026_02", "y_cardio", "Q2_vs_Q0")
     f_lm_c1_q2 = get_firth("Landmark_gt30d_cohort848", "y_cardio", "Q2_vs_Q0")
-    f_all_r1_q1 = get_firth("All_cohort848_n848", "y_resp", "Q1_vs_Q0")
-    f_02_r1_q1 = get_firth("Holdout_2026_02_n366", "y_resp", "Q1_vs_Q0")
+    f_all_r1_q1 = get_firth("All_cohort848", "y_resp", "Q1_vs_Q0")
+    f_02_r1_q1 = get_firth("Holdout_2026_02", "y_resp", "Q1_vs_Q0")
     f_lm_r1_q1 = get_firth("Landmark_gt30d_cohort848", "y_resp", "Q1_vs_Q0")
-    f_gt365_cp_q1 = get_firth("Confirmed_Followup_gt365d_Controls_n390", "y_cp", "Q1_vs_Q0")
-    f_all_rfull_q1 = get_firth("All_cohort848_n848", "resp_event", "Q1_vs_Q0")
+    f_all_rfull_q1 = get_firth("All_cohort848", "resp_event", "Q1_vs_Q0")
 
     bnp_firth_paf = bnp["firth_hold02_BNP900_PAF_perSD"]
     eq_rh_cp = formulas["CleanLinear-RH5__P3_AllComer_I27clean_CP"]["equation_logit"]
@@ -753,7 +777,7 @@ Upgrading naive geometric proxies into physically calibrated V2 CT operators rec
 ### 3.6 `cohort848` 回顾性再住院结局：Firth 惩罚回归、预后增量边界与 15 指标简化线性方程
 
 表 4 与表 5 报告了在同时控制**年龄、性别、`CCI`、既往 1 年住院次数、基线 `I48|I50` 及基线 `J96|I27_clean`** 条件下的 Firth 惩罚回归与 1 年预后增量检验：
-1. **稀疏单元格惩罚收缩后的真实效应幅度（表 4、图 2D）**：`Q2 vs Q0` 在全随访期心血管再住院呈现名义正关联（全集 `{f_all_cfull_q2}`），经 18 项象限多重检验 BH-FDR 校正后减弱；1 年心血管再住院（全集 `{f_all_c1_q2}`；留出 `2026-02` `{f_02_c1_q2}`；`> 30` 天地标集 `{f_lm_c1_q2}`）、1 年呼吸再住院（`Q1 vs Q0` 全集 `{f_all_r1_q1}`；留出 `2026-02` `{f_02_r1_q1}`；`> 30` 天地标集 `{f_lm_r1_q1}`）、`> 365` 天确认随访对照 1 年复合心肺（`{f_gt365_cp_q1}`）及全期呼吸再住院（`{f_all_rfull_q1}`）均无独立显著性；双高危 `Q3` 呈现 `OR < 1` 的记录再住院耗竭，直接反映缺失院外早期死亡竞争风险。
+1. **稀疏单元格惩罚收缩后的真实效应幅度（表 4、图 2D）**：`Q2 vs Q0` 在全随访期心血管再住院呈现名义正关联（全集 `{f_all_cfull_q2}`），经 18 项象限多重检验 BH-FDR 校正后减弱；1 年心血管再住院（全集 `{f_all_c1_q2}`；留出 `2026-02` `{f_02_c1_q2}`；`> 30` 天地标集 `{f_lm_c1_q2}`）、1 年呼吸再住院（`Q1 vs Q0` 全集 `{f_all_r1_q1}`；留出 `2026-02` `{f_02_r1_q1}`；`> 30` 天地标集 `{f_lm_r1_q1}`）及全期呼吸再住院（`{f_all_rfull_q1}`）均无独立显著性；双高危 `Q3` 呈现 `OR < 1` 的记录再住院耗竭，直接反映缺失院外早期死亡竞争风险。
 2. **1 年预后判别增量边界与融合 V2 算子的 15 指标简化线性方程（表 5、表 6）**：在已含既往住院频次与基线四项 ICD 编码的 10 变量临床模型之上叠加 12 项清洁 CT 宏观指标，1 年呼吸、心血管与复合心肺再住院 5 折 CV AUC 均无显著增益（`{t5.loc[t5['outcome']=='y_resp','cv_clin_auc'].iloc[0]:.3f} → {t5.loc[t5['outcome']=='y_resp','cv_combined_auc'].iloc[0]:.3f}`、`{t5.loc[t5['outcome']=='y_cardio','cv_clin_auc'].iloc[0]:.3f} → {t5.loc[t5['outcome']=='y_cardio','cv_combined_auc'].iloc[0]:.3f}`，DeLong $P \ge 0.47$）。表 6 与附录 A 给出了融合 V2 球开运算 `BV5/TBV`、分叶气道千分比与局部伴行 `BAR` 且完全不含任何 V1 伪特征的 **3 条 5 特征简化横断面线性方程（`CleanLinear-RH5 / AF5 / Air5`）**，留出集横断面判别与校准表现稳健。
 
 #### 表 4. `cohort848` 全部 6 项随访结局及地标/确认随访敏感性子集的 Firth 惩罚多因素回归汇总（全自动编译）

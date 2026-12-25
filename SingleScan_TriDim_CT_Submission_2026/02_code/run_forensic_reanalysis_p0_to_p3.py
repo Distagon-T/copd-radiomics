@@ -188,7 +188,7 @@ def is_toxic_or_banned_feature(col: str) -> bool:
     return False
 
 
-def build_clean_1589_dataset() -> dict:
+def build_clean_1589_dataset(apply_qc: bool = True) -> dict:
     if not CLEAN_METRICS_CSV.is_file():
         raise FileNotFoundError(f"Run compute_clean_anatomical_and_hu_metrics_1589.py first: {CLEAN_METRICS_CSV}")
     if not V2_TASKBOOK_CSV.is_file():
@@ -358,10 +358,101 @@ def build_clean_1589_dataset() -> dict:
     for c in clean_macro12_cols:
         assert c in X_clean.columns, f"Missing macro12 column: {c}"
 
+    # Pre-specified 4-Rule Automated Image & Segmentation Quality Control (QC) Gate (CONSORT Waterfall)
+    ao_mean = pd.to_numeric(X_clean["norm_rad::aorta::original_firstorder_Mean"], errors="coerce").to_numpy(float)
+    pa_mean = pd.to_numeric(X_clean["norm_rad::pulmonary_artery::original_firstorder_Mean"], errors="coerce").to_numpy(float)
+    myo_mean = pd.to_numeric(X_clean["norm_rad::heart_myocardium::original_firstorder_Mean"], errors="coerce").to_numpy(float)
+    p15_val = pd.to_numeric(X_clean["orig_hu::Lung_Perc15_HU"], errors="coerce").to_numpy(float)
+
+    lobe_cols = [
+        "norm::Lobe_RUL_Volume_mm3", "norm::Lobe_RML_Volume_mm3", "norm::Lobe_RLL_Volume_mm3",
+        "norm::Lobe_LLU_Volume_mm3", "norm::Lobe_LLL_Volume_mm3",
+    ]
+    lobe_ml = np.column_stack([pd.to_numeric(X_clean[c], errors="coerce").fillna(0.0).to_numpy(float) / 1e3 for c in lobe_cols])
+    lung_ml = pd.to_numeric(X_clean["norm::Lung_Total_Volume_mm3"], errors="coerce").fillna(0.0).to_numpy(float) / 1e3
+    ch_cols = [
+        "norm_rad::heart_atrium_left::original_shape_MeshVolume",
+        "norm_rad::heart_atrium_right::original_shape_MeshVolume",
+        "norm_rad::heart_ventricle_left::original_shape_MeshVolume",
+        "norm_rad::heart_ventricle_right::original_shape_MeshVolume",
+    ]
+    ch_ml = np.column_stack([pd.to_numeric(X_clean[c], errors="coerce").fillna(0.0).to_numpy(float) / 1e3 for c in ch_cols])
+
+    g1_contrast = (np.nan_to_num(ao_mean, nan=-999.0) > 100.0) | (np.nan_to_num(pa_mean, nan=-999.0) > 100.0) | (np.nan_to_num(myo_mean, nan=-999.0) > 100.0)
+    g2_hu_corrupt = (~g1_contrast) & (np.isnan(p15_val) | (p15_val <= -1000.0) | (p15_val > -400.0))
+    g3_lobe_fail = (~g1_contrast) & (~g2_hu_corrupt) & ((lobe_ml <= 1.0).any(axis=1) | (lung_ml < 1000.0))
+    g4_chamber_fail = (~g1_contrast) & (~g2_hu_corrupt) & (~g3_lobe_fail) & ((ch_ml <= 5.0).any(axis=1) | (ch_ml >= 400.0).any(axis=1))
+    qc_fail = g1_contrast | g2_hu_corrupt | g3_lobe_fail | g4_chamber_fail
+    qc_keep = ~qc_fail
+
+    coh_raw = meta["cohort"].to_numpy(str)
+    m3_raw = meta["main_icd3"].to_numpy(str)
+    consort_qc = {
+        "n_initial_total": int(len(meta)),
+        "excluded_step1_contrast_ct_gt100HU": int(g1_contrast.sum()),
+        "n_after_step1": int((~g1_contrast).sum()),
+        "excluded_step2_corrupt_or_missing_continuous_HU": int(g2_hu_corrupt.sum()),
+        "n_after_step2": int((~(g1_contrast | g2_hu_corrupt)).sum()),
+        "excluded_step3_zero_or_collapsed_pulmonary_lobe": int(g3_lobe_fail.sum()),
+        "n_after_step3": int((~(g1_contrast | g2_hu_corrupt | g3_lobe_fail)).sum()),
+        "excluded_step4_cardiac_chamber_collapse_or_spillover": int(g4_chamber_fail.sum()),
+        "n_excluded_total": int(qc_fail.sum()),
+        "n_final_clean_total": int(qc_keep.sum()),
+        "by_batch": {},
+    }
+    for b_id in ("2026-05", "2026-02", "2026-01"):
+        mb = coh_raw == b_id
+        mk = mb & qc_keep
+        consort_qc["by_batch"][b_id] = {
+            "raw_total": int(mb.sum()),
+            "excluded_contrast": int((mb & g1_contrast).sum()),
+            "excluded_hu_corrupt": int((mb & g2_hu_corrupt).sum()),
+            "excluded_lobe_fail": int((mb & g3_lobe_fail).sum()),
+            "excluded_chamber_fail": int((mb & g4_chamber_fail).sum()),
+            "excluded_total": int((mb & qc_fail).sum()),
+            "clean_total": int(mk.sum()),
+            "clean_J44": int((mk & (m3_raw == "J44")).sum()),
+            "clean_J47": int((mk & (m3_raw == "J47")).sum()),
+            "clean_other_or_uncoded": int((mk & (~np.isin(m3_raw, ["J44", "J47"]))).sum()),
+        }
+    consort_qc["clean_J44_all3batches"] = sum(consort_qc["by_batch"][b]["clean_J44"] for b in ("2026-05", "2026-02", "2026-01"))
+    consort_qc["clean_J47_dev2026_05"] = consort_qc["by_batch"]["2026-05"]["clean_J47"]
+
+    excl_records = []
+    import hashlib
+    for idx_e in np.flatnonzero(qc_fail):
+        reason = (
+            "Gate1_Suspected_Contrast_CT_VesselMean_gt100HU" if g1_contrast[idx_e]
+            else ("Gate2_Missing_or_AirClipped_ContinuousHU_Perc15_le_minus1000" if g2_hu_corrupt[idx_e]
+                  else ("Gate3_Pulmonary_Lobe_Zero_or_Collapsed_Mask" if g3_lobe_fail[idx_e]
+                        else "Gate4_Cardiac_Chamber_Collapse_or_Pericardial_Spillover"))
+        )
+        anon_ct = "CT_" + hashlib.sha256(f"L256014_ANON_SALT_2026::{meta.iloc[idx_e]['patient_folder']}".encode("utf-8")).hexdigest()[:10].upper()
+        excl_records.append({
+            "Anon_CaseID": anon_ct,
+            "cohort": str(coh_raw[idx_e]),
+            "main_icd3": str(m3_raw[idx_e]) if str(m3_raw[idx_e]) else "Uncoded",
+            "qc_exclusion_gate": reason,
+            "aorta_mean_HU": round(float(ao_mean[idx_e]), 1) if np.isfinite(ao_mean[idx_e]) else np.nan,
+            "pa_mean_HU": round(float(pa_mean[idx_e]), 1) if np.isfinite(pa_mean[idx_e]) else np.nan,
+            "continuous_Perc15_HU": round(float(p15_val[idx_e]), 1) if np.isfinite(p15_val[idx_e]) else np.nan,
+            "min_lobe_mL": round(float(lobe_ml[idx_e].min()), 2),
+            "min_chamber_mL": round(float(ch_ml[idx_e].min()), 1),
+            "max_chamber_mL": round(float(ch_ml[idx_e].max()), 1),
+        })
+    qc_excl_df = pd.DataFrame(excl_records)
+
+    if apply_qc:
+        meta = meta.loc[qc_keep].reset_index(drop=True)
+        X_clean = X_clean.loc[qc_keep].reset_index(drop=True)
+        audit_df = audit_df.loc[qc_keep].reset_index(drop=True)
+
     return {
         "meta": meta,
         "X_clean": X_clean,
         "audit_df": audit_df,
+        "consort_qc_flow": consort_qc,
+        "qc_exclusions_df": qc_excl_df,
         "macro12_cols": clean_macro12_cols,
         "p0_bio_cols": p0_bio_cols,
         "v2_taskbook_cols": v2_taskbook_cols,
@@ -675,11 +766,11 @@ def build_v1_vs_v2_taskbook_audit_table(ds: dict, endpoints: list[dict]) -> pd.D
          "S1_AirwaySpectrum_J44_vs_J47", "晚半程 纯J44 vs 纯J47"),
         ("Cat3_Denoised_CAC", "3. 核平滑去噪非门控心/主动脉钙化",
          "v1::CAC_Agatston", "锐利核整心血池量子噪声 (中位 >3,000)",
-         "v2::Denoised_NonGated_CAC_Agatston", "σ=1.25mm 核平滑+3mm心包内缩 CAC Agatston", 1,
+         "v2::Denoised_NonGated_CAC_Agatston", "零心表内缩+2mm心外膜冠脉沟软核去噪 CAC Agatston", 1,
          "P9_AllComer_I25_CAD", "留出02 冠心病 (I20–I25)"),
         ("Cat3_Denoised_CAC", "3. 核平滑去噪非门控心/主动脉钙化",
          "v1::CAC_Agatston", "锐利核整心血池量子噪声",
-         "v2::Denoised_ThoracicAorta_Calc_Volume_mm3", "核平滑去噪胸主动脉壁钙化体积 (mm³)", 0,
+         "v2::Denoised_ThoracicAorta_Calc_Volume_mm3", "心脏视野段核平滑去噪胸主动脉壁钙化体积 (mm³)", 0,
          "P9_AllComer_I25_CAD", "留出02 冠心病 (I20–I25)"),
         ("Cat4_ContHU_Wells_TI", "4. 原始连续HU肺气肿与隆突上横断面气管TI",
          "v1::Norm25HU_Lung_Perc15_HU", "25-HU 离散阶梯截断 (全批次恒为 -924 HU)",
@@ -800,6 +891,7 @@ def evaluate_all_endpoints(ds: dict, endpoints: list[dict]) -> tuple[pd.DataFram
 
         oof_as = cv_oof_simple_logistic(age_sex[tr_idx], y_tr, skf)
         p02_as = fit_eval_simple_logistic(age_sex[tr_idx], y_tr, age_sex[te02_idx])
+        p01_as = fit_eval_simple_logistic(age_sex[tr_idx], y_tr, age_sex[te01_idx]) if len(te01_idx) else np.array([])
 
         oof_sg = cv_oof_simple_logistic(x_single[tr_idx], y_tr, skf)
         p02_sg = fit_eval_simple_logistic(x_single[tr_idx], y_tr, x_single[te02_idx])
@@ -807,6 +899,7 @@ def evaluate_all_endpoints(ds: dict, endpoints: list[dict]) -> tuple[pd.DataFram
 
         oof_m12 = cv_oof_simple_logistic(X_macro[tr_idx], y_tr, skf)
         p02_m12 = fit_eval_simple_logistic(X_macro[tr_idx], y_tr, X_macro[te02_idx])
+        p01_m12 = fit_eval_simple_logistic(X_macro[tr_idx], y_tr, X_macro[te01_idx]) if len(te01_idx) else np.array([])
 
         # Head-to-head: CleanBio_P0 (107D) vs CleanBio_V2 (130D, primary CleanBio) vs CleanFull_V2 (2,185D)
         set_preds = {}
@@ -850,9 +943,27 @@ def evaluate_all_endpoints(ds: dict, endpoints: list[dict]) -> tuple[pd.DataFram
         d_full_bio, d_fb_lo, d_fb_hi, p_full_bio = delong_delta_ci(y_02, p02_bio_sel, set_preds["CleanFull"]["p02_cv_chosen"])
 
         y_01 = y_all[te01_idx] if len(te01_idx) else np.array([], dtype=int)
-        auc01_sg = safe_auc(y_01, p01_sg) if len(y_01) else np.nan
-        auc01_bio_l1 = safe_auc(y_01, set_preds["CleanBio"]["p01_l1"]) if len(y_01) else np.nan
-        auc01_bio_ens = safe_auc(y_01, set_preds["CleanBio"]["p01_ens"]) if len(y_01) else np.nan
+        if len(y_01) >= 10 and len(np.unique(y_01)) == 2:
+            auc01_as, lo01_as, hi01_as = bootstrap_auc_ci(y_01, p01_as)
+            auc01_sg, lo01_sg, hi01_sg = bootstrap_auc_ci(y_01, p01_sg)
+            auc01_bio_l1, lo01_bl1, hi01_bl1 = bootstrap_auc_ci(y_01, set_preds["CleanBio"]["p01_l1"])
+            auc01_bio_ens, lo01_bens, hi01_bens = bootstrap_auc_ci(y_01, set_preds["CleanBio"]["p01_ens"])
+            p01_bio_sel = set_preds["CleanBio"]["p01_cv_chosen"]
+            auc01_bio_cvsel, lo01_bsel, hi01_bsel = bootstrap_auc_ci(y_01, p01_bio_sel)
+            auc01_full_ens, lo01_fens, hi01_fens = bootstrap_auc_ci(y_01, set_preds["CleanFull"]["p01_ens"])
+            brier_01 = float(brier_score_loss(y_01, p01_bio_sel))
+            citl_01, cslope_01 = calibration_intercept_slope(y_01, p01_bio_sel)
+            d01_vs_sg, _, _, p01_vs_sg = delong_delta_ci(y_01, p01_sg, p01_bio_sel)
+            ci01_as_s = f"[{lo01_as:.3f}, {hi01_as:.3f}]"
+            ci01_sg_s = f"[{lo01_sg:.3f}, {hi01_sg:.3f}]"
+            ci01_bl1_s = f"[{lo01_bl1:.3f}, {hi01_bl1:.3f}]"
+            ci01_bens_s = f"[{lo01_bens:.3f}, {hi01_bens:.3f}]"
+            ci01_bsel_s = f"[{lo01_bsel:.3f}, {hi01_bsel:.3f}]"
+            ci01_fens_s = f"[{lo01_fens:.3f}, {hi01_fens:.3f}]"
+        else:
+            auc01_as = auc01_sg = auc01_bio_l1 = auc01_bio_ens = auc01_bio_cvsel = auc01_full_ens = np.nan
+            brier_01 = citl_01 = cslope_01 = d01_vs_sg = p01_vs_sg = np.nan
+            ci01_as_s = ci01_sg_s = ci01_bl1_s = ci01_bens_s = ci01_bsel_s = ci01_fens_s = "—"
 
         row = {
             "endpoint_id": ep["id"],
@@ -907,9 +1018,23 @@ def evaluate_all_endpoints(ds: dict, endpoints: list[dict]) -> tuple[pd.DataFram
             "delta_full_vs_bio": d_full_bio,
             "delta_full_vs_bio_ci": f"[{d_fb_lo:+.3f}, {d_fb_hi:+.3f}]",
             "p_full_vs_bio": p_full_bio,
+            "hold01_agesex_auc": auc01_as,
+            "hold01_agesex_ci": ci01_as_s,
             "hold01_single_auc": auc01_sg,
+            "hold01_single_ci": ci01_sg_s,
             "hold01_bio_l1_auc": auc01_bio_l1,
+            "hold01_bio_l1_ci": ci01_bl1_s,
             "hold01_bio_ens_auc": auc01_bio_ens,
+            "hold01_bio_ens_ci": ci01_bens_s,
+            "hold01_bio_cvsel_auc": auc01_bio_cvsel,
+            "hold01_bio_cvsel_ci": ci01_bsel_s,
+            "hold01_full_ens_auc": auc01_full_ens,
+            "hold01_full_ens_ci": ci01_fens_s,
+            "hold01_brier_bio": brier_01,
+            "hold01_cal_intercept": citl_01,
+            "hold01_cal_slope": cslope_01,
+            "hold01_delta_vs_single": d01_vs_sg,
+            "hold01_p_vs_single": p01_vs_sg,
         }
         rows.append(row)
         details[ep["id"]] = {
@@ -1045,6 +1170,7 @@ def evaluate_clean_s201_early_to_late(ds: dict, ep_s201: dict) -> dict:
     return {
         "n_early_train": int(len(tr_idx)),
         "n_late_holdout": int(len(te_idx)),
+        "n_heldout_BCOS": int(len(bcos_idx)),
         "n_pure_tex_pool": int(len(ds["pure_tex_cols"])),
         "n_nonzero_tex_early_locked": n_nonzero_tex,
         "late_auc_agesex": safe_auc(y_te, p_te_as),
@@ -1291,11 +1417,39 @@ def run_2d_and_clinical_outcome_reanalysis(ds: dict, endpoints: list[dict], ep_d
         ("any_cp_event", "time_to_first_cp", "全随访期复合心肺事件"),
     ]
 
+    # Axis calibration & discrimination on both internal holdout batches (2026-02 and 2026-01)
+    axis_holdout_metrics = {}
+    for h_tag, h_coh in [("Holdout_2026_02", "2026-02"), ("Holdout_2026_01", "2026-01")]:
+        mh = (j44_df["cohort"] == h_coh).to_numpy(bool)
+        if int(mh.sum()) >= 10:
+            y_rh_h = ((j44_df.loc[mh, "has_J96"] == 1) | (j44_df.loc[mh, "has_I27_clean"] == 1)).astype(int).to_numpy()
+            y_j96_h = j44_df.loc[mh, "has_J96"].to_numpy(int)
+            y_af_h = j44_df.loc[mh, "has_I48"].to_numpy(int)
+            prh_h = j44_df.loc[mh, "P_RH"].to_numpy(float)
+            paf_h = j44_df.loc[mh, "P_AF"].to_numpy(float)
+            citl_rh, slp_rh = calibration_intercept_slope(y_rh_h, prh_h)
+            citl_af, slp_af = calibration_intercept_slope(y_af_h, paf_h)
+            auc_rh_j96, lo_rh_j96, hi_rh_j96 = bootstrap_auc_ci(y_j96_h, prh_h)
+            auc_af_i48, lo_af_i48, hi_af_i48 = bootstrap_auc_ci(y_af_h, paf_h)
+            axis_holdout_metrics[h_tag] = {
+                "n_J44": int(mh.sum()),
+                "n_J96": int(y_j96_h.sum()),
+                "n_RH_composite": int(y_rh_h.sum()),
+                "n_I48": int(y_af_h.sum()),
+                "PRH_for_J96_auc": auc_rh_j96,
+                "PRH_for_J96_ci": f"[{lo_rh_j96:.3f}, {hi_rh_j96:.3f}]",
+                "PRH_cal_intercept": citl_rh,
+                "PRH_cal_slope": slp_rh,
+                "PAF_for_I48_auc": auc_af_i48,
+                "PAF_for_I48_ci": f"[{lo_af_i48:.3f}, {hi_af_i48:.3f}]",
+                "PAF_cal_intercept": citl_af,
+                "PAF_cal_slope": slp_af,
+            }
+
     for sub_tag, sub_d in [
-        ("All_cohort848_n848", df848),
-        ("Holdout_2026_02_n366", df848[df848["cohort"] == "2026-02"]),
+        ("All_cohort848", df848),
+        ("Holdout_2026_02", df848[df848["cohort"] == "2026-02"]),
         ("Landmark_gt30d_cohort848", df848[(df848["time_to_first_cp"].isna()) | (df848["time_to_first_cp"] > 30.0)]),
-        ("Confirmed_Followup_gt365d_Controls_n390", df848[(df848["y_cp"] == 1) | (df848["time_to_first_cp"] > 365.0)]),
     ]:
         q1_i = (sub_d["Quadrant"] == "Q1_HighRH_Only").astype(float).to_numpy()
         q2_i = (sub_d["Quadrant"] == "Q2_HighAF_Only").astype(float).to_numpy()
@@ -1385,9 +1539,10 @@ def run_2d_and_clinical_outcome_reanalysis(ds: dict, endpoints: list[dict], ep_d
 
     q_tab_rows = []
     for view_name, v_df in [
-        ("Holdout_2026_02_AllJ44_n370", j44_df[j44_df["cohort"] == "2026-02"]),
-        ("Pooled_0Hit_BaselineCodeFree_J44", j44_df[j44_df["zero_hit_baseline"] == 1]),
-        ("cohort848_0Hit_BaselineCodeFree", df848[df848["zero_hit_baseline"] == 1]),
+        ("Holdout_2026_02_AllJ44", j44_df[j44_df["cohort"] == "2026-02"]),
+        ("Holdout_2026_01_AllJ44", j44_df[j44_df["cohort"] == "2026-01"]),
+        ("cohort848_Pooled_0Hit_BaselineCodeFree", df848[df848["zero_hit_baseline"] == 1]),
+        ("Holdout_2026_02_0Hit_BaselineCodeFree", df848[(df848["cohort"] == "2026-02") & (df848["zero_hit_baseline"] == 1)]),
     ]:
         for qk in ["Q0_LowBoth", "Q1_HighRH_Only", "Q2_HighAF_Only", "Q3_HighBoth"]:
             sq = v_df[v_df["Quadrant"] == qk]
@@ -1406,11 +1561,14 @@ def run_2d_and_clinical_outcome_reanalysis(ds: dict, endpoints: list[dict], ep_d
             if "y_resp" in sq.columns:
                 rec["y_resp_1y_pct"] = float(sq["y_resp"].mean() * 100.0) if len(sq) else np.nan
                 rec["y_cardio_1y_pct"] = float(sq["y_cardio"].mean() * 100.0) if len(sq) else np.nan
-                rec["NTproBNP_median"] = float(sq["NTproBNP"].median()) if sq["NTproBNP"].notna().any() else np.nan
+                bnp_valid = sq["NTproBNP"].dropna()
+                rec["n_with_BNP"] = int(len(bnp_valid))
+                rec["NTproBNP_median"] = float(bnp_valid.median()) if len(bnp_valid) else np.nan
             q_tab_rows.append(rec)
 
     return {
         "axis_models_cv_locked": {"RH_model": m_rh, "tau_RH": tau_rh, "AF_model": m_af, "tau_AF": tau_af},
+        "axis_holdout_metrics": axis_holdout_metrics,
         "axis_correlations": axis_corr,
         "radiologist_negation_aware_agreement": rad_agreement,
         "sensitivity_checks": sens_checks,
@@ -1534,7 +1692,11 @@ def main():
     print("RUNNING FORENSIC + V2 GRANT TASK-BOOK RE-ANALYSIS (P0 V1-BAN + V2 CALIBRATED + HEAD-TO-HEAD ABLATION)")
     print("=" * 96)
 
-    ds = build_clean_1589_dataset()
+    ds = build_clean_1589_dataset(apply_qc=True)
+    with open(OUT_DIR / "consort_qc_flow_summary.json", "w", encoding="utf-8") as fh_qc:
+        json.dump(ds["consort_qc_flow"], fh_qc, ensure_ascii=False, indent=2)
+    ds["qc_exclusions_df"].to_csv(OUT_DIR / "table_s1_consort_qc_exclusions.csv", index=False, encoding="utf-8-sig")
+    print(f"[0] Automated Pre-Modeling Image & Segmentation QC Gate Applied: {ds['consort_qc_flow']['n_initial_total']} -> {ds['consort_qc_flow']['n_final_clean_total']} clean non-contrast CTs (-{ds['consort_qc_flow']['n_excluded_total']} excluded)")
     print(f"[1] Clean Feature Spaces Built (ZERO V1 toxic features; 23 V2 Task-Book calibrated operators integrated):")
     print(f"    Macro-12 = {len(ds['macro12_cols'])} | CleanBio_P0 = {len(ds['p0_bio_cols'])} | "
           f"CleanBio_V2 = {len(ds['clean_bio_cols'])} (+{len(ds['v2_taskbook_cols'])} V2 Task-Book) | "
@@ -1562,6 +1724,22 @@ def main():
     else:
         ep_df, ep_details = evaluate_all_endpoints(ds, endpoints)
         ep_df.to_csv(t2_path, index=False, encoding="utf-8-sig")
+    # Save dedicated complete Second Holdout Batch 2026-01 full validation table (zero selective reporting!)
+    h01_cols = [
+        "endpoint_id", "tier", "label", "n_dev", "n_holdout02", "n_holdout01",
+        "single_marker_name", "bio_cv_selected_model",
+        "hold01_agesex_auc", "hold01_agesex_ci",
+        "hold01_single_auc", "hold01_single_ci",
+        "hold01_bio_l1_auc", "hold01_bio_l1_ci",
+        "hold01_bio_ens_auc", "hold01_bio_ens_ci",
+        "hold01_bio_cvsel_auc", "hold01_bio_cvsel_ci",
+        "hold01_full_ens_auc", "hold01_full_ens_ci",
+        "hold01_brier_bio", "hold01_cal_intercept", "hold01_cal_slope",
+        "hold01_delta_vs_single", "hold01_p_vs_single",
+    ]
+    ep_df[ep_df["scope"] == "J44_3Batches"][[c for c in h01_cols if c in ep_df.columns]].to_csv(
+        OUT_DIR / "table2c_holdout2026_01_full_validation.csv", index=False, encoding="utf-8-sig"
+    )
 
     print("\n[4] Evaluating Clean Early-Half -> Late-Half Airway Spectrum (S1: P0_Phys5 vs V2_Phys10 +/- Early-Locked Texture):")
     ep_s201 = [e for e in endpoints if e["id"] == "S1_AirwaySpectrum_J44_vs_J47"][0]
@@ -1606,6 +1784,7 @@ def main():
     print("  1-Year Incremental Prognostic AUCs (cohort848):\n", clin_res["prognostic_incremental_df"].to_string(index=False))
 
     master_summary = {
+        "consort_qc_flow": ds["consort_qc_flow"],
         "feature_counts": {
             "Macro12": len(ds["macro12_cols"]),
             "CleanBio_P0": len(ds["p0_bio_cols"]),
@@ -1619,6 +1798,7 @@ def main():
         "s201_clean_early_to_late": s201_res,
         "j47_allcomer_transfer_vs_paao": j47_transfer,
         "axis_models_cv_locked": clin_res["axis_models_cv_locked"],
+        "axis_holdout_metrics": clin_res["axis_holdout_metrics"],
         "axis_correlations": clin_res["axis_correlations"],
         "radiologist_negation_aware_agreement": clin_res["radiologist_negation_aware_agreement"],
         "sensitivity_checks": clin_res["sensitivity_checks"],
