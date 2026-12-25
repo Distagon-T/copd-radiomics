@@ -381,7 +381,7 @@ def build_all_topjournal_figures():
     SPEC_AIR5 = [
         ("orig_hu::Lung_LAA950_pct", "原始连续 HU 肺气肿占比 LAA-950 (%)", 1.0, [0, 10, 20, 35, 50]),
         ("v2::Lobar_Airway_to_Lobe_Vol_permille_RUL", "右上叶实质内气道/肺叶容积比 (‰)", 1.0, [2.0, 1.5, 1.0, 0.5, 0.1]),
-        ("v2::Local_Companion_BAR_gt1_pct", "三维局部伴行血管 BAR>1.05 (%)", 1.0, [75, 85, 92, 97, 100]),
+        ("v2::Local_Companion_BAR_gt1_pct", "肺实质内同束伴行内腔 BAR>1.0 (%)", 1.0, [0, 1, 2, 4, 8]),
         ("aq::Pi10", "全树标准气道壁厚 Pi10 (mm)", 1.0, [4.5, 5.5, 6.5, 7.5, 9.0]),
         ("norm_full::lung_lower_lobe_left::log-sigma-1-0-mm-3D_glrlm_GrayLevelVariance", "左下叶 LoG(1mm) 管周纹理方差", 1.0, [16, 13, 10, 7, 4]),
     ]
@@ -429,59 +429,73 @@ def build_all_topjournal_figures():
             ax.text(0.03, 0.94, note_txt, transform=ax.transAxes, fontsize=8.3, fontweight="bold",
                     color="#0F294A", va="top", bbox=dict(boxstyle="round,pad=0.30", facecolor="#F8FAFC", edgecolor="#94A3B8", lw=0.9))
 
+    sel_cn_p1 = "软秩集成" if sel_p1 == "SoftRank_Ensemble" else "L1-LASSO"
+    sel_cn_p3 = "软秩集成" if sel_p3 == "SoftRank_Ensemble" else "L1-LASSO"
+    sel_cn_p4 = "软秩集成" if sel_p4 == "SoftRank_Ensemble" else "L1-LASSO"
+    d_p4_sg = float(t2.loc["P4_AllComer_J96_RF", "delta_bio_vs_single"])
+    p_p4_sg = fmt_p(float(t2.loc["P4_AllComer_J96_RF", "p_bio_vs_single"]))
+    n_h02_p3 = str(t2.loc["P3_AllComer_I27clean_CP", "n_holdout02"])
+    d_p3_sg = float(t2.loc["P3_AllComer_I27clean_CP", "delta_bio_vs_single"])
+    p_p3_sg = fmt_p(float(t2.loc["P3_AllComer_I27clean_CP", "p_bio_vs_single"]))
+    s2_d = summary["s201_clean_early_to_late"]
+
     _plot_roc_panel(
         fig1.add_subplot(gs1[0, 0]),
-        "A. 留出批次 2026-02 全人群 J44：心房颤动 (I48, n = 29/370)",
+        f"A. 留出批次 2026-02 全人群 J44：心房颤动 (I48, n = {t2.loc['P1_AllComer_I48_AF', 'n_holdout02']})",
         [
             (yte_p1, p_nom_af5, "床旁 Nomogram-AF5 (5特征)", "#5B21B6", "-", 2.4),
-            (yte_p1, pv2_p1, "CleanBio_129 (129维)", "#8B5CF6", "-", 2.1),
+            (yte_p1, pv2_p1, f"CleanBio_129 (CV选定{sel_cn_p1})", "#8B5CF6", "-", 2.1),
             (yte_p1, psg_p1, "单一左心房三维容积", "#0D9488", "-.", 1.9),
             (yte_p1, pas_p1, "Age + Sex 基线", "#64748B", "--", 1.5),
         ],
         ci_target_idx=0,
-        note_txt="全人群零剔除评估\n校准截距 -0.07 | Brier = 0.050",
+        note_txt="全人群零剔除评估\nNomogram-AF5 截距 -0.07 | Brier = 0.050",
     )
 
     _plot_roc_panel(
         fig1.add_subplot(gs1[0, 1]),
-        "B. 留出批次 2026-02 全人群 J44：编码呼吸衰竭 (J96, n = 69/370)",
+        f"B. 留出批次 2026-02 全人群 J44：编码呼吸衰竭 (J96, n = {t2.loc['P4_AllComer_J96_RF', 'n_holdout02']})",
         [
-            (yte_p4, pv2_p4, "CleanBio_129 (129维)", "#DC2626", "-", 2.4),
+            (yte_p4, pv2_p4, f"CleanBio_129 (CV选定{sel_cn_p4})", "#DC2626", "-", 2.4),
             (yte_p4, p_nom_rh5, "床旁 Nomogram-RH5 (含BV5)", "#EA580C", "-", 2.0),
-            (yte_p4, p_bv5_p4, "单一 V2 球开运算 BV5/TBV%", "#0284C7", "-.", 1.8),
+            (yte_p4, p_bv5_p4, "单一球开运算 BV5/TBV%", "#0284C7", "-.", 1.8),
             (yte_p4, psg_p4, "单一横断面 Wells PA/AscAo", "#0D9488", ":", 1.8),
             (yte_p4, pas_p4, "Age + Sex 基线", "#64748B", "--", 1.4),
         ],
         ci_target_idx=0,
-        note_txt=f"CleanBio_129 vs Wells PA/AscAo:\nΔAUC = +0.144, DeLong P < 0.0001",
+        note_txt=f"CleanBio_129 ({sel_cn_p4}) vs Wells:\nΔAUC = {d_p4_sg:+.3f}, DeLong P = {p_p4_sg}",
     )
 
     _plot_roc_panel(
         fig1.add_subplot(gs1[1, 0]),
-        "C. 继发肺心病 (I27_clean)：留出 J44 (n=78/362) 与跨病种 J47 (n=55/604)",
+        f"C. 继发肺心病 (I27_clean)：留出 J44 (n={n_h02_p3}) 与跨病种 J47 (n=55/604)",
         [
             (y_j47_cp, p_j47_cp_v2, "跨病种 J47 支扩 (J44-CleanBio_129)", "#0F766E", "-", 2.2),
             (y_j47_cp, p_j47_cp_wells, "跨病种 J47 支扩 (单一 Wells PA/AscAo)", "#5EEAD4", "-.", 1.7),
-            (yte_p3, pv2_p3, "留出 J44 慢阻肺 (CleanBio_129)", "#1D4ED8", "-", 2.4),
-            (yte_p3, p_bv5_p3, "留出 J44 慢阻肺 (单一 V2 BV5/TBV)", "#60A5FA", "-.", 1.7),
+            (yte_p3, pv2_p3, f"留出 J44 慢阻肺 (CleanBio_129·{sel_cn_p3})", "#1D4ED8", "-", 2.4),
+            (yte_p3, p_bv5_p3, "留出 J44 慢阻肺 (单一球开运算 BV5/TBV)", "#60A5FA", "-.", 1.7),
             (yte_p3, psg_p3, "留出 J44 慢阻肺 (单一 Wells PA/AscAo)", "#64748B", "--", 1.5),
         ],
         ci_target_idx=2,
-        note_txt="剔除原发肺高压 I27.0 与肺栓塞 I26\n留出 J44 ΔAUC vs Wells = +0.131 (P=0.0002)",
+        note_txt=f"剔除原发肺高压 I27.0 与肺栓塞 I26\n留出 J44 ΔAUC vs Wells = {d_p3_sg:+.3f} (P={p_p3_sg})",
     )
 
     _plot_roc_panel(
         fig1.add_subplot(gs1[1, 1]),
-        "D. 早半程锁定气道连续谱 (纯 J44 vs 纯 J47，未接触晚半程 n = 510)",
+        f"D. 早半程锁定气道连续谱 (纯 J44 vs 纯 J47，未接触晚半程 n = {s2_d['n_late_holdout']})",
         [
-            (yte_s1, p_s1_full, "Age+Sex + V2 物理10 + 1mm LoG纹理", "#047857", "-", 2.5),
-            (yte_s1, p_s1_v2_tex, "V2 物理10 + 早半锁定 LoG纹理", "#EA580C", "-", 2.0),
-            (yte_s1, p_s1_v2p10, "V2 物理10指标 (+气道比/伴行BAR/BV5)", "#2563EB", "-.", 1.9),
+            (yte_s1, p_s1_full, "Age+Sex + 物理10指标 + 1mm LoG纹理", "#047857", "-", 2.5),
+            (yte_s1, p_s1_v2_tex, "物理10指标 + 早半锁定 LoG纹理", "#EA580C", "-", 2.0),
+            (yte_s1, p_s1_v2p10, "物理10指标 (+分叶气道/伴行BAR/BV5)", "#2563EB", "-.", 1.9),
             (yte_s1, p_s1_p5, "基础物理5指标 (连续HU + Pi10/WA%)", "#93C5FD", ":", 1.8),
             (yte_s1, p_s1_as, "Age + Sex 基线", "#64748B", "--", 1.4),
         ],
         ci_target_idx=0,
-        note_txt="两级显著跃升 (DeLong 检验):\n物理 5→10: +0.087 (P=4.09e-5)\n叠加 LoG纹理: 0.904→0.930 (P=0.0004)",
+        note_txt=(
+            f"两级显著跃升 (DeLong 检验):\n"
+            f"物理 5→10: {s2_d['delta_v2_phys10_over_phys5']:+.3f} (P={fmt_p(s2_d['p_v2_phys10_over_phys5'])})\n"
+            f"叠加 LoG纹理: {s2_d['late_auc_agesex_plus_v2_phys10']:.3f}→{s2_d['late_auc_agesex_v2_phys10_plus_tex']:.3f} (P={fmt_p(s2_d['p_tex_over_agesex_v2_phys10'])})"
+        ),
     )
 
     p_fig1 = FIG_DIR / "Fig1_ROC_Curves_AllComer_and_AirwaySpectrum.png"
@@ -709,7 +723,7 @@ def build_all_topjournal_figures():
         ("v2::Lobar_Airway_to_Lobe_Vol_permille_RUL", "V2分叶气道/伴行BAR", "V2 右上叶气道/肺叶比‰"),
         ("v2::Lobar_Airway_to_Lobe_Vol_permille_RLL", "V2分叶气道/伴行BAR", "V2 右下叶气道/肺叶比‰"),
         ("v2::Dysanapsis_Airway_to_LungCubeRoot", "V2分叶气道/伴行BAR", "V2 气道发育不匹配比"),
-        ("v2::Local_Companion_BAR_gt1_pct", "V2分叶气道/伴行BAR", "V2 局部伴行 BAR>1.05%"),
+        ("v2::Local_Companion_BAR_gt1_pct", "V2分叶气道/伴行BAR", "同束伴行内腔 BAR>1.0%"),
         ("aq::Pi10", "AirQuant气道树", "AirQuant 全树壁厚 Pi10"),
         ("v2::AQ_NativeTopology_WA_pct_gen3to6", "AirQuant气道树", "V2 原生树段级 WA%_G3-6"),
         ("norm_full::lung_lower_lobe_left::log-sigma-1-0-mm-3D_glrlm_GrayLevelVariance", "五肺叶1mm LoG纹理", "左下叶 LoG(1mm) 灰度方差"),
@@ -803,7 +817,7 @@ def build_all_topjournal_figures():
         "V2 右上叶气道/肺叶比‰": "右上叶气道比‰",
         "V2 右下叶气道/肺叶比‰": "右下叶气道比‰",
         "V2 气道发育不匹配比": "气道发育不匹配比",
-        "V2 局部伴行 BAR>1.05%": "局部伴行BAR>1.05%",
+        "同束伴行内腔 BAR>1.0%": "同束内腔BAR>1.0%",
         "AirQuant 全树壁厚 Pi10": "全树壁厚 Pi10",
         "V2 原生树段级 WA%_G3-6": "原生段级 WA%_G3-6",
         "左下叶 LoG(1mm) 灰度方差": "左下叶LoG方差",
@@ -1207,7 +1221,7 @@ def build_all_topjournal_figures():
     pick_v2 = [
         ("v2::BV5_TBV_pct", "J96", "1. 球开运算 BV5/TBV (呼衰 J96)", "#2563EB"),
         ("v2::Lobar_Airway_to_Lobe_Vol_permille_RUL", "J44", "2a. 右上叶气道/肺叶‰ (J44/J47)", "#0D9488"),
-        ("v2::Local_Companion_BAR_gt1_pct", "J44", "2b. 局部伴行 BAR>1.05% (J44/J47)", "#14B8A6"),
+        ("v2::Local_Companion_BAR_gt1_pct", "J44", "2b. 同束伴行内腔 BAR>1.0% (J44/J47)", "#14B8A6"),
         ("v2::Denoised_ThoracicAorta_Calc_Volume_mm3", "I20", "3. 核平滑胸主动脉钙化 (冠心病)", "#7C3AED"),
         ("orig_hu::Lung_Perc15_HU", "J44", "4. 原始连续HU Perc15 (J44/J47)", "#3B82F6"),
         ("v2::AQ_NativeTopology_WA_pct_gen3to6", "J44", "5. 原生树段级 WA%_G3-6 (J44/J47)", "#EA580C"),

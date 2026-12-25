@@ -323,11 +323,18 @@ def export_patient_scores_and_ct_atlas() -> tuple[pd.DataFrame, dict, Path]:
         "Q1_HighRH_Only": lambda s: s[(s["Quadrant"] == "Q1_HighRH_Only") & (s["has_J96"] == 1) & (s["has_I27_clean"] == 1) & (s["has_I48"] == 0)].assign(
             score=s["P_RH"] - 0.5 * s["P_AF"] + (s["PA_AscAo"] - 1.0) + (s["LAA950_pct"] / 40.0)
         ),
-        "Q2_HighAF_Only": lambda s: s[(s["Quadrant"] == "Q2_HighAF_Only") & (s["has_I48"] == 1) & (s["has_J96"] == 0)].assign(
+        "Q2_HighAF_Only": lambda s: s[
+            (s["Quadrant"] == "Q2_HighAF_Only") & (s["has_I48"] == 1) & (s["has_J96"] == 0)
+            & (s["LA_mL"] <= 275.0) & (s["RA_mL"] <= 245.0)
+        ].assign(
             score=s["P_AF"] - 0.8 * s["P_RH"] + (s["LA_mL"] / 100.0)
         ),
-        "Q3_HighBoth": lambda s: s[(s["Quadrant"] == "Q3_HighBoth") & (s["hit_count"] >= 2) & (s["has_I48"] == 1)].assign(
-            score=s["P_RH"] + s["P_AF"] + (s["LA_mL"] + s["RA_mL"]) / 300.0
+        "Q3_HighBoth": lambda s: s[
+            (s["Quadrant"] == "Q3_HighBoth") & (s["hit_count"] >= 2) & (s["has_I48"] == 1)
+            & (s["LA_mL"].between(130.0, 235.0)) & (s["RA_mL"].between(115.0, 225.0)) & s["NTproBNP"].notna()
+        ].assign(
+            # Prefer symmetric supine dual-comorbidity cases (e.g., I27 + I48) without extreme pericardial/IVC spillover
+            score=s["P_RH"] + s["P_AF"] + 0.35 * s["has_I27_clean"]
         ),
     }
 

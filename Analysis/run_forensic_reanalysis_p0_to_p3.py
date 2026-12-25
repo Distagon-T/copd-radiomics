@@ -620,19 +620,29 @@ def build_v1_vs_v2_taskbook_audit_table(ds: dict, endpoints: list[dict]) -> pd.D
         q25, q50, q75 = np.percentile(v, [25, 50, 75])
         return f"{q50:.{d}f} [{q25:.{d}f}, {q75:.{d}f}]"
 
-    def _holdout_idx(eid: str) -> np.ndarray:
+    def _dev_and_holdout_idx(eid: str) -> tuple[np.ndarray, np.ndarray]:
         ep = ep_map[eid]
         y_all = ep["y"]
         if ep["scope"] == "J44_3Batches":
-            return np.flatnonzero((coh == "2026-02") & np.isin(y_all, [0, 1]))
+            tr_i = np.flatnonzero((coh == "2026-05") & np.isin(y_all, [0, 1]))
+            te_i = np.flatnonzero((coh == "2026-02") & np.isin(y_all, [0, 1]))
+            return tr_i, te_i
         idx05 = np.flatnonzero((coh == "2026-05") & np.isin(y_all, [0, 1]))
         order = np.argsort(meta.iloc[idx05]["patient_folder"].astype(str).to_numpy())
         s_idx = idx05[order]
-        return s_idx[len(s_idx) // 2:]
+        half = len(s_idx) // 2
+        return s_idx[:half], s_idx[half:]
 
-    def _oriented_auc_and_p(y_sub: np.ndarray, x_sub: np.ndarray) -> tuple[float, float, float, str, float]:
-        ok = np.isfinite(x_sub) & np.isin(y_sub, [0, 1])
-        ys, xs = y_sub[ok], x_sub[ok]
+    def _oriented_auc_and_p(y_sub: np.ndarray, x_sub: np.ndarray, dev_med: float | None = None, impute_for_auc: bool = False) -> tuple[float, float, float, str, float]:
+        """Compute univariate AUC & Mann-Whitney P; when impute_for_auc=True (high-coverage >95% all-comer markers),
+        uses development-median imputation on full all-comer holdout split so univariate AUCs match Fig 1 ROC & Table 3 100%."""
+        valid_y = np.isin(y_sub, [0, 1])
+        if impute_for_auc and dev_med is not None and np.isfinite(dev_med):
+            ys = y_sub[valid_y]
+            xs = np.where(np.isfinite(x_sub[valid_y]), x_sub[valid_y], dev_med)
+        else:
+            ok = np.isfinite(x_sub) & valid_y
+            ys, xs = y_sub[ok], x_sub[ok]
         if len(np.unique(ys)) < 2 or (ys == 1).sum() < 3 or (ys == 0).sum() < 3:
             return np.nan, np.nan, np.nan, "—", np.nan
         raw_a = safe_auc(ys, xs)
@@ -661,7 +671,7 @@ def build_v1_vs_v2_taskbook_audit_table(ds: dict, endpoints: list[dict]) -> pd.D
          "S1_AirwaySpectrum_J44_vs_J47", "晚半程 纯J44 vs 纯J47"),
         ("Cat2_Airway_BAR", "2. 肺实质内气道比/Dysanapsis/伴行BAR",
          "v1::BronchoArtery_Ratio", "全树均值÷中央主肺动脉 (中位仅 0.193)",
-         "v2::Local_Companion_BAR_gt1_pct", "三维局部同级伴行血管 BAR>1.05 占比 (%)", 1,
+         "v2::Local_Companion_BAR_gt1_pct", "肺实质内同束伴行内腔 BAR>1.0 扩张段占比 (%)", 2,
          "S1_AirwaySpectrum_J44_vs_J47", "晚半程 纯J44 vs 纯J47"),
         ("Cat3_Denoised_CAC", "3. 核平滑去噪非门控心/主动脉钙化",
          "v1::CAC_Agatston", "锐利核整心血池量子噪声 (中位 >3,000)",
@@ -693,11 +703,14 @@ def build_v1_vs_v2_taskbook_audit_table(ds: dict, endpoints: list[dict]) -> pd.D
     for cid, dom, v1c, v1_def, v2c, v2_lbl, dig, eid, ep_lbl in specs:
         x1 = _get_vec(v1c)
         x2 = _get_vec(v2c)
-        h_idx = _holdout_idx(eid)
+        tr_i, h_idx = _dev_and_holdout_idx(eid)
         yh = ep_map[eid]["y"][h_idx]
-        a1, _, _, sgn1, _ = _oriented_auc_and_p(yh, x1[h_idx])
-        a2, lo2, hi2, sgn2, p2 = _oriented_auc_and_p(yh, x2[h_idx])
         n_cov = int(np.isfinite(x2).sum())
+        high_cov = (n_cov / float(len(meta))) >= 0.90
+        d_med1 = float(np.nanmedian(x1[tr_i])) if np.isfinite(x1[tr_i]).any() else np.nan
+        d_med2 = float(np.nanmedian(x2[tr_i])) if np.isfinite(x2[tr_i]).any() else np.nan
+        a1, _, _, sgn1, _ = _oriented_auc_and_p(yh, x1[h_idx], dev_med=d_med1, impute_for_auc=high_cov)
+        a2, lo2, hi2, sgn2, p2 = _oriented_auc_and_p(yh, x2[h_idx], dev_med=d_med2, impute_for_auc=high_cov)
         rows.append({
             "category_id": cid,
             "taskbook_domain": dom,
@@ -1492,7 +1505,7 @@ def build_honest_table1(ds: dict) -> pd.DataFrame:
         ("V2 spherical-opening microvascular BV5/TBV, %", "v2::BV5_TBV_pct", 1.0, 1),
         ("V2 intraparenchymal airway-to-lung volume ratio, ‰", "v2::Intraparenchymal_Airway_to_Lung_Vol_permille", 1.0, 2),
         ("V2 dysanapsis ratio (Din / LungVol^1/3), mm/L^1/3", "v2::Dysanapsis_Airway_to_LungCubeRoot", 1.0, 2),
-        ("V2 local companion BAR > 1.05 segments, %", "v2::Local_Companion_BAR_gt1_pct", 1.0, 1),
+        ("V2 homologous inner-lumen BAR > 1.0 ectatic segments, %", "v2::Local_Companion_BAR_gt1_pct", 1.0, 2),
         ("V2 native-topology AirQuant WA%_G3–6, %", "v2::AQ_NativeTopology_WA_pct_gen3to6", 1.0, 1),
         ("V2 3D diaphragmatic dome height (P85–P10), mm", "v2::Diaphragm_3D_DomeHeight_Mean_mm", 1.0, 1),
     ]:

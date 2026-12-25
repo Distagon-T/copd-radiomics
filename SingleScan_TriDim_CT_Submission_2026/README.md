@@ -36,7 +36,7 @@ SingleScan_TriDim_CT_Submission_2026/
 │   ├── build_topjournal_radiomics_figures.py                        # 8 幅 300-DPI 出版级影像组学核心图件一键生成
 │   ├── build_topjournal_manuscript_and_docx.py                      # 纯顶刊投稿版论文 (MD + 8 图 Word .docx) 全自动编译
 │   ├── build_topjournal_presentation_ppt.py                         # 16 页纯顶刊投稿版宽屏汇报 PPTX 自动构建
-│   ├── build_topjournal_explainer_video.py                          # 8 幕纯顶刊 1080p 视觉摘要视频 (无声+配音+SRT) 生成
+│   ├── build_topjournal_explainer_video.py                          # 双场景 1080p 视频生成 (9 幕零错读中文汇报版 + 6 幕英文顶刊 Video Abstract)
 │   └── tests/test_declared_features_and_cohort848_loader.py         # 34 项核心物理算子、否定词解析与数据一致性单元测试
 ├── 03_figures/                                                      # 8 幅 300-DPI 顶刊出版级影像组学核心图件
 │   ├── Fig1_ROC_Curves_AllComer_and_AirwaySpectrum.png              # 图 1：多模型留出 ROC 曲线与 95% Bootstrap 置信带
@@ -52,10 +52,12 @@ SingleScan_TriDim_CT_Submission_2026/
 │   └── 单次平扫胸部CT_一扫三维_顶刊投稿版论文_2026.docx                 # 嵌入全部 8 幅 300-DPI 出版图件的 Word 排版投稿稿
 ├── 05_presentation/                                                 # 纯顶刊投稿/国际学术汇报版宽屏幻灯片
 │   └── 单次平扫胸部CT_一扫三维_顶刊投稿版研究汇报_2026.pptx              # 16 页 16:9 宽屏 PPTX（完整嵌入 8 图 + 中文演讲者备注）
-├── 06_videos/                                                       # 纯顶刊投稿版 1080p 视觉摘要动态视频 (8 幕)
-│   ├── 一扫三维_平扫CT定量表型_顶刊投稿版讲解_无声版_2026.mp4           # 1080p @ 24fps 无声循环展播版 MP4
-│   ├── 一扫三维_平扫CT定量表型_顶刊投稿版讲解_配音解说版_2026.mp4        # 1080p @ 24fps 广播级中文配音解说版 MP4 (loudnorm AAC)
-│   └── 一扫三维_平扫CT定量表型_顶刊投稿版讲解_配音解说版_2026.srt        # 帧级精确同步中文字幕文件
+├── 06_videos/                                                       # 双场景 1080p 动态视频 (9 幕中文项目汇报版 + ~2.8 分钟英文顶刊 Video Abstract)
+│   ├── 一扫三维_平扫CT定量表型_顶刊投稿版讲解_无声版_2026.mp4           # 1080p @ 24fps 九幕无声循环展播版 MP4（聚类热图与 LASSO 森林独立全屏分幕）
+│   ├── 一扫三维_平扫CT定量表型_顶刊投稿版讲解_配音解说版_2026.mp4        # 1080p @ 24fps 九幕零英文缩写错读纯中文配音汇报版 MP4 (loudnorm AAC)
+│   ├── 一扫三维_平扫CT定量表型_顶刊投稿版讲解_配音解说版_2026.srt        # 九幕中文版帧级精确同步学术字幕文件
+│   ├── SingleScan_TriDim_CT_VideoAbstract_English_2026.mp4          # 1080p @ 24fps 国际顶刊投稿精简版英文 Video Abstract (~2.7–2.9 分钟，6 幕)
+│   └── SingleScan_TriDim_CT_VideoAbstract_English_2026.srt          # 英文 Video Abstract 帧级精确同步英文字幕文件
 └── legacy/                                                          # 历史演进与两版内部审稿回应完整归档（独立隔离）
     ├── README_LEGACY_ARCHIVE.md                                     # 历史版本演进与差异总说明
     ├── v0_original_pre_audit_inspirational/                         # 早期 V0 初版稿件、PPT 与视频归档 (a0647c6)
@@ -69,13 +71,13 @@ SingleScan_TriDim_CT_Submission_2026/
 
 | 评估维度 | 代表模型 / 指标 | 独立留出验证结果 | 关键统计与校准指标 |
 |---|---|---|---|
-| **全人群房颤 (`P1_I48`, `29/370`)** | `CleanBio_129` / `Nomogram-AF5` | **AUC `0.907` / `0.912`** `[0.845–0.962]` | 单一 LA 容积 `0.886`；`Age+Sex` `0.582`；Brier `0.050`，截距 `-0.07` |
-| **全人群编码呼衰 (`P4_J96`, `69/370`)** | `CleanBio_129` / `Nomogram-RH5` | **AUC `0.833` / `0.798`** `[0.735–0.855]` | 显著优于 Wells `PA/AscAo` (`0.689`, $P = 1.04 \times 10^{-5}$)；校准斜率 **`0.99`** |
-| **继发肺心病 (`P3_I27_clean`, `78/360`)** | `CleanBio_129` / 跨病种 `J47` (`n=604`) | **AUC `0.764` / `J47 = 0.906`** | 剔除 `I27.0`/`I26`；留出 `J44` 显著优于 Wells (`0.633`, $P = 0.0001$) |
-| **任一心肺失代偿 (`P5`, `157/360`)** | `CleanBio_129` (`L1-LASSO`) | **AUC `0.776`** | 较 `107D` 进一步显著提升 ($P = 0.0027$)；DCA 在 `0.05–0.70` 全区间正净获益 |
-| **早半程锁定气道谱系 (`S1`, `n=510`)** | 物理 5 → 物理 10 → `+1mm LoG` → `+Age/Sex` | **`0.741 → 0.828 → 0.902 → 0.930`** | 两级 DeLong 均显著 ($P = 4.09 \times 10^{-5}$, $P = 3.80 \times 10^{-4}$)；**留出 `BCOS` (`n=77`) = `0.495`** |
-| **亚临床 `NT-proBNP` 构念验证** | 纯平扫 CT $P_{\text{AF}}$（校正年龄/性别/eGFR/AF/HF） | **全集偏 $\rho = +0.335$** ($P = 1.03 \times 10^{-18}$) | **留出 `0-Hit` (`n=148`) 偏 $\rho = +0.210$** ($P = 0.0104$)，中位 BNP **`128 → 1,199 pg/mL`** |
-| **`cohort848` 纵向 Firth 回归边界** | 校正年龄/性别/CCI/既往住院/基线 ICD | `Q2 vs Q0` 全期心血管 `OR = 2.66` ($P = 0.0121$) | 1 年固定窗口叠加 CT 无显著增量 ($P \ge 0.47$)；`Q3` 偏低提示死亡竞争风险 |
+| **全人群房颤 (`P1_I48`, `29/370`)** | `CleanBio_129` (L1 / 集成) / `Nomogram-AF5` | **AUC `0.886` (`0.905`) / `0.912`** `[0.845–0.962]` | 单一 LA 容积 `0.886`；`Age+Sex` `0.582`；Brier `0.050`，截距 `-0.07` |
+| **全人群编码呼衰 (`P4_J96`, `69/370`)** | `CleanBio_129` (CV集成 / L1) / `Nomogram-RH5` | **AUC `0.827` (`0.832`) / `0.798`** `[0.735–0.855]` | 显著优于 Wells `PA/AscAo` (`0.689`, $\Delta = +0.138, P = 1.76 \times 10^{-5}$)；单指标 `BV5` `0.754`；校准斜率 **`0.99`** |
+| **继发肺心病 (`P3_I27_clean`, `78/360`)** | `CleanBio_129` (CV集成) / 跨病种 `J47` (`n=604`) | **AUC `0.772` / `J47 = 0.906`** | 剔除 `I27.0`/`I26`；留出 `J44` 显著优于 Wells (`0.633`, $\Delta = +0.138, P = 3.31 \times 10^{-5}$)，且较 107D 显著提升 ($P = 0.0445$) |
+| **多器官/任一失代偿 (`P6`/`P5`, `n=360`)** | `CleanBio_129` (`SoftRank` / `L1`) | **`P6 = 0.804` / `P5 = 0.768`** | `P9` 冠心病较 107D 显著提升 (`0.649 → 0.683`, $P = 0.0139$)；DCA 在 `0.05–0.70` 全区间正净获益 |
+| **早半程锁定气道谱系 (`S1`, `n=510`)** | 物理 5 → 物理 10 → `+1mm LoG` → `+Age/Sex` | **`0.741 → 0.830 → 0.903 → 0.929`** | 同束内腔 `BAR>1.0%` 支扩显著高于慢阻肺 (`1.28%` vs `0.61%`, $q = 2.75 \times 10^{-6}$)；`Nomogram-Air5 = 0.875`；**留出 `BCOS` (`n=77`) = `0.499`** |
+| **亚临床 `NT-proBNP` 构念验证** | 纯平扫 CT $P_{\text{AF}}$（校正年龄/性别/eGFR/AF/HF） | **全集偏 $\rho = +0.282$** ($P = 2.75 \times 10^{-13}$) | **留出 `0-Hit` (`n=148`) 偏 $\rho = +0.162$** ($P = 0.0497$)，中位 BNP **`125 → 223 → 414 → 1,199 pg/mL`** |
+| **`cohort848` 纵向 Firth 回归边界** | 校正年龄/性别/CCI/既往住院/基线 ICD | `Q2 vs Q0` 全期心血管 `OR = 2.25` ($P = 0.0325$) | 1 年固定窗口叠加 CT 无显著增量 ($P \ge 0.47$)；`Q3` 偏低 (`OR = 0.75`) 提示死亡竞争风险 |
 
 ---
 
@@ -96,7 +98,7 @@ SingleScan_TriDim_CT_Submission_2026/
 # 4. 生成 16 页纯顶刊宽屏研究汇报 PPTX -> 05_presentation/
 & "C:\ProgramData\miniconda3\envs\copd-radiomics\python.exe" Analysis/build_topjournal_presentation_ppt.py
 
-# 5. 生成 8 幕纯顶刊 1080p 视觉摘要视频 (无声版 + 配音解说版 + SRT) -> 06_videos/
+# 5. 生成双场景 1080p 视频 (9 幕零错读中文无声版/配音版 + ~2.8 分钟英文顶刊 Video Abstract + SRT) -> 06_videos/
 & "C:\ProgramData\miniconda3\envs\copd-radiomics\python.exe" Analysis/build_topjournal_explainer_video.py
 ```
 

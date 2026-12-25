@@ -279,7 +279,7 @@ def render_clean_figures(
     pick_v2 = [
         ("v2::BV5_TBV_pct", "P4", "Cat1 球开运算 BV5/TBV\n(呼衰 J96)", "#2b6cb0"),
         ("v2::Lobar_Airway_to_Lobe_Vol_permille_RUL", "S1", "Cat2 右上叶气道/肺叶比‰\n(J44 vs J47)", "#0d9488"),
-        ("v2::Local_Companion_BAR_gt1_pct", "S1", "Cat2 局部伴行 BAR>1.05%\n(J44 vs J47)", "#14b8a6"),
+        ("v2::Local_Companion_BAR_gt1_pct", "S1", "Cat2 同束内腔 BAR>1.0%\n(J44 vs J47)", "#14b8a6"),
         ("v2::Denoised_NonGated_CAC_Agatston", "P9", "Cat3 核平滑去噪 CAC\n(冠心病 I20-25)", "#805ad5"),
         ("orig_hu::Lung_Perc15_HU", "S1", "Cat4 原始连续HU Perc15\n(J44 vs J47)", "#3182ce"),
         ("v2::AQ_NativeTopology_WA_pct_gen3to6", "S1", "Cat5 原生树段级 WA%G3-6\n(J44 vs J47)", "#dd6b20"),
@@ -437,7 +437,7 @@ def build_manuscript_markdown(
     p15_row = t1.loc[t1["Variable"].str.startswith("Continuous-HU whole-lung Perc15")].iloc[0]
     laa_row = t1.loc[t1["Variable"].str.startswith("Continuous-HU whole-lung LAA-950")].iloc[0]
     bv5_row = t1.loc[t1["Variable"].str.startswith("V2 spherical-opening microvascular BV5")].iloc[0]
-    bar_row = t1.loc[t1["Variable"].str.startswith("V2 local companion BAR")].iloc[0]
+    bar_row = t1.loc[t1["Variable"].str.contains("BAR")].iloc[0]
     cac_row = t1.loc[t1["Variable"] == "V2 denoised non-gated CAC Agatston"].iloc[0]
 
     ep = t2.set_index("endpoint_id")

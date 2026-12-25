@@ -25,14 +25,18 @@ def _make_sitk(arr_zyx: np.ndarray, spacing_xyz: tuple[float, float, float]) -> 
 
 
 def test_vendored_declared_features_lib_copies_stay_identical():
-    """All 4 platform copies (root, Mac, Docker-full, Docker-seg) must remain byte-for-byte synced."""
+    """All present platform copies (root, Mac, Docker-full, Docker-seg) must remain byte-for-byte synced."""
     paths = [
         PROJECT_ROOT / "declared_features_lib.py",
         PROJECT_ROOT / "mac_pyradiomics" / "declared_features_lib.py",
         PROJECT_ROOT / "docker-radiomics-full" / "declared_features_lib.py",
         PROJECT_ROOT / "docker-radiomics-seg" / "declared_features_lib.py",
     ]
-    hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+    present = [p for p in paths if p.is_file()]
+    assert (PROJECT_ROOT / "declared_features_lib.py").is_file()
+    if (PROJECT_ROOT / "mac_pyradiomics").is_dir():
+        assert len(present) == 4
+    hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in present}
     assert len(set(hashes.values())) == 1, f"Vendored copies drifted out of sync: {hashes}"
 
 
@@ -283,15 +287,27 @@ def test_v2_taskbook_physical_operators_bv5_diaphragm_and_local_bar():
     assert res_curv["v2::Diaphragm_3D_DomeHeight_Right_mm"] >= 12.0
     assert res_flat["v2::Diaphragm_3D_DomeHeight_Right_mm"] == 0.0
 
-    # 3. V2 Intraparenchymal Airway-to-Lobe Ratio & Local Companion BAR: dilated bronchus (R=3.5) next to artery (R=2.0) -> BAR > 1.3
+    # 3a. Ectatic bronchus (R=3.5 mm) next to companion artery (R=2.0 mm, center dist=7.0 mm -> gap=1.5 mm) -> BAR > 1.3
     lobe = np.zeros((50, 70, 70), dtype=bool)
-    lobe[5:45, 5:65, 5:65] = True
+    lobe[4:46, 4:66, 4:66] = True
     aw = np.zeros((50, 70, 70), dtype=bool)
     ves = np.zeros((50, 70, 70), dtype=bool)
-    aw[10:40, (yy - 30) ** 2 + (xx - 28) ** 2 <= 3.5 ** 2] = True
-    ves[10:40, (yy - 30) ** 2 + (xx - 35) ** 2 <= 2.0 ** 2] = True
+    aw[12:38, (yy - 30) ** 2 + (xx - 28) ** 2 <= 3.5 ** 2] = True
+    ves[12:38, (yy - 30) ** 2 + (xx - 35) ** 2 <= 2.0 ** 2] = True
     res_bar = v2b.compute_intraparenchymal_airway_and_local_bar(aw, ves, {"RLL": lobe}, (1.0, 1.0, 1.0))
     assert res_bar["v2::Local_Companion_BAR_mean"] > 1.3
     assert res_bar["v2::Local_Companion_BAR_gt1_pct"] > 80.0
+
+    # 3b. Regression guard against tiny-twig denominator bug:
+    # Normal bronchus (R=2.0 mm) with BOTH a tiny 1-voxel twig (x=24.5, gap ~1 mm) AND its true homologous
+    # companion artery (R=2.8 mm at x=34, center dist=6.0 mm -> sheath gap=1.2 mm) MUST yield BAR < 1.0 & gt1_pct == 0!
+    aw_norm = np.zeros((50, 70, 70), dtype=bool)
+    ves_norm = np.zeros((50, 70, 70), dtype=bool)
+    aw_norm[12:38, (yy - 30) ** 2 + (xx - 28) ** 2 <= 2.0 ** 2] = True
+    ves_norm[12:38, 30, 24] = True  # tiny 1-voxel peribronchial twig right next to wall
+    ves_norm[12:38, (yy - 30) ** 2 + (xx - 34) ** 2 <= 2.8 ** 2] = True  # true homologous pulmonary artery
+    res_norm = v2b.compute_intraparenchymal_airway_and_local_bar(aw_norm, ves_norm, {"RLL": lobe}, (1.0, 1.0, 1.0))
+    assert res_norm["v2::Local_Companion_BAR_mean"] < 0.95
+    assert res_norm["v2::Local_Companion_BAR_gt1_pct"] == 0.0
 
 

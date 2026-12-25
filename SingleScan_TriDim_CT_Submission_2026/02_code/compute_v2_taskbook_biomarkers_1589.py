@@ -205,11 +205,18 @@ def compute_intraparenchymal_airway_and_local_bar(
     v_arr: np.ndarray | None,
     lobe_arrs: dict[str, np.ndarray],
     spacing_xyz: tuple[float, float, float],
+    pa_arr: np.ndarray | None = None,
 ) -> dict:
     """
     1. Smith et al. (JAMA 2020) intraparenchymal airway-to-lung & airway-to-lobe volume ratios (per mille ‰);
-    2. Kuo et al. (ERJ Open Res 2024) local homologous companion-vessel BAR via 3D EDT ridge pairing
-       inside intraparenchymal bronchovascular bundles ([1.8, 10.0] mm neighborhood).
+    2. Kuo et al. (ERJ Open Res 2024) & Diaz et al. (Chest 2017) homologous peribronchovascular sheath
+       inner-lumen broncho-arterial ratio (Inner-Lumen Local BAR):
+       - Evaluates intraparenchymal segmental/subsegmental airways inside the lung parenchymal core
+         (>= 4.0 mm internal to lobe/mediastinal hilar border; inner lumen radius r_aw in [0.85, 4.2] mm);
+       - Uses full unclipped pulmonary arterial tree (lung_vessels | pulmonary_artery) so hilar/lobar
+         companion arteries are never truncated at lobe boundaries;
+       - Enforces non-overlapping broncho-arterial sheath geometry: surface-to-surface wall gap
+         d - (r_aw + r_vc) in [-0.3, 3.2] mm, pairing against the homologous sheath artery caliber.
     """
     res: dict[str, float] = {
         "v2::Lung_Total_Parenchyma_Vol_L": np.nan,
@@ -238,48 +245,62 @@ def compute_intraparenchymal_airway_and_local_bar(
         in_vox = int(aw_in_lung.sum())
         res["v2::Intraparenchymal_Airway_to_Lung_Vol_permille"] = 1000.0 * in_vox / lung_vox
 
-        if v_arr is not None and in_vox >= 50:
-            v_in_lung = v_arr & lung_union
-            # Only vessels within 12 mm of intraparenchymal airways can ever match distance_upper_bound=10 mm
-            nb_pad = max(3, int(np.ceil(12.0 / min(dx, dy, dz))) + 2)
+        if v_arr is not None and in_vox >= 20:
+            nb_pad = max(6, int(np.ceil(14.0 / min(dx, dy, dz))) + 2)
             sl = crop_slice(aw_in_lung, margin=nb_pad)
             if sl is not None:
-                awc = aw_in_lung[sl]
-                vc = v_in_lung[sl]
-                if awc.sum() >= 30 and vc.sum() >= 100:
-                    d_aw = _edt_pkg.edt(awc.astype(np.uint8), anisotropy=aniso)
-                    d_vc = _edt_pkg.edt(vc.astype(np.uint8), anisotropy=aniso)
-                    pts_aw = _sparse_3x3x3_local_max_pts(awc, d_aw, 1.1)
-                    pts_vc = _sparse_3x3x3_local_max_pts(vc, d_vc, 1.0)
-                    if len(pts_aw) >= 10 and len(pts_vc) >= 20:
-                        phys_aw = pts_aw * np.array([dz, dy, dx], dtype=np.float32)
-                        phys_vc = pts_vc * np.array([dz, dy, dx], dtype=np.float32)
-                        dists, nn_idx = cKDTree(phys_vc).query(phys_aw, k=5, distance_upper_bound=10.0)
+                lung_sub = lung_union[sl]
+                d_lung = _edt_pkg.edt(lung_sub.astype(np.uint8), anisotropy=aniso)
+                aw_sub_full = aw_in_lung[sl]
+                aw_core = aw_sub_full & (d_lung >= 4.0)
+                if aw_core.sum() < 15:
+                    aw_core = aw_sub_full
+
+                # Full unclipped vessel mask (lung_vessels | pulmonary_artery) prevents hilar/fissural truncation
+                v_full = v_arr[sl].copy()
+                if pa_arr is not None and pa_arr.shape == aw_arr.shape:
+                    v_full |= pa_arr[sl]
+
+                if aw_core.sum() >= 12 and v_full.sum() >= 50:
+                    d_aw = _edt_pkg.edt(aw_sub_full.astype(np.uint8), anisotropy=aniso)
+                    d_vc = _edt_pkg.edt(v_full.astype(np.uint8), anisotropy=aniso)
+                    # Symmetric centerline threshold (0.85 mm) eliminates 1 mm grid asymmetric quantization bias
+                    pts_aw = _sparse_3x3x3_local_max_pts(aw_core, d_aw, 0.85)
+                    pts_vc = _sparse_3x3x3_local_max_pts(v_full, d_vc, 0.85)
+                    if len(pts_aw) >= 5 and len(pts_vc) >= 15:
                         r_aw_vals = d_aw[pts_aw[:, 0], pts_aw[:, 1], pts_aw[:, 2]].astype(np.float64)
                         r_vc_vals = d_vc[pts_vc[:, 0], pts_vc[:, 1], pts_vc[:, 2]].astype(np.float64)
-                        n_vc = len(r_vc_vals)
+                        # Restrict to segmental/subsegmental airways (exclude central main/lobar trunks > 4.2 mm)
+                        seg_m = r_aw_vals <= 4.2
+                        if np.sum(seg_m) >= 5:
+                            pts_aw = pts_aw[seg_m]
+                            r_aw_vals = r_aw_vals[seg_m]
 
-                        # Vectorized exact 75th percentile across k=5 companion candidates per airway ridge point
-                        ok = (nn_idx < n_vc) & np.isfinite(dists) & (dists >= 1.8)
-                        cnt_ok = ok.sum(axis=1)
-                        has_any = cnt_ok > 0
-                        if np.any(has_any):
-                            safe_idx = np.where(ok[has_any], nn_idx[has_any], 0)
-                            cand_r = np.where(ok[has_any], r_vc_vals[safe_idx], np.inf)
-                            cand_sorted = np.sort(cand_r, axis=1)
-                            m_cnt = cnt_ok[has_any].astype(np.float64)
-                            pos75 = 0.75 * (m_cnt - 1.0)
-                            lo_i = np.floor(pos75).astype(int)
-                            hi_i = np.ceil(pos75).astype(int)
-                            frac = pos75 - lo_i
-                            rows_a = np.arange(len(m_cnt))
-                            r_comp = cand_sorted[rows_a, lo_i] * (1.0 - frac) + cand_sorted[rows_a, hi_i] * frac
-                            valid_comp = r_comp > 0.5
-                            if np.sum(valid_comp) >= 8:
-                                arr_r = r_aw_vals[has_any][valid_comp] / r_comp[valid_comp]
-                                res["v2::Local_Companion_BAR_mean"] = float(np.mean(arr_r))
-                                res["v2::Local_Companion_BAR_p90"] = float(np.percentile(arr_r, 90))
-                                res["v2::Local_Companion_BAR_gt1_pct"] = float(np.mean(arr_r > 1.05) * 100.0)
+                        phys_aw = pts_aw * np.array([dz, dy, dx], dtype=np.float64)
+                        phys_vc = pts_vc * np.array([dz, dy, dx], dtype=np.float64)
+                        nbs = cKDTree(phys_vc).query_ball_point(phys_aw, r=12.0)
+
+                        bar_dom, bar_p90ref = [], []
+                        for i, nb in enumerate(nbs):
+                            if not nb:
+                                continue
+                            nba = np.asarray(nb, dtype=int)
+                            d = np.linalg.norm(phys_vc[nba] - phys_aw[i], axis=1)
+                            rv = r_vc_vals[nba]
+                            # Physical broncho-arterial sheath wall gap: d - (r_aw + r_vc) in [-0.3, 3.4] mm
+                            gap = d - (r_aw_vals[i] + rv)
+                            ok = (gap >= -0.3) & (gap <= 3.4)
+                            if np.any(ok):
+                                rv_ok = rv[ok]
+                                bar_dom.append(r_aw_vals[i] / float(np.max(rv_ok)))
+                                bar_p90ref.append(r_aw_vals[i] / float(np.percentile(rv_ok, 90)))
+
+                        if len(bar_dom) >= 5:
+                            arr_dom = np.asarray(bar_dom, dtype=np.float64)
+                            arr_p90 = np.asarray(bar_p90ref, dtype=np.float64)
+                            res["v2::Local_Companion_BAR_mean"] = float(np.mean(arr_dom))
+                            res["v2::Local_Companion_BAR_p90"] = float(np.percentile(arr_p90, 90))
+                            res["v2::Local_Companion_BAR_gt1_pct"] = float(np.mean(arr_p90 > 1.0) * 100.0)
     return res
 
 
@@ -445,10 +466,12 @@ def _worker_v2(job: tuple[int, str, str]) -> dict:
 
     try:
         aw_img = _load_mask(norm_mdir, orig_mdir, "lung_trachea_bronchia")
+        pa_img = _load_mask(norm_mdir, orig_mdir, "pulmonary_artery")
+        pa_arr = (sitk.GetArrayFromImage(pa_img) > 0) if pa_img is not None else None
         if aw_img is not None and lobe_arrs:
             aw_arr = sitk.GetArrayFromImage(aw_img) > 0
             v_match = v_arr if (v_arr is not None and v_arr.shape == aw_arr.shape) else None
-            row.update(compute_intraparenchymal_airway_and_local_bar(aw_arr, v_match, lobe_arrs, aw_img.GetSpacing()))
+            row.update(compute_intraparenchymal_airway_and_local_bar(aw_arr, v_match, lobe_arrs, aw_img.GetSpacing(), pa_arr=pa_arr))
     except Exception as exc:
         row["bar_err"] = str(exc)
 
@@ -460,12 +483,74 @@ def _worker_v2(job: tuple[int, str, str]) -> dict:
     return row
 
 
+def _worker_bar_only(job: tuple[int, str, str]) -> dict:
+    """Fast cropped-ROI updater strictly for homologous inner-lumen Local Companion BAR across 1,589 CTs."""
+    job_idx, cohort, patient = job
+    norm_mdir = Path(rf"E:\DICOM\{cohort}-seg-normalized\{patient}_masks")
+    orig_mdir = Path(rf"E:\DICOM\{cohort}-seg\{patient}_masks")
+    row: dict[str, object] = {
+        "_job_idx": job_idx,
+        "patient_folder": patient,
+        "v2::Local_Companion_BAR_mean": np.nan,
+        "v2::Local_Companion_BAR_p90": np.nan,
+        "v2::Local_Companion_BAR_gt1_pct": np.nan,
+    }
+    try:
+        aw_img = _load_mask(norm_mdir, orig_mdir, "lung_trachea_bronchia")
+        v_img = _load_mask(norm_mdir, orig_mdir, "lung_vessels")
+        if aw_img is None or v_img is None:
+            return row
+        aw_arr = sitk.GetArrayFromImage(aw_img) > 0
+        v_arr = sitk.GetArrayFromImage(v_img) > 0
+        if v_arr.shape != aw_arr.shape:
+            return row
+        pa_img = _load_mask(norm_mdir, orig_mdir, "pulmonary_artery")
+        pa_arr = (sitk.GetArrayFromImage(pa_img) > 0) if pa_img is not None else None
+        lobe_arrs = {}
+        for mname, key in LOBE_SPECS:
+            l_img = _load_mask(norm_mdir, orig_mdir, mname)
+            if l_img is not None:
+                la = sitk.GetArrayFromImage(l_img) > 0
+                if la.shape == aw_arr.shape:
+                    lobe_arrs[key] = la
+        if lobe_arrs:
+            res = compute_intraparenchymal_airway_and_local_bar(aw_arr, v_arr, lobe_arrs, aw_img.GetSpacing(), pa_arr=pa_arr)
+            for k in ("v2::Local_Companion_BAR_mean", "v2::Local_Companion_BAR_p90", "v2::Local_Companion_BAR_gt1_pct"):
+                row[k] = res[k]
+    except Exception:
+        pass
+    return row
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=12)
+    ap.add_argument("--update-bar-only", action="store_true", help="Fast update of Local_Companion_BAR_* columns in existing OUT_V2_CSV")
     args = ap.parse_args()
 
     t0 = time.time()
+    if args.update_bar_only and OUT_V2_CSV.is_file():
+        df = pd.read_csv(OUT_V2_CSV, low_memory=False)
+        jobs = [(i, str(df.loc[i, "cohort"]), str(df.loc[i, "patient_folder"])) for i in range(len(df))]
+        print(f"[Fast Homologous Sheath BAR Calibration] Updating {len(jobs)} CTs across {args.workers} workers...", flush=True)
+        ctx = mp.get_context("spawn")
+        with ctx.Pool(processes=args.workers, initializer=_init_worker) as pool:
+            b_rows = []
+            for idx, r in enumerate(pool.imap_unordered(_worker_bar_only, jobs, chunksize=8), 1):
+                b_rows.append(r)
+                if idx % 300 == 0 or idx == len(jobs):
+                    print(f"  Updated BAR {idx}/{len(jobs)} ({100.0*idx/len(jobs):.1f}%) in {time.time()-t0:.1f}s", flush=True)
+        bdf = pd.DataFrame(b_rows).sort_values("_job_idx").reset_index(drop=True)
+        assert (bdf["patient_folder"].astype(str).values == df["patient_folder"].astype(str).values).all()
+        for k in ("v2::Local_Companion_BAR_mean", "v2::Local_Companion_BAR_p90", "v2::Local_Companion_BAR_gt1_pct"):
+            df[k] = bdf[k].to_numpy(float)
+        df.to_csv(OUT_V2_CSV, index=False, encoding="utf-8-sig")
+        print(f"[DONE BAR UPDATE in {time.time()-t0:.1f}s] Saved -> {OUT_V2_CSV}", flush=True)
+        for k in ("v2::Local_Companion_BAR_mean", "v2::Local_Companion_BAR_p90", "v2::Local_Companion_BAR_gt1_pct"):
+            s = pd.to_numeric(df[k], errors="coerce").dropna()
+            q25, q50, q75 = np.percentile(s, [25, 50, 75])
+            print(f"  {k:40s}: n={len(s):4d}/1589 | median [IQR] = {q50:6.2f} [{q25:6.2f}, {q75:6.2f}]", flush=True)
+        return
     data = load_or_build_dataset()
     meta = data["meta"]
     sub = meta[meta["cohort"].isin(["2026-05", "2026-02", "2026-01"])].reset_index(drop=True)

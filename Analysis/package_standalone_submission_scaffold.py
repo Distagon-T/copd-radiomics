@@ -32,6 +32,8 @@ def anon_id(prefix: str, raw_val: str) -> str:
 
 
 def git_extract_file(rev: str, rel_path: str, dst: Path):
+    if dst.is_file():
+        return
     dst.parent.mkdir(parents=True, exist_ok=True)
     res = subprocess.run(
         ["git", "-C", str(ROOT), "show", f"{rev}:{rel_path}"],
@@ -95,10 +97,18 @@ def main():
         (ROOT / "normalize_ct_batch.py", PKG / "02_code" / "normalize_ct_batch.py"),
         (ROOT / "declared_features_lib.py", PKG / "02_code" / "declared_features_lib.py"),
         (ROOT / "batch_segment_normalized.py", PKG / "02_code" / "batch_segment_normalized.py"),
+        (ROOT / "Analysis" / "cohort848_dual_branch_loader.py", PKG / "02_code" / "cohort848_dual_branch_loader.py"),
+        (ROOT / "Analysis" / "recalibrate_declared_and_bar_2088.py", PKG / "02_code" / "recalibrate_declared_and_bar_2088.py"),
+        (ROOT / "Analysis" / "run_unified_three_direction_study.py", PKG / "02_code" / "run_unified_three_direction_study.py"),
+        (ROOT / "Analysis" / "export_forensic_patient_scores_and_docx.py", PKG / "02_code" / "export_forensic_patient_scores_and_docx.py"),
         (ROOT / "Analysis" / "compute_clean_anatomical_and_hu_metrics_1589.py", PKG / "02_code" / "compute_clean_anatomical_and_hu_metrics_1589.py"),
         (ROOT / "Analysis" / "compute_v2_taskbook_biomarkers_1589.py", PKG / "02_code" / "compute_v2_taskbook_biomarkers_1589.py"),
         (ROOT / "Analysis" / "run_forensic_reanalysis_p0_to_p3.py", PKG / "02_code" / "run_forensic_reanalysis_p0_to_p3.py"),
         (ROOT / "Analysis" / "run_icd_high_auc_phenotyping.py", PKG / "02_code" / "run_icd_high_auc_phenotyping.py"),
+        (ROOT / "Analysis" / "build_topjournal_radiomics_figures.py", PKG / "02_code" / "build_topjournal_radiomics_figures.py"),
+        (ROOT / "Analysis" / "build_topjournal_manuscript_and_docx.py", PKG / "02_code" / "build_topjournal_manuscript_and_docx.py"),
+        (ROOT / "Analysis" / "build_topjournal_presentation_ppt.py", PKG / "02_code" / "build_topjournal_presentation_ppt.py"),
+        (ROOT / "Analysis" / "build_topjournal_explainer_video.py", PKG / "02_code" / "build_topjournal_explainer_video.py"),
         (ROOT / "tests" / "test_declared_features_and_cohort848_loader.py", PKG / "02_code" / "tests" / "test_declared_features_and_cohort848_loader.py"),
     ]
     for src, dst in core_code:
@@ -127,7 +137,7 @@ def main():
         (ROOT / "一扫三维_平扫CT心肺表型修订版讲解_配音解说版_2026.srt", leg_v2 / "一扫三维_内部审稿回应V2讲解_配音解说版_b1b4848.srt"),
     ]
     for src, dst in v2_files:
-        if src.is_file():
+        if src.is_file() and not dst.is_file():
             shutil.copy2(src, dst)
 
     leg_v0 = PKG / "legacy" / "v0_original_pre_audit_inspirational"
@@ -139,7 +149,7 @@ def main():
         (ROOT / "四象限心肺表型动态可视化图解_配音解说版_2026.srt", leg_v0 / "四象限心肺表型动态可视化图解_V0初版_配音解说版.srt"),
     ]
     for src, dst in v0_files:
-        if src.is_file():
+        if src.is_file() and not dst.is_file():
             shutil.copy2(src, dst)
     git_extract_file("a0647c6", "docs/MANUSCRIPT_SINGLE_SCAN_THREE_AXIS_CT_2026.md", leg_v0 / "MANUSCRIPT_V0_PreAudit_a0647c6.md")
 

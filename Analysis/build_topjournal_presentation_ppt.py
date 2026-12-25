@@ -253,6 +253,7 @@ def assert_pure_topjournal_ppt(prs: Presentation):
     banned_rebuttal = [
         "法医级", "止血", "排雷", "内部审稿", "审稿人", "任务书", "回应影像专家", "伪特征", "P0 剥离",
     ]
+    banned_stale = ["78/362", "主肺动脉球形度", "446 mL", "BAR>1.05", "BAR > 1.05"]
     all_chunks = []
     for s_idx, sl in enumerate(prs.slides, 1):
         for sh in sl.shapes:
@@ -266,8 +267,8 @@ def assert_pure_topjournal_ppt(prs: Presentation):
             all_chunks.append((f"Slide {s_idx} Notes", sl.notes_slide.notes_text_frame.text))
 
     for loc, txt in all_chunks:
-        for w in banned_hyperbole + banned_rebuttal:
-            assert w not in txt, f"FATAL tone violation at {loc}: '{w}' in snippet '{txt[:80]}'"
+        for w in banned_hyperbole + banned_rebuttal + banned_stale:
+            assert w not in txt, f"FATAL tone/parity violation at {loc}: '{w}' in snippet '{txt[:80]}'"
 
 
 def build_topjournal_ppt():
@@ -332,8 +333,10 @@ def build_topjournal_ppt():
     # 4 Headline KPI Cards
     kpis = [
         ("1,589 例", "单中心三批次三维平扫 CT", "2013–2017 · 16 靶区 + 6 大物理域\n关联 cohort848 随访与 NT-proBNP", C_CYAN),
-        (f"{r_p1['hold02_bio_ens_auc']:.3f} / {nom_af['holdout_auc']:.3f}", "留出全人群房颤 (I48) AUC", f"CleanBio_129 / 5特征 Nomogram-AF5\n0-Hit BNP 跨象限 128→1,199 pg/mL", C_PURPLE),
-        (f"{r_p4['hold02_bio_l1_auc']:.3f} / {j47['AllComer_I27clean_J44CleanBio_auc']:.3f}", "编码呼衰 (J96) & J47 跨病种", f"较 Wells PA/AscAo 显著 +0.144 (P<1e-4)\nDCA 全阈值正向临床净获益", C_GOLD),
+        (f"{r_p1['hold02_bio_ens_auc']:.3f} / {nom_af['holdout_auc']:.3f}", "留出全人群房颤 (I48) AUC",
+         f"CleanBio_129 / 5特征 Nomogram-AF5\n0-Hit BNP 跨象限 {qs['Q0_LowBoth']['BNP_med_0hit']:.0f}→{qs['Q3_HighBoth']['BNP_med_0hit']:.0f} pg/mL", C_PURPLE),
+        (f"{r_p4['hold02_bio_cvsel_auc']:.3f} / {j47['AllComer_I27clean_J44CleanBio_auc']:.3f}", "编码呼衰 (J96) & J47 跨病种",
+         f"较 Wells PA/AscAo 净增 {r_p4['delta_bio_vs_single']:+.3f} (P={fmt_p(r_p4['p_bio_vs_single'])})\nDCA 全阈值正向临床净获益", C_GOLD),
         (f"{s2['late_auc_agesex_v2_phys10_plus_tex']:.3f} / {s2['heldout_mean_prob_BCOS_n77']:.3f}", "早半锁定气道谱系 & 留出 BCOS", f"物理 0.741→0.828→叠加 1mm LoG 0.930\n77 例留出 BCOS 自然居中于 0.495", C_TEAL),
     ]
     for i, (big_v, sub_t, desc_t, col_k) in enumerate(kpis):
@@ -372,8 +375,8 @@ def build_topjournal_ppt():
             ("完整胸主动脉掩膜保护：", "TotalSegmentator 三引擎联用并保留完整胸主动脉掩膜，防止局部心脏高分辨视野裁剪覆盖。"),
         ]),
         ("分支二：16 靶区六大物理精确生物标志物 (CleanBio_129)", C_TEAL, C_TEAL_BG, [
-            ("三维球开运算微血管 BV5/TBV：", "r5 = 1.262 mm 各向异性欧氏球开运算剥离大动脉壳层，精准量化外周肺微血管修剪。"),
-            ("分叶气道/Dysanapsis/伴行 BAR：", "五肺叶实质内气道千分比、发育不匹配比与三维中心脊线同束局部伴行支气管-动脉比 (BAR>1.05%)。"),
+            ("三维球开运算微血管 BV5/TBV：", "r5 = 1.262 mm 欧氏球开运算剥离大动脉壳层（因含分叉交界包络容积，绝对基线 ~68% 略高于中心线法，组间梯度一致）。"),
+            ("分叶气道/Dysanapsis/伴行 BAR：", "五肺叶实质内气道千分比、发育不匹配比与肺实质核心区同束伴行内腔 BAR>1.0% 扩张段占比。"),
             ("宏观心腔、大血管与 3D 膈穹窿：", "分叉层横断面 Wells PA/AscAo、隆突上 15–25 mm 气管指数 TI、原生无环树段级 WA%_G3–6 与下叶肺底 3D 膈穹窿高度。"),
         ]),
         ("分支三：IBSI 高阶纹理与临床转化 (CleanFull_2184)", C_PURPLE, C_PURPLE_BG, [
@@ -402,7 +405,9 @@ def build_topjournal_ppt():
     splits = [
         ("开发批次 2026-05 (n = 1,106)", "主诊 J47 支扩 604 例 · J44 慢阻肺 493 例\n全部特征筛选、L1-LASSO 与列线图权重锁定", C_NAVY),
         ("内部留出批次 1 · 2026-02 (n = 383)", "全人群 J44 慢阻肺 370 例（训练全程零接触）\n主评估 ROC、DCA 净获益、校准度与 0-Hit BNP", C_TEAL),
-        ("内部留出批次 2 · 2026-01 (n = 100)", "全人群 J44 慢阻肺 98 例（二次跨批次稳健复核）\n房颤 AUC 0.867 · 肺心病 0.713 · 任一失代偿 0.764", C_STEEL),
+        ("内部留出批次 2 · 2026-01 (n = 100)",
+         f"全人群 J44 慢阻肺 98 例（二次跨批次稳健复核）\n房颤 AUC {r_p1['hold01_bio_ens_auc']:.3f} · 肺心病 {r_p3['hold01_bio_ens_auc']:.3f} · 任一失代偿 {r_p5['hold01_bio_ens_auc']:.3f}",
+         C_STEEL),
         ("随访与生化子集 cohort848 (n = 848)", "关联基线 NT-proBNP/eGFR/CCI 与病案再住院\nFirth 惩罚回归 + >30d 地标 + >365d 随访对照", C_PURPLE),
     ]
     for i, (st_t, st_b, col_s) in enumerate(splits):
@@ -479,13 +484,19 @@ def build_topjournal_ppt():
         highlight_rows={0, 2, 4, 6, 7}
     )
 
-    add_card(s4, Inches(0.42), Inches(6.08), Inches(12.48), Inches(0.92), "核心物理发现提炼", C_TEAL, C_TEAL_BG, title_size=10.0)
+    bv5_r0 = t2a[(t2a["v2_feature"] == "v2::BV5_TBV_pct") & (t2a["holdout_endpoint"].str.contains("J96"))].iloc[0]
+    rul_r0 = t2a[t2a["v2_feature"] == "v2::Lobar_Airway_to_Lobe_Vol_permille_RUL"].iloc[0]
+    bar_r0 = t2a[t2a["v2_feature"] == "v2::Local_Companion_BAR_gt1_pct"].iloc[0]
+    ao_r0 = t2a[t2a["v2_feature"] == "v2::Denoised_ThoracicAorta_Calc_Volume_mm3"].iloc[0]
+    dia_r0 = t2a[t2a["v2_feature"] == "v2::Diaphragm_3D_DomeHeight_Mean_mm"].iloc[0]
+
+    add_card(s4, Inches(0.42), Inches(6.08), Inches(12.48), Inches(0.92), "核心物理发现提炼（全队列与留出单变量实算）", C_TEAL, C_TEAL_BG, title_size=10.0)
     add_tb(s4, Inches(0.56), Inches(6.42), Inches(12.2), Inches(0.52),
-           "① 球开运算外周微血管 BV5/TBV 单指标预测留出编码呼衰 J96 达 AUC 0.758 (q=1.31×10⁻¹⁰)；  "
-           "② 右上叶实质内气道/肺叶千分比与三维局部伴行 BAR>1.05% 晚半程鉴别 J44/J47 分别达 0.780 与 0.678；  "
-           "③ 核平滑胸主动脉壁钙化体积识别冠心病达 0.600 (q=0.0046)，三维膈穹窿高度预测呼衰达 0.629 (q=0.0017)。",
-           size=9.2, color=C_NAVY, line_spacing=1.22)
-    add_notes(s4, "表 2 总结了六大物理精确生物标志物域在完全未接触留出验证集上的单变量判别效能。经欧氏球开运算剔除大动脉外壳后，外周微血管占比 BV5/TBV 单指标即可在留出批次 2026-02 上以 0.758 的 AUC 预测呼吸衰竭；肺实质内分叶气道千分比与同束伴行 BAR 在晚半程鉴别慢阻肺与支扩同样高度显著。")
+           f"① 球开运算外周微血管 BV5/TBV 单指标预测留出编码呼衰 J96 达 AUC {bv5_r0['v2_holdout_auc']:.3f} (q={fmt_p(bv5_r0['v2_bh_fdr_q'])})；  "
+           f"② 右上叶实质内气道/肺叶千分比与同束伴行内腔 BAR>1.0% 晚半程鉴别 J44/J47 分别达 {rul_r0['v2_holdout_auc']:.3f} 与 {bar_r0['v2_holdout_auc']:.3f}（支扩显著高于慢阻肺）；  "
+           f"③ 核平滑胸主动脉壁钙化识别冠心病达 {ao_r0['v2_holdout_auc']:.3f} (q={fmt_p(ao_r0['v2_bh_fdr_q'])})，三维膈穹窿高度预测呼衰达 {dia_r0['v2_holdout_auc']:.3f}。",
+           size=9.1, color=C_NAVY, line_spacing=1.22)
+    add_notes(s4, f"表 2 总结了六大物理精确生物标志物域在完全未接触留出验证集上的单变量判别效能。经欧氏球开运算剔除大动脉外壳后，外周微血管占比 BV5/TBV 单指标即可在留出批次 2026-02 上以 {bv5_r0['v2_holdout_auc']:.3f} 的 AUC 预测呼吸衰竭；肺实质内分叶气道千分比与同束伴行内腔 BAR>1.0% 在晚半程鉴别慢阻肺与支扩同样高度显著。")
 
     # =========================================================================
     # SLIDE 5: Multi-Model Holdout ROC Curves (Fig 1)
@@ -500,14 +511,14 @@ def build_topjournal_ppt():
 
     # Right 4 highlight cards
     roc_cards = [
-        ("A. 全人群房颤 (P1_I48)", C_PURPLE, C_PURPLE_BG,
-         f"CleanBio_129 留出 AUC = {r_p1['hold02_bio_ens_auc']:.3f}\n床旁 Nomogram-AF5 = {nom_af['holdout_auc']:.3f} [0.845–0.962]\n显著超越 Age+Sex (0.582, P<10⁻⁹)"),
-        ("B. 全人群编码呼衰 (P4_J96)", C_RED, C_RED_BG,
-         f"CleanBio_129 留出 AUC = {r_p4['hold02_bio_l1_auc']:.3f}\n床旁 Nomogram-RH5 = {nom_rh['holdout_auc']:.3f} (含 BV5)\n较 Wells PA/AscAo (0.689) 净增 +0.144 (P<0.0001)"),
-        ("C. 继发肺心病 & J47 跨病种", C_BLUE, C_BLUE_BG,
-         f"留出 J44 I27_clean = {r_p3['hold02_bio_ens_auc']:.3f} (vs Wells +0.131)\n零再训练投射至 604 例 J47 支扩：\nI27_clean AUC = {j47['AllComer_I27clean_J44CleanBio_auc']:.3f}，J96 = {j47['AllComer_J96_J44CleanBio_auc']:.3f}"),
-        ("D. 早半程锁定气道谱系 (S1)", C_TEAL, C_TEAL_BG,
-         f"基础物理 5 指标 0.741 → 六域物理 10 指标 0.828 (P=4.09e-5)\n叠加早半锁定 1mm LoG 纹理 → 0.902\n联合 Age+Sex 达 0.930 (边际增量 P=0.0004)"),
+        (f"A. 全人群房颤 (P1_I48 · {r_p1['n_holdout02']})", C_PURPLE, C_PURPLE_BG,
+         f"CleanBio_129 (L1 / 集成) = {r_p1['hold02_bio_l1_auc']:.3f} / {r_p1['hold02_bio_ens_auc']:.3f}\n床旁 Nomogram-AF5 = {nom_af['holdout_auc']:.3f} {nom_af['holdout_ci']}\n显著超越 Age+Sex ({r_p1['hold02_agesex_auc']:.3f}, P={fmt_p(r_p1['p_bio_vs_agesex'])})"),
+        (f"B. 全人群编码呼衰 (P4_J96 · {r_p4['n_holdout02']})", C_RED, C_RED_BG,
+         f"CleanBio_129 (CV集成) = {r_p4['hold02_bio_cvsel_auc']:.3f} (L1={r_p4['hold02_bio_l1_auc']:.3f})\n床旁 Nomogram-RH5 = {nom_rh['holdout_auc']:.3f} (含 BV5)\n较 Wells ({r_p4['hold02_single_auc']:.3f}) 净增 {r_p4['delta_bio_vs_single']:+.3f} (P={fmt_p(r_p4['p_bio_vs_single'])})"),
+        (f"C. 继发肺心病 ({r_p3['n_holdout02']}) & J47 跨病种", C_BLUE, C_BLUE_BG,
+         f"留出 J44 I27_clean = {r_p3['hold02_bio_cvsel_auc']:.3f} (vs Wells {r_p3['delta_bio_vs_single']:+.3f}, P={fmt_p(r_p3['p_bio_vs_single'])})\n零再训练投射 604 例支扩：\nI27_clean = {j47['AllComer_I27clean_J44CleanBio_auc']:.3f}，J96 = {j47['AllComer_J96_J44CleanBio_auc']:.3f}"),
+        (f"D. 早半程锁定气道谱系 (S1 · n={s2['n_late_holdout']})", C_TEAL, C_TEAL_BG,
+         f"基础物理 {s2['late_auc_clean_phys5']:.3f} → 六域物理 {s2['late_auc_v2_phys10']:.3f} (P={fmt_p(s2['p_v2_phys10_over_phys5'])})\n叠加早半锁定 1mm LoG 纹理 → {s2['late_auc_v2_phys10_plus_tex']:.3f}\n联合 Age+Sex 达 {s2['late_auc_agesex_v2_phys10_plus_tex']:.3f} (边际 P={fmt_p(s2['p_tex_over_agesex_v2_phys10'])})"),
     ]
     for i, (ct, acc, bgc, txt) in enumerate(roc_cards):
         ty = Inches(1.10 + i * 1.50)
@@ -561,13 +572,13 @@ def build_topjournal_ppt():
 
     add_card(s6, Inches(0.42), Inches(5.78), Inches(6.08), Inches(1.22), "宏观大尺度终点：物理精确几何即达性能平台", C_BLUE, C_BLUE_BG, title_size=10.0)
     add_tb(s6, Inches(0.54), Inches(6.14), Inches(5.84), Inches(0.80),
-           "在 P1 房颤、P3 肺心病、P4 呼衰及 P5 任一失代偿上，CleanBio_129 较单一标尺显著提升 (P≤0.038)，且在 P5 上较 107 维进一步提升 (0.763→0.776, P=0.0027)；叠加两千维纹理无额外增益 (P>0.15)。",
-           size=8.9, color=C_TEXT, line_spacing=1.22)
+           f"在 P3 肺心病、P4 呼衰与 P6 多器官受累上，CleanBio_129 较单一标尺均显著提升 (P≤0.0495)，且在 P3 ({r_p3['hold02_p0bio_cvsel_auc']:.3f}→{r_p3['hold02_bio_cvsel_auc']:.3f}, P={fmt_p(r_p3['p_v2_vs_p0'])}) 与 P9 冠心病 ({r_p9['hold02_p0bio_cvsel_auc']:.3f}→{r_p9['hold02_bio_cvsel_auc']:.3f}, P={fmt_p(r_p9['p_v2_vs_p0'])}) 上较 107 维进一步显著提升；叠加两千维纹理无额外增益 (P>0.15)。",
+           size=8.8, color=C_TEXT, line_spacing=1.22)
 
     add_card(s6, Inches(6.82), Inches(5.78), Inches(6.08), Inches(1.22), "肺实质-管周微结构终点：物理 + 1.0 mm LoG 双重叠加", C_TEAL, C_TEAL_BG, title_size=10.0)
     add_tb(s6, Inches(6.94), Inches(6.14), Inches(5.84), Inches(0.80),
-           "在早半程锁定气道谱系 S1 上，六域物理先使 CleanBio_129 较 107 维显著提升 (0.898→0.916, P=0.0054)，叠加 1.0 mm LoG 纹理进一步达 0.929–0.930；同时客观披露 P2/P7/P8/P9 的编码与平扫物理上限。",
-           size=8.9, color=C_TEXT, line_spacing=1.22)
+           f"在早半程锁定气道谱系 S1 上，六域物理先使 CleanBio_129 较 107 维显著提升 ({r_s1['hold02_p0bio_cvsel_auc']:.3f}→{r_s1['hold02_bio_cvsel_auc']:.3f}, P={fmt_p(r_s1['p_v2_vs_p0'])})，叠加 1.0 mm LoG 纹理进一步达 {r_s1['hold02_full_ens_auc']:.3f}–{s2['late_auc_agesex_v2_phys10_plus_tex']:.3f}；同时客观披露弱信号终点的物理上限。",
+           size=8.8, color=C_TEXT, line_spacing=1.22)
     add_notes(s6, "表 3 全景呈现了 9 项全人群主终点和气道连续谱终点的留出消融结果。我们清晰地观察到尺度依赖规律：心腔和大血管相关宏观心肺并发症仅用 129 维物理精确解剖指标即达判别上限，而肺实质和管周微结构连续谱则从物理六域与 1.0 mm LoG 空间纹理中获得双重统计显著增益。")
 
     # =========================================================================
@@ -582,13 +593,13 @@ def build_topjournal_ppt():
                     Inches(0.38), Inches(1.10), Inches(8.76), Inches(5.92))
 
     q_cards = [
-        ("三维耦合规律 (实测 ρ = 0.32)", C_NAVY, C_WHITE,
+        (f"三维耦合规律 (实测 ρ = {ax_cor['Holdout_2026_02']['spearman_rho']:.2f})", C_NAVY, C_WHITE,
          f"P_RH 与 P_AF 呈中度正相关（留出 ρ = {ax_cor['Holdout_2026_02']['spearman_rho']:.2f}），采用双轴独立校准概率坐标而非独立假设合并公式，数学严格自洽。"),
         ("四象限精准临床分流 (n = 370)", C_AMBER, C_AMBER_BG,
-         f"Q0 双低 (n=238)：任一受累仅 {qs['Q0_LowBoth']['AnyHit_02_pct']:.0f}%，房颤 {qs['Q0_LowBoth']['I48_02_pct']:.1f}%\n"
-         f"Q1 右心主导 (n=95)：呼衰 {qs['Q1_HighRH_Only']['J96_02_pct']:.1f}%、肺心病 {qs['Q1_HighRH_Only']['I27_02_pct']:.1f}%\n"
-         f"Q2 左房主导 (n=15)：房颤富集至 {qs['Q2_HighAF_Only']['I48_02_pct']:.1f}%，呼衰 0.0%\n"
-         f"Q3 双高危 (n=22)：任一受累 {qs['Q3_HighBoth']['AnyHit_02_pct']:.0f}%，双轴受累重叠"),
+         f"Q0 双低 (n={qs['Q0_LowBoth']['n_02']})：任一受累仅 {qs['Q0_LowBoth']['AnyHit_02_pct']:.0f}%，房颤 {qs['Q0_LowBoth']['I48_02_pct']:.1f}%\n"
+         f"Q1 右心主导 (n={qs['Q1_HighRH_Only']['n_02']})：呼衰 {qs['Q1_HighRH_Only']['J96_02_pct']:.1f}%、肺心病 {qs['Q1_HighRH_Only']['I27_02_pct']:.1f}%\n"
+         f"Q2 左房主导 (n={qs['Q2_HighAF_Only']['n_02']})：房颤富集至 {qs['Q2_HighAF_Only']['I48_02_pct']:.1f}%，呼衰 {qs['Q2_HighAF_Only']['J96_02_pct']:.1f}%\n"
+         f"Q3 双高危 (n={qs['Q3_HighBoth']['n_02']})：任一受累 {qs['Q3_HighBoth']['AnyHit_02_pct']:.0f}%，双轴受累重叠"),
         ("留出 BCOS 自然居中定位 (n = 77)", C_TEAL, C_TEAL_BG,
          f"未参与训练的 77 例重叠综合征预测均值 {s2['heldout_mean_prob_BCOS_n77']:.3f}，精准坐落于纯 J47 ({s2['late_mean_prob_pure_J47']:.3f}) 与纯 J44 ({s2['late_mean_prob_pure_J44']:.3f}) 正中。"),
         ("临床决策曲线分析 (DCA Net Benefit)", C_RED, C_RED_BG,
@@ -600,7 +611,7 @@ def build_topjournal_ppt():
         add_card(s7, Inches(9.28), Inches(y_off), Inches(3.66), h_box, ct, acc, bgc, title_size=9.5)
         add_tb(s7, Inches(9.40), Inches(y_off + 0.38), Inches(3.44), h_box - Inches(0.44), txt, size=8.4, color=C_TEXT, line_spacing=1.20)
 
-    add_notes(s7, "图 2 展示了二维心肺表型四象限、慢性气道连续谱密度与临床决策曲线分析。在留出批次 370 例慢阻肺患者中，Q1 右心主导象限富集呼吸衰竭与肺心病，Q2 左房主导象限房颤率达 66.7% 而呼衰率为 0；同时 DCA 决策曲线在广泛临床阈值区间内证实了模型的真实临床净获益。")
+    add_notes(s7, f"图 2 展示了二维心肺表型四象限、慢性气道连续谱密度与临床决策曲线分析。在留出批次 370 例慢阻肺患者中，Q1 右心主导象限富集呼吸衰竭与肺心病，Q2 左房主导象限房颤率达 {qs['Q2_HighAF_Only']['I48_02_pct']:.1f}% 而呼衰率为 {qs['Q2_HighAF_Only']['J96_02_pct']:.1f}%；同时 DCA 决策曲线在广泛临床阈值区间内证实了模型的真实临床净获益。")
 
     # =========================================================================
     # SLIDE 8: Feature Correlation Clustered Heatmap & 6-Domain Matrix (Fig 4)
@@ -640,7 +651,7 @@ def build_topjournal_ppt():
         ("编码呼衰 (P4_J96 · 30 项非零)", C_RED, C_RED_BG,
          "三维 PA/Ao 容积比 (β=+0.429)、RV/LV (β=+0.396)、3D 膈穹窿高度 (β=-0.308) 与中细血管 BV5–10 (β=+0.262) 均 4–5/5 折稳定入选。"),
         ("心房颤动 (P1_I48 · 仅 7 项非零)", C_PURPLE, C_PURPLE_BG,
-         "高度稀疏！左心房三维容积以 β=+1.502 (5/5 折) 居绝对主导地位，辅以三维心胸比 CTR 与主肺动脉球形度微调校准。"),
+         "高度稀疏！左心房三维容积以 β=+1.502 (5/5 折) 居绝对主导地位，辅以三维心胸比 CTR 与胸主动脉三维球形度微调校准。"),
         ("继发肺心病 (P3_I27_clean · 56 项)", C_BLUE, C_BLUE_BG,
          "右室/左室容积比 (β=+0.609, 5/5 折)、肺血管迂曲度 (β=+0.373)、连续 HU Perc15 (β=-0.342) 与 3D 膈穹窿高度 (β=-0.334) 协同驱动。"),
         ("气道连续谱 (S1 · 20 项非零)", C_AMBER, C_AMBER_BG,
@@ -670,7 +681,7 @@ def build_topjournal_ppt():
         (f"Nomogram-AF5 · 留出 AUC = {nom_af['holdout_auc']:.3f}", C_PURPLE, C_PURPLE_BG,
          f"95% CI {nom_af['holdout_ci']} | Brier = {nom_af['holdout_brier']:.3f}\nCox 校准截距 = {nom_af['cal_intercept']:+.2f}（超越 129 维集成）\n输入：LA + RA + CTR + LV + 左室心肌球形度"),
         (f"Nomogram-Air5 · 晚半程 AUC = {nom_air['holdout_auc']:.3f}", C_TEAL, C_TEAL_BG,
-         f"95% CI {nom_air['holdout_ci']} | Brier = {nom_air['holdout_brier']:.3f}\n单纹理 + 4 项物理即保住高维 95% 效能\n输入：连续HU LAA-950 + 右上叶气道‰ + 伴行BAR + Pi10 + LoG方差"),
+         f"95% CI {nom_air['holdout_ci']} | Brier = {nom_air['holdout_brier']:.3f}\n单纹理 + 4 项物理即保住高维 95% 效能\n输入：连续HU LAA-950 + 右上叶气道‰ + 同束内腔BAR + Pi10 + LoG方差"),
         ("闭式方程透明部署价值", C_NAVY, C_WHITE,
          "3 条闭式对数几率方程完整公开于附录 A，支持 PACS/RIS 后处理工作站无黑盒毫秒级实时出报告，临床医师可逐项追溯积分来源。"),
     ]
@@ -679,7 +690,7 @@ def build_topjournal_ppt():
         add_card(s10, Inches(9.40), ty, Inches(3.54), Inches(1.38), ct, acc, bgc, title_size=9.4)
         add_tb(s10, Inches(9.52), ty + Inches(0.40), Inches(3.32), Inches(0.92), txt, size=8.3, color=C_TEXT, line_spacing=1.20)
 
-    add_notes(s10, "为了突破高维组学模型的临床落地瓶颈，图 3 构建了三轴 15 特征极简临床床旁列线图。仅用 5 项物理指标，Nomogram-AF5 在留出集上取得 0.912 的 AUC 和 0.050 的极低 Brier 分数，Nomogram-RH5 预测呼吸衰竭达 0.798 且校准斜率达 0.99，Nomogram-Air5 晚半程气道鉴别达 0.872，实现了极佳的性能与可解释性平衡。")
+    add_notes(s10, f"为了突破高维组学模型的临床落地瓶颈，图 3 构建了三轴 15 特征极简临床床旁列线图。仅用 5 项物理指标，Nomogram-AF5 在留出集上取得 {nom_af['holdout_auc']:.3f} 的 AUC 和 {nom_af['holdout_brier']:.3f} 的极低 Brier 分数，Nomogram-RH5 预测呼吸衰竭达 {nom_rh['holdout_auc']:.3f} 且校准斜率达 {nom_rh['cal_slope']:.2f}，Nomogram-Air5 晚半程气道鉴别达 {nom_air['holdout_auc']:.3f}，实现了极佳的性能与可解释性平衡。")
 
     # =========================================================================
     # SLIDE 11: Real 3D CT Four-Quadrant Clinical Atlas (Fig 6)
@@ -692,11 +703,13 @@ def build_topjournal_ppt():
     add_picture_fit(s11, FIG_DIR / "Fig6_Real_CT_FourQuadrant_Cardiac_PA_Atlas.png",
                     Inches(0.40), Inches(1.06), Inches(12.52), Inches(5.06))
 
+    rc02 = etio["representative_cases_2026_02"]
+    c0, c1, c2, c3 = rc02["Q0_LowBoth"], rc02["Q1_HighRH_Only"], rc02["Q2_HighAF_Only"], rc02["Q3_HighBoth"]
     tri_items = [
-        ("Q0 双低代偿型", "LA 48 / RA 48 mL，PA/AscAo 0.71，BV5 75.1%，BNP 80 → 维持呼吸科常规随访。", C_BLUE),
-        ("Q1 右心-呼衰主导", "严重肺气肿 (LAA950 43.6%)，RV/LV 2.91，PA/AscAo 0.97，LA 仅 45 mL → 优先通气与肺动脉压评估。", C_AMBER),
-        ("Q2 左房-房颤主导", "LA 显著扩大至 269 mL、RA 239 mL，肺气肿轻 (15.2%) → 触发 12 导联/Holter 心电图与经胸心超。", C_PURPLE),
-        ("Q3 双高危共病型", "LA 328 / RA 446 mL，PA/AscAo 1.10，BV5 锐减至 57.6% → 启动呼吸-心内多学科联合管理。", C_RED),
+        ("Q0 双低代偿型", f"LA {c0['LA_mL']:.0f} / RA {c0['RA_mL']:.0f} mL，PA/AscAo {c0['PA_AscAo']:.2f}，BV5 {c0['V2_BV5_pct']:.1f}% → 维持呼吸科常规随访。", C_BLUE),
+        ("Q1 右心-呼衰主导", f"肺气肿 {c1['LAA950_pct']:.1f}%，RV/LV {c1['RV_LV']:.2f}，PA/AscAo {c1['PA_AscAo']:.2f}，LA 仅 {c1['LA_mL']:.0f} mL → 优先通气与肺动脉压评估。", C_AMBER),
+        ("Q2 左房-房颤主导", f"LA 显著扩大至 {c2['LA_mL']:.0f} / RA {c2['RA_mL']:.0f} mL，肺气肿轻 ({c2['LAA950_pct']:.1f}%) → 触发心电图/Holter 与经胸心超。", C_PURPLE),
+        ("Q3 双高危共病型", f"双房扩大 LA {c3['LA_mL']:.0f} / RA {c3['RA_mL']:.0f} mL，PA/AscAo {c3['PA_AscAo']:.2f}，BNP {c3['NTproBNP']:.0f} → 启动呼吸-心内多学科共管。", C_RED),
     ]
     for i, (qt, qb, qcol) in enumerate(tri_items):
         lx = Inches(0.40 + i * 3.16)
@@ -724,7 +737,7 @@ def build_topjournal_ppt():
         ("肺气肿型慢阻肺极 (P_Air = 0.94)", C_BLUE, C_BLUE_BG,
          "弥漫低衰减肺气肿占比高达 37.8% 伴显著 3D 膈穹窿低平化，实质内可追踪支气管稀少 (0.01‰)，LoG 管周边缘响应大幅减弱 (方差 8.97)。"),
         ("影像组学可解释性闭环", C_NAVY, C_WHITE,
-         "1.0 mm σ 高斯-拉普拉斯算子恰好匹配亚段支气管管壁厚度与细支气管炎微结构空间频率，从而在物理指标之上贡献独立增量 (P = 0.0004)。"),
+         f"1.0 mm σ 高斯-拉普拉斯算子恰好匹配亚段支气管管壁厚度与细支气管炎微结构空间频率，从而在物理指标之上贡献独立增量 (P = {fmt_p(s2['p_tex_over_agesex_v2_phys10'])})。"),
     ]
     for i, (ct, acc, bgc, txt) in enumerate(air_cards):
         ty = Inches(1.08 + i * 1.50)
@@ -750,16 +763,16 @@ def build_topjournal_ppt():
         ("独立于肾功能与基线心律的 BNP 关联", C_TEAL, C_TEAL_BG,
          f"全集 (n={bnp['n_with_bnp_and_egfr_all']}) 校正 Age+Sex+eGFR+AF/HF 偏 ρ = +{bnp['partial_rho_PAF_all_adj_AgeSexEGFR_AF_HF']:.3f} (P={fmt_p(bnp['partial_p_PAF_all'])})；留出集纯 CT 识别 BNP≥900 AUC = {bnp['imaging_only_auc_BNP900_hold02_PAF']:.3f}。"),
         ("0-Hit 无编码亚组 9 倍亚临床 BNP 阶梯", C_PURPLE, C_PURPLE_BG,
-         f"留出基线无任何心肺并发症编码亚组 (n={bnp['n_holdout02_zero_hit']}) 校正 eGFR 后偏 ρ = +{bnp['partial_rho_PAF_hold02_0Hit_adj_AgeSexEGFR']:.3f} (P=0.0104)，中位 BNP 跨 Q0→Q3 呈 {qs['Q0_LowBoth']['BNP_med_0hit']:.0f}→{qs['Q1_HighRH_Only']['BNP_med_0hit']:.0f}→{qs['Q2_HighAF_Only']['BNP_med_0hit']:.0f}→{qs['Q3_HighBoth']['BNP_med_0hit']:.0f} pg/mL。"),
+         f"留出基线无任何心肺并发症编码亚组 (n={bnp['n_holdout02_zero_hit']}) 校正 eGFR 后偏 ρ = +{bnp['partial_rho_PAF_hold02_0Hit_adj_AgeSexEGFR']:.3f} (P={fmt_p(bnp['partial_p_PAF_hold02_0Hit'])}), 中位 BNP 跨 Q0→Q3 呈 {qs['Q0_LowBoth']['BNP_med_0hit']:.0f}→{qs['Q1_HighRH_Only']['BNP_med_0hit']:.0f}→{qs['Q2_HighAF_Only']['BNP_med_0hit']:.0f}→{qs['Q3_HighBoth']['BNP_med_0hit']:.0f} pg/mL。"),
         ("否定词感知放射科报告与亚组稳健性", C_NAVY, C_WHITE,
-         f"剔除否定子句后与同次 CT 报告 PA 增宽 AUC={rad['PA_enlargement_auc_by_PRH']:.3f}、心影增大 AUC={rad['Cardiomegaly_auc_by_PAF']:.3f}；急性加重 (79.9%) 与稳定期 (20.0%) 均保持稳健 (AF AUC 0.915 vs 0.965)。"),
+         f"剔除否定子句后与同次 CT 报告 PA 增宽 AUC={rad['PA_enlargement_auc_by_PRH']:.3f}、心影增大 AUC={rad['Cardiomegaly_auc_by_PAF']:.3f}；急性加重 (79.9%) 与稳定期 (20.0%) 均保持稳健 (AF AUC {sens['AF_auc_acute_PRH_PAF']:.3f} vs {sens['AF_auc_stable_PAF']:.3f})。"),
     ]
     for i, (ct, acc, bgc, txt) in enumerate(val_cards):
         ty = Inches(1.10 + i * 1.50)
         add_card(s13, Inches(9.18), ty, Inches(3.76), Inches(1.38), ct, acc, bgc, title_size=9.4)
         add_tb(s13, Inches(9.30), ty + Inches(0.38), Inches(3.54), Inches(0.94), txt, size=8.1, color=C_TEXT, line_spacing=1.18)
 
-    add_notes(s13, "图 8 系统验证了本框架的病理生理构念效度。961 例住院慢阻肺中，Q1 代表重度肺气肿伴右心通气负荷通路，Q2 则代表高血压与冠心病背景下的左心共病通路。更为关键的是，在同时校正 2021 CKD-EPI 肾小球滤过率与基线房颤/心衰编码后，仅凭平扫 CT 推理的 P_AF 在基线无任何心肺编码的 0-Hit 患者中仍揭示出 128 至 1,199 pg/mL 逾 9 倍的亚临床 NT-proBNP 阶梯。")
+    add_notes(s13, f"图 8 系统验证了本框架的病理生理构念效度。961 例住院慢阻肺中，Q1 代表重度肺气肿伴右心通气负荷通路，Q2 则代表高血压与冠心病背景下的左心共病通路。更为关键的是，在同时校正 2021 CKD-EPI 肾小球滤过率与基线房颤/心衰编码后，仅凭平扫 CT 推理的 P_AF 在基线无任何心肺编码的 0-Hit 患者中仍揭示出 {qs['Q0_LowBoth']['BNP_med_0hit']:.0f} 至 {qs['Q3_HighBoth']['BNP_med_0hit']:.0f} pg/mL 逾 9 倍的亚临床 NT-proBNP 阶梯。")
 
     # =========================================================================
     # SLIDE 14: cohort848 Firth Penalized Longitudinal Evaluation (Tables 5–6)
@@ -805,11 +818,13 @@ def build_topjournal_ppt():
         rows_t6p, col_widths=[2.2, 1.1, 0.9, 0.95, 0.9, 2.1], font_size=7.9, header_size=8.1
     )
 
+    rr_cf_q2 = t4[(t4["subset"] == "All_cohort848_n848") & (t4["outcome"] == "cardio_event") & (t4["term"] == "Q2_vs_Q0")].iloc[0]
+    rr_r1_q3 = t4[(t4["subset"] == "All_cohort848_n848") & (t4["outcome"] == "y_resp") & (t4["term"] == "Q3_vs_Q0")].iloc[0]
     add_card(s14, Inches(8.32), Inches(4.36), Inches(4.58), Inches(2.60), "严谨随访解释与竞争风险启示", C_NAVY, C_WHITE, title_size=10.0)
     add_bullets(s14, Inches(8.44), Inches(4.74), Inches(4.34), Inches(2.14), [
-        ("名义心血管信号：", "全集全随访期 Q2 vs Q0 心血管再住院呈名义正关联 (Firth OR=2.66, P=0.0121)，经 18 项多重校正后减弱。"),
+        ("名义心血管信号：", f"全集全随访期 Q2 vs Q0 心血管再住院呈名义正关联 (Firth OR={rr_cf_q2['firth_OR']:.2f}, P={fmt_p(rr_cf_q2['p_raw'])})，经 18 项多重校正后减弱。"),
         ("1 年增量边界：", "在强临床基线（含既往住院频次）上叠加 CT 指标，1 年再住院 AUC 无显著增量 (P≥0.47)。"),
-        ("Q3 死亡竞争风险：", "病情最重的 Q3 象限 1 年记录再住院 OR 反而 <1 (0.71)，提示缺乏全因死亡日期时的院外死亡截尾效应，须以前瞻性 Fine–Gray 竞争风险队列确证。"),
+        ("Q3 死亡竞争风险：", f"病情最重的 Q3 象限 1 年记录再住院 OR 反而 <1 ({rr_r1_q3['firth_OR']:.2f})，提示缺乏全因死亡日期时的院外死亡截尾效应，须以前瞻性 Fine–Gray 竞争风险队列确证。"),
     ], size=8.6, space_after=5)
 
     add_tb(s14, Inches(0.42), Inches(6.38), Inches(7.72), Inches(0.62),
@@ -868,11 +883,11 @@ def build_topjournal_ppt():
         ("01", "物理精确六域量化解锁常规平扫 CT 多器官表型信息",
          "三维球开运算外周微血管 BV5/TBV、肺叶实质内气道千分比与局部伴行 BAR、核平滑胸主动脉钙化、原始连续 HU 肺密度、原生树段级壁厚与三维膈穹窿高度在未接触留出队列全部独立显著 (BH-FDR q 最低达 1.76×10⁻²⁵)。", C_CYAN),
         ("02", "明确宏观物理几何与 1.0 mm LoG 空间纹理的尺度互补规律",
-         "全人群零剔除留出批次上，129 维物理精确主集在房颤 (0.907)、呼衰 (0.833)、继发肺心病 (0.764) 及跨病种支扩迁移 (0.906) 上稳健领先且 DCA 全区间正净获益；早半程锁定的气道连续谱则通过物理六域 (0.741→0.828) 与 1.0 mm LoG 纹理 (→0.930) 实现两级显著跃升，使 77 例留出 BCOS 精准居中于 0.495。", C_TEAL),
+         f"全人群零剔除留出批次上，129 维物理精确主集在房颤 (L1/集成 {r_p1['hold02_bio_l1_auc']:.3f}/{r_p1['hold02_bio_ens_auc']:.3f})、呼衰 ({r_p4['hold02_bio_cvsel_auc']:.3f})、继发肺心病 ({r_p3['hold02_bio_cvsel_auc']:.3f}) 及跨病种支扩迁移 ({j47['AllComer_I27clean_J44CleanBio_auc']:.3f}) 上稳健领先且 DCA 全区间正净获益；早半程锁定的气道连续谱通过物理六域 ({s2['late_auc_clean_phys5']:.3f}→{s2['late_auc_v2_phys10']:.3f}) 与 1.0 mm LoG 纹理 (→{s2['late_auc_agesex_v2_phys10_plus_tex']:.3f}) 实现两级显著跃升，使 77 例留出 BCOS 精准居中于 {s2['heldout_mean_prob_BCOS_n77']:.3f}。", C_TEAL),
         ("03", "三轴 15 特征床旁列线图实现高校准、零冗余透明转化",
-         "Nomogram-AF5 (0.912, 截距 -0.07)、Nomogram-RH5 (0.798, 斜率 0.99) 与 Nomogram-Air5 (0.872) 将复杂高维模型浓缩为 0–100 分床旁标尺与闭式线性方程，为 PACS 后台零成本自动化部署奠定基础。", C_GOLD),
+         f"Nomogram-AF5 ({nom_af['holdout_auc']:.3f}, 截距 {nom_af['cal_intercept']:+.2f})、Nomogram-RH5 ({nom_rh['holdout_auc']:.3f}, 斜率 {nom_rh['cal_slope']:.2f}) 与 Nomogram-Air5 ({nom_air['holdout_auc']:.3f}) 将复杂高维模型浓缩为 0–100 分床旁标尺与闭式线性方程，为 PACS 后台零成本自动化部署奠定基础。", C_GOLD),
         ("04", "穿透呼吸困难症状遮蔽，提前预警亚临床左心与右心负荷",
-         "校正年龄、性别、2021 CKD-EPI eGFR 与基线心律后，纯平扫 CT 评分在基线 0-Hit 无任何心肺并发症编码患者中仍揭示出 128 → 1,199 pg/mL 逾 9 倍亚临床 NT-proBNP 阶梯，为呼吸-心内多学科精准共管提供客观影像触发器。", C_PURPLE),
+         f"校正年龄、性别、2021 CKD-EPI eGFR 与基线心律后，纯平扫 CT 评分在基线 0-Hit 无任何心肺并发症编码患者中仍揭示出 {qs['Q0_LowBoth']['BNP_med_0hit']:.0f} → {qs['Q3_HighBoth']['BNP_med_0hit']:.0f} pg/mL 逾 9 倍亚临床 NT-proBNP 阶梯，为呼吸-心内多学科精准共管提供客观影像触发器。", C_PURPLE),
     ]
     for i, (num_s, ct, cb, col_c) in enumerate(concls):
         ty = Inches(2.00 + i * 1.16)
