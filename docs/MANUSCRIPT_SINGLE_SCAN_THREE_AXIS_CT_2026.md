@@ -1,518 +1,384 @@
-# 单次平扫胸部 CT「一扫三维」定量影像表型解析慢性气道疾病连续谱与正交心肺器官失代偿：一项多队列盲态验证与跨病种零样本迁移研究
+# 单次平扫胸部 CT「一扫三维」定量影像表型评估慢性气道疾病谱系与心肺合并症：一项单中心多批次内部验证与回顾性随访研究
 
-**Single-Scan Tri-Dimensional Quantitative Non-Contrast Chest CT Phenotyping Decodes the Chronic Airway Disease Continuum and Orthogonal Cardiopulmonary Organ Decompensation: A Multi-Cohort Blind Validation and Cross-Disease Zero-Shot Transfer Study**
+**Single-Scan Tri-Dimensional Quantitative Non-Contrast Chest CT Phenotyping of the Chronic Airway Disease Spectrum and Cardiopulmonary Comorbidities: A Single-Centre Multi-Batch Internal Validation and Retrospective Follow-Up Study**
 
-**短标题（Running Title）**：单次平扫胸部 CT 一扫三维心肺-气道定量表型研究 / *Single-Scan Tri-Dimensional Quantitative Chest CT in Chronic Airway Disease*  
+**短标题（Running Title）**：平扫胸部 CT 一扫三维慢性气道与心肺表型评估 / *Single-Scan Tri-Dimensional Quantitative Chest CT in Chronic Airway Disease*  
 **资助项目（Funding）**：北京市自然科学基金-大兴创新联合基金重点项目（项目编号：**L256014**，“融合心肺影像与多维临床特征的慢性气道疾病患者心肺事件智能预测模型研究”）  
-**报告规范遵循（Reporting Guidelines）**：TRIPOD+AI（预测模型透明报告规范）、IBSI（影像生物标志物标准化倡议）
+**报告规范遵循（Reporting Guidelines）**：TRIPOD+AI（预测模型透明报告规范）[17]、IBSI（影像生物标志物标准化倡议）[13]
 
 ---
 
 ## 中文结构化摘要（Structured Abstract — Chinese）
 
 ### 背景（Background）
-慢性阻塞性肺疾病（COPD，`ICD-10: J44`）、支气管扩张症（`J47`）及其重叠综合征（`BCOS`）患者面临极高的呼吸衰竭（`J96`）、肺源性心脏病（`I27`）、心力衰竭（`I50`）与心房颤动（`I48`）等“心肺事件”风险。常规平扫胸部 CT 在临床随访中高度普及，但传统定性阅片难以同步量化导电气道树重塑、外周微血管修剪与四心腔几何重构；同时，既有胸部 CT 影像组学研究长期受困于层厚/重建核差异引发的纹理反转、体积能量特征（`Energy/TotalEnergy`）混杂以及重症气道粘液栓引发的三维骨架非随机缺失（MNAR）。本研究旨在建立一套基于单次常规平扫胸部 CT 的**「一扫三维（Single-Scan Tri-Dimensional）」**全自动定量表型体系，阐明不同解剖尺度病变与影像特征模态的匹配规律，并在多队列盲态外部验证与跨病种零样本迁移中检验其临床泛化能力。
+慢性阻塞性肺疾病（COPD，`ICD-10: J44`）、支气管扩张症（`J47`）及其重叠综合征（`BCOS`）住院患者常合并编码呼吸衰竭（`J96`）、肺源性心脏病/继发性肺动脉高压（`I27` 剔除原发性肺动脉高压 `I27.0` 与急性肺栓塞 `I26`）、心力衰竭（`I50`）及心房颤动（`I48`）。常规非心电门控平扫胸部 CT 在呼吸科住院与随访中普及率高，但其在严格剔除体积能量混杂与定义失准伪特征后，相较于年龄、性别及单一径线/心腔容积指标究竟能提供多少真实增量，尚需系统检验。
 
 ### 方法（Methods）
-本研究纳入三个独立临床队列共 **1,589 例**完成全自动 16 靶区三维分割与 100% 各向同性物理归一化的慢性结构性气道疾病住院患者平扫胸部 CT（发现队列 `2026-05` `n = 1,106`；盲态外部验证队列 I `2026-02` `n = 383`；盲态外部验证队列 II `2026-01` `n = 100`），另纳入 `2026-04` 哮喘队列（`n = 499`）作为扫描批次与编码切换阴性对照审计集，以及 `cohort848`（`n = 848`）纵向随访队列评估 1 年心肺事件预后关联。所有影像均执行**双分支物理预处理**（`1×1×1 mm³ + σ = 0.5 mm 高斯平滑 + 25-HU 固定离散化`提取 IBSI 合规纹理与几何特征；未离散化连续 HU 场提取钙化、心外膜脂肪与肺气肿物理阈值特征），并通过**零形态学腐蚀（`kernel = 0`）树干优先最大生成森林破环算法**实现 `AirQuant` 三维气道树 100% 无缺失定量恢复。严格剔除全部体积依赖能量特征后，构建四层级特征空间——**纯高阶空间纹理集**（`1,425` 维 `GLCM/GLRLM/GLSZM/GLDM/NGTDM`）、**纯物理三维生物标志物集 `Set_Bio`**（`156` 维心腔/肺血管/`AirQuant`/肺气肿）、**100% 归一化全量多模态融合集 `Set_Full_100pctNorm`**（`2,212` 维）及**极简床旁列线图集 `Nomogram-15`**（每轴 5 项零重叠指标），在严格折内去冗余与嵌套交叉验证下同步解码三大病理生理维度：**右心-呼衰轴**（肺源性右心-肺血管-高碳酸通气失代偿）、**左房-房颤轴**（共病源性左/双心房结构重构与房颤电基质）与**气道连续谱**（慢性气道疾病连续谱 `J47 — BCOS — J44` 与支扩失代偿）。
+本研究回顾性纳入同一医疗中心 2013–2017 年间按非随机批次归档的三组慢性结构性气道疾病住院患者平扫胸部 CT 共 **1,589 例**（开发批次 `2026-05` `n = 1,106`［主诊断 `J47` 支扩 `604` 例、主诊断 `J44` 慢阻肺 `493` 例、未归档主编码 `9` 例］；内部留出批次 1 `2026-02` `n = 383`［`J44` `370` 例］；内部留出批次 2 `2026-01` `n = 100`［`J44` `98` 例］），另以 `2026-04` 哮喘批次（`n = 499`）作为批次混杂审计集，并在 `cohort848` 回顾性关联随访子集（`n = 848`，涵盖 `2026-05` `482` 例与 `2026-02` `366` 例）中分析血浆 `NT-proBNP` 与再住院结局。图像预处理采用**双分支架构**：（1）先施加物理空间 `σ = 0.5 mm` 高斯抗混叠平滑、再重采样至 `1×1×1 mm³` 并行 `25-HU` 离散化（下限 `-1024 HU`），提取五肺叶（`original + LoG 1.0 mm`）、左室心肌（`original + Wavelet`）高阶空间纹理（共 `1425` 维）及 16 个 TotalSegmentator 靶区形态与一阶统计量；（2）直接从未离散化原始连续 HU 图像提取全肺及分叶 `Perc15` 与 `LAA-950%`，同时在主肺动脉分叉层面测算横断面主肺动脉/升主动脉内切管径比（Wells `PA/AscAo`）并在隆突上方 `15–25 mm` 测算真实横断面气管指数（`Coronal/Sagittal`）。彻底剔除无门控整心钙化、伪微血管占比、伪支气管动脉比、`AirQuant` 分代指标及三维管段球形度后，构建 `107` 维清洁物理生物标志物集 `CleanBio` 与 `2162` 维全特征集 `CleanFull`。以**全人群零剔除（All-Comer `J44`）**为主要终点，同时并列报告 `L1-LASSO` 与校准集成模型、配对简单基线（`Age+Sex` 及最佳单一解剖指标）DeLong 检验与校准截距/斜率；气道谱系鉴别（纯 `J44` vs 纯 `J47`）100% 仅在 `2026-05` 早半程（`n = 510`）建模并在未接触的晚半程（`n = 510`）独立验证；纵向再住院结局采用 **Firth 惩罚似然多因素逻辑回归**并执行 Benjamini–Hochberg FDR 校正、`>30` 天地标（Landmark）敏感性及 `>365` 天确认随访对照验证。
 
 ### 主要发现（Findings）
-1. **解剖尺度-特征模态匹配定律**：配对 DeLong 检验揭示，在大尺度心腔与肺血管重构主导的右心-呼衰轴 与左房-房颤轴 任务上，`156` 维纯物理集 `Set_Bio` 与 `2,212` 维全归一化组学集表现高度一致且更抗过拟合——在人口学显著高龄化（中位年龄 `78.0` 及 `81.0` 岁 vs 发现集 `66.0` 岁，$P = 1.79 \times 10^{-59}$）的盲态外部队列 `2026-02` 与 `2026-01` 上，右心-呼衰轴 预测呼衰合并肺心病（`S1_19`）的盲态 `L1-LASSO` 外部 AUC 达 **`0.945`**（集成 `0.926`），多器官心肺失代偿（`S1_20 / S1_21`）达 **`0.878–0.894`**，慢性 II 型呼衰（`J96.1`）达 **`0.891`**（外部 II `0.860`，主气管三维球形度塌陷排全模型第 1 位，$\beta_{\text{LASSO}} = -0.538$）；左房-房颤轴 预测慢阻肺合并房颤（`S1_08`）与房颤合并心衰（`S1_09`）的三队列盲态宏平均 AUC 分别达 **`0.937`**（`0.969 / 0.939 / 0.903`，最终 `L1-LASSO` 仅需 `8` 项特征）与 **`0.960`**（集成 `0.973 / 0.962 / 0.946`；`L1-LASSO` `0.974 / 0.967 / 0.925`）。相反，在毫米级管周渗出与肺实质微结构主导的气道连续谱 任务上，归一化高阶滤波纹理带来高度显著增量：全融合集区分纯 `J44` 与纯 `J47` 的盲态时间外推 AUC 从 `0.908` 显著升至 **`0.929`（$P = 0.0141$）**，并将 `77` 例留出 `BCOS` 患者自动定位于连续谱正中央（均值 `0.484`）；在 5 项床旁物理特征上叠加 1 维无泄漏 `L1-LASSO Texture Rad-Score` 使盲态 AUC 从 **`0.802` 跃升至 `0.897`（$\Delta\text{AUC} = +0.095$，DeLong $P = 1.83 \times 10^{-9}$）**。
-2. **二维正交心肺四象限风险分型**：在全量 `N = 961` 例纯 COPD 患者（零合并症剔除）中，右心-呼衰轴 与左房-房颤轴 在特征空间呈高度正交解耦（心腔与肺气肿/气道模块平均 $|\rho| = 0.129–0.161$）。锁定发现集阈值投射至盲态外部队列 `2026-02` 全员（`N = 370`）后，`Q0 双轴低危型`（`63.8%`）、`Q1 右心-呼衰主导型`（`18.1%`）、`Q2 左房-房颤主导型`（`4.3%`）与 `Q3 双心全局失代偿型`（`13.8%`）的多器官失代偿率呈 **`5.9% → 34.3% → 31.3% → 45.1%`** 陡峭阶梯；其中 `Q2` 型房颤发生率高达 **`43.8%`**（`Q0` 的 `34.4` 倍，外部 II 达 `66.7%`），但**两大盲态外部队列（`2026-02` 与 `2026-01`）的 `J96` 呼吸衰竭率均为 `0.0%`（`0 / 28`）**，而 `Q3` 型任一器官受累率高达 **`84.3%`**（全集多器官率 `51.1%`）。临床决策曲线（DCA）证实在 `8%–55%` 全风险阈值区间均显著优于年龄+性别模型。
-3. **跨病种零样本机制迁移、客观生化与前瞻性双分离预后验证**：全库 `2,088` 例真实 DICOM 切片头交叉审计证实已关联患者 **`2,057 / 2,057`（`100.00%`）零错连、零重复**，严格剔除 `50` 例跨期（`>30` 天）扫描后 9 项旗舰终点盲态 `|ΔAUC| ≤ 0.006`。仅在纯 `J44` COPD 训练的右心-呼衰轴 模型**零样本（Zero-Shot）**预测 `604` 例 `J47` 支气管扩张患者的呼衰合并肺心病（`S2_06`）、肺心病（`S2_03`）与呼吸衰竭（`S2_04`），AUC 达 **`0.984 [95% CI: 0.970–0.995]`**、**`0.930`** 与 **`0.901`**。压缩至每轴 5 项的 **15 特征线性床旁列线图**保留 **`97.0%–100.9%`** 外部判别力（右心-呼衰轴 `0.941`、零样本 `0.980`；左房-房颤轴 **`0.944–0.971`**；气道连续谱 `0.881`）。更重要的是，独立客观临床与生化验证在**零 ICD-10 循环依赖**条件下彻底证实了四象限的生物学正交性：血浆 `NT-proBNP`（`n = 645`）跨 `Q0 → Q1 → Q2 → Q3` 呈近 **10 倍阶梯跃升（`144 → 229 → 1,126 → 1,370 pg/mL`**, Kruskal $P = 1.81 \times 10^{-34}$；盲态 `2026-02` $P = 8.40 \times 10^{-12}$），单次平扫 CT 左房-房颤轴 零 ICD 预测 `NT-proBNP ≥ 900 / ≥ 1,800 pg/mL` 的 AUC 达 **`0.822 / 0.847`（盲态 `0.801 / 0.828`）**，且在纯盲态 `0-Hit` 亚临床期单纯 COPD（无任何 `J96/I27/I50/I48` 编码，`n = 150`）中仍与 `NT-proBNP` 显著正相关（$\rho = +0.315, P = 8.52 \times 10^{-5}$）；住院机械通气与放射科盲态报告呈现典型双分离（`Q1` 机械通气 `13.8%`、肺动脉增宽 `23.9%`；`Q2` 机械通气仅 `2.2%` 但心影增大 `45.7%`、胸腔积液 `41.3%`，均 $P < 10^{-9}$）；在 `cohort848`（`n = 848`）及零发现集重叠的纯盲态 `2026-02`（`n = 366`）前瞻性随访中，四象限在精确 1 年 Kaplan-Meier 曲线上显著分层（心肺事件 Log-Rank $P = 0.0029$、心血管 $P = 0.0061$、呼吸 $P = 0.0136$），且校正年龄、性别与 `CCI` 后呈现**前瞻性预后双分离**：**`Q2` 独立预测未来全期心血管事件（`aOR = 4.93 [2.38–10.19]`, $P = 1.69 \times 10^{-5}$；纯盲态 `02` `aOR = 5.15`, $P = 0.0023$，额外控制基线已知 `I48|I50` 后仍达 `aOR = 4.55`, $P = 0.0071$）及 1 年心血管事件（`aOR = 4.21`, $P = 0.020$；纯盲态 `02` `aOR = 9.92`, $P = 0.0015$），而 `Q1` 独立预测 1 年呼吸急性加重再住院（`aOR = 1.73 [1.19–2.51]`, $P = 0.004$；纯盲态 `02` `aOR = 2.60`, $P = 0.0011$，控制基线已知 `J96|I27` 后仍达 `aOR = 1.98`, $P = 0.032$）与 1 年复合心肺事件（`aOR = 1.81`, $P = 0.0015$；纯盲态 `02` `aOR = 2.70`, $P = 0.00055$）**。
+1. **基线构成与全人群主终点判别表现**：将 `2026-05` 中的 `J47` 与 `J44` 分列后可见，三批次 `J44` 患者中位年龄分别为 `74.0`、`78.0` 与 `81.0` 岁（男性占 `70.4%–71.2%`），且 `79.9%`（`768/961`）扫描于急性加重/感染住院期（`J44.1/J44.0`）。在内部留出批次 1（`2026-02` 全人群 `J44`，零灰区剔除）上：心房颤动（`P1_I48`）单靠三维左心房容积 AUC 即达 **`0.886`**，`CleanBio`（`L1-LASSO` / 校准集成）为 **`0.886` / `0.905`**（开发集 CV 选定模型相对单一左房容积 $\Delta	ext{AUC} = +0.020, P = 0.0468$；校准截距 `-0.27`、斜率 `0.78`）；肺心病/继发肺高压（`P3_I27clean`）与编码呼吸衰竭（`P4_J96`）的 `CleanBio` 留出 AUC 分别为 **`0.748` / `0.749`** 与 **`0.821` / `0.820`**，均显著高于单一横断面 Wells `PA/AscAo`（`0.633` 与 `0.689`，$P < 0.001$），而叠加强度与高阶纹理的 `CleanFull` 未带来进一步提升（`P1/P3/P4` DeLong $P > 0.15$）。相反，全人群心力衰竭（`P2_I50`：`0.641` / `0.630`）、`J44` 内合并支扩（`P7_BCOS`：`0.546` / `0.569`）及病案编码肺气肿（`P8_J43`：`0.605` / `0.617`）判别力处于中低水平，提示病案 `I50` 与 `J43` 编码存在明显漏编与表型异质性。
+2. **早半程严格锁定的气道谱系纹理增量**：在 `2026-05` 未接触的晚半程留出集（`n = 510`）上区分纯 `J44` 与纯 `J47`，`Age+Sex` 基线 AUC 为 `0.825`，5 项清洁物理指标（连续 HU `LAA-950%`、`Perc15`、上下叶肺气肿差值、全树 `Pi10` 与 `WA%`）为 `0.741`，叠加 100% 仅在早半程拟合的 `1425` 维纯纹理 `L1-LASSO` 得分后升至 **`0.891`**（$\Delta	ext{AUC} = +0.151$ `[+0.108, +0.194]`, DeLong $P = 8.07e-12$；进一步合并 `Age+Sex` 达 **`0.922`**，$\Delta	ext{AUC} = +0.052, P = 2.16e-06$），且 `77` 例留出 `BCOS` 预测概率自然居中（均值 `0.505`）。
+3. **非正交双轴相关性、同次报告一致性、多协变量校正 `NT-proBNP` 与 Firth 惩罚随访结局**：右心-呼衰轴概率 $P_{	ext{RH}}$ 与左房-房颤轴概率 $P_{	ext{AF}}$ 在临床人群中呈中度正相关（留出批次 `2026-02` Spearman $ho = 0.322, P = 2.41e-10$；总人群 $ho = 0.314$），反映住院高龄患者共同的心肺共病负荷而非统计正交。经分句级否定词剔除后，模型阈值与同次 CT 放射科报告提及肺动脉增宽（$\kappa = 0.248$，AUC `0.841`）及心影/心房增大（$\kappa = 0.410$，AUC `0.830`）具有预期的一致性。在同时校正**年龄、性别、`CKD-EPI 2021 eGFR` 及基线房颤/心衰编码**后，仅影像推理的 $P_{	ext{AF}}$ 与血浆 `NT-proBNP` 仍保持独立偏相关（全集 `n = 626` 偏 Spearman $ho = 0.318, P = 6.76e-17$；留出 `2026-02` `n = 268` 偏 $ho = 0.268, P = 7.14e-06$，预测 `NT-proBNP ≥ 900 pg/mL` 每增加 1 SD 的 Firth $	ext{OR} = 1.81\ [1.14	ext{–}2.87], P = 0.0116$；留出 `0-Hit` 无编码亚组 `n = 148` 校正年龄/性别/`eGFR` 后偏 $ho = 0.210, P = 0.0101$）。在 `cohort848` 回顾性再住院分析中，采用 Firth 惩罚回归消除稀疏样本分离膨胀并同步控制年龄、性别、`CCI`、既往 1 年住院次数及基线对应 ICD 编码后，原先未惩罚回归的高比值比显著回落：`Q2 vs Q0` 仅在全期心血管再住院呈现名义关联（`Firth OR = 2.11 [95% CI: 1.17–3.81], P = 0.0135, FDR q = 0.2438`，经 18 项多重检验校正后减弱），而 1 年心血管再住院（全集 `Firth OR = 1.89 [95% CI: 0.67–5.35], P = 0.2288, FDR q = 0.4243`；留出 `2026-02` `Firth OR = 1.92 [95% CI: 0.54–6.77], P = 0.3121, FDR q = 0.6871`）、1 年呼吸再住院（`Q1 vs Q0` 全集 `Firth OR = 1.27 [95% CI: 0.84–1.93], P = 0.2520, FDR q = 0.4243`；留出 `2026-02` `Firth OR = 1.28 [95% CI: 0.68–2.40], P = 0.4417, FDR q = 0.6871`）及全期呼吸再住院（`Firth OR = 0.86 [95% CI: 0.58–1.26], P = 0.4404, FDR q = 0.6098`）均未达统计学显著；在已含既往住院频次与基线四项 ICD 编码的 10 变量临床模型之上叠加 12 项清洁 CT 宏观指标，1 年呼吸与心血管再住院 5 折 CV AUC 分别为 `0.577` 与 `0.614`（相对临床基线 `0.569` 与 `0.589` 均无显著判别增量，DeLong $P \ge 0.47$），且双高危 `Q3` 象限呈现记录再住院率反常偏低，提示缺失全因死亡竞争风险与精确右删失日期的制约。
 
-### 结论与临床阐释（Interpretation）
-单次常规平扫胸部 CT 蕴含足以同步解码慢性气道疾病基底连续谱与正交左右心-肺血管器官失代偿的高精度定量生物标志物。遵循“宏观心肺几何抗域偏移、毫米级 `LoG` 归一化纹理捕获管周微病变”的尺度匹配原则，并落地为 3 条闭式线性方程（共 15 项指标）的床旁列线图，可在常规肺部 CT 检查中实现零额外辐射、零对比剂的自动化心肺风险四象限分诊。
-
-**关键词**：慢性阻塞性肺疾病；支气管扩张症；平扫胸部 CT；定量影像生物标志物；影像组学；心肺失代偿；心房颤动；零样本迁移
+### 结论（Interpretation）
+在严格剥离有缺陷的伪物理指标、修复连续 HU 肺密度测定并以全人群零剔除标准重估后，常规平扫胸部 CT 的心房/右心腔三维容积与主肺动脉/升主动脉比值能够稳健辅助横断面识别住院慢性气道疾病患者伴发的房颤、慢性肺血管-呼吸失代偿及亚临床 `NT-proBNP` 升高，归一化五肺叶 `1.0 mm LoG` 纹理有助于区分慢阻肺与支气管扩张实质表型；但在控制既往住院频次与基线诊断后，单纯横断面 CT 指标对 1 年再住院未提供显著独立判别增量，未来需补齐精确生存删失与死亡竞争风险登记、超声心动图/血气金标准及多中心标准核外部验证。
 
 ---
 
 ## English Structured Abstract
 
 ### Background
-Patients across the chronic structural airway disease spectrum—chronic obstructive pulmonary disease (COPD, `ICD-10: J44`), bronchiectasis (`J47`), and bronchiectasis–COPD overlap syndrome (`BCOS`)—experience substantial morbidity from cardiopulmonary decompensation, including respiratory failure (`J96`), cor pulmonale (`I27`), heart failure (`I50`), and atrial fibrillation (`I48`). Routine non-contrast chest CT encodes rich airway, pulmonary microvascular, and four-chamber cardiac information, yet clinical translation of CT radiomics has been hindered by reconstruction-kernel sensitivity, organ-volume `Energy` confounding, and mucus-plug-induced topological skeleton failures. We developed and externally validated a **Single-Scan Tri-Dimensional** quantitative CT phenotyping framework.
+Hospitalized patients with chronic obstructive pulmonary disease (`ICD-10: J44`), bronchiectasis (`J47`), and bronchiectasis–COPD overlap (`BCOS`) frequently carry concomitant respiratory failure (`J96`), secondary cor pulmonale (`I27` excluding primary pulmonary hypertension `I27.0` and pulmonary embolism `I26`), heart failure (`I50`), and atrial fibrillation (`I48`). We evaluated the intrinsic validity and incremental value of automated non-contrast chest CT phenotyping over demographics and single anatomical measurements after rigorous artifact removal.
 
 ### Methods
-We analyzed **1,589** consecutive hospitalized patients with chronic airway disease undergoing 100%-normalized 3D non-contrast chest CT across three cohorts (`2026-05` discovery, `n = 1,106`; `2026-02` blind external test I, `n = 383`; `2026-01` blind external test II, `n = 100`), alongside a negative-control asthma audit cohort (`2026-04`, `n = 499`) and a 1-year longitudinal outcome cohort (`cohort848`, `n = 848`). Dual-branch preprocessing combined `1×1×1 mm³` isotropic resampling, `σ = 0.5 mm` Gaussian smoothing, and `25-HU` fixed discretization for IBSI-compliant radiomics across 16 segmented thoracic structures with continuous-HU physical densitometry, while a zero-erosion (`kernel = 0`) trunk-priority maximum-spanning-forest cycle-breaking algorithm rescued 100% of `AirQuant` 3D airway trees. Excluding all volume-confounded `Energy/TotalEnergy` terms, we benchmarked four feature hierarchies—Pure High-Order Texture (`1,425` `GLCM/GLRLM/GLSZM/GLDM/NGTDM` features), Interpretable 3D Biophysical Markers (`Set_Bio`, `156` features), Full Normalized Multimodal Fusion (`Set_Full_100pctNorm`, `2,212` features), and a 15-Feature Bedside Nomogram (`5` non-overlapping features per axis)—across the **Right-Heart–Respiratory Failure Axis (`RH`)** (COPD-intrinsic pulmonary-vascular/right-heart/hypercapnic failure), the **Left-Atrial–AF Axis (`AF`)** (comorbidity-driven atrial remodeling/atrial fibrillation), and the **Airway Continuum (`Air`)** (`J47 — BCOS — J44` spectrum and bronchiectasis decompensation).
+We retrospectively analyzed **1,589** non-gated, non-contrast chest CTs acquired between 2013 and 2017 at a single tertiary centre across three non-random archival batches (`2026-05` development, `n = 1,106` [`604` `J47`, `493` `J44`, `9` uncoded]; `2026-02` internal holdout batch 1, `n = 383` [`370` `J44`]; `2026-01` internal holdout batch 2, `n = 100` [`98` `J44`]), an asthma audit batch (`2026-04`, `n = 499`), and a linked retrospective follow-up subset (`cohort848`, `n = 848`). Dual-branch preprocessing extracted (i) IBSI-compliant shape, first-order, and high-order texture features (`1425` texture features across 5 pulmonary lobes [`original + 1.0 mm LoG`] and left ventricular myocardium [`original + Wavelet`]) after `1×1×1 mm³` resampling and `25-HU` discretization, and (ii) continuous-HU `Perc15` and `LAA-950%` from raw undiscretized scans, alongside bifurcation-level cross-sectional Wells main pulmonary artery-to-ascending aorta diameter ratio (`PA/AscAo`) and carina-referenced (`15–25 mm` superior) cross-sectional tracheal index (`Coronal/Sagittal`). All invalid or confounded proxies (non-gated whole-heart calcium, voxel-shell `BV5`, non-homologous `BAR`, `AirQuant` generation-indexed metrics, and length-confounded 3D tracheal sphericity) were removed, leaving `107` clean physical features (`CleanBio`) and `2162` total features (`CleanFull`). Primary endpoints evaluated **all-comer `J44` patients without grey-zone exclusions**, reporting both `L1-LASSO` and calibrated ensemble models, paired DeLong comparisons against `Age+Sex` and best single anatomical markers, and Cox calibration intercept/slope. Airway spectrum (`Pure J44` vs `Pure J47`) feature selection and modeling were locked strictly within the early half of `2026-05` (`n = 510`) and tested once on the late half (`n = 510`). Readmission associations in `cohort848` were estimated via **Firth penalized logistic regression** with Benjamini–Hochberg FDR, `>30-day` landmark sensitivity, and `>365-day` confirmed-follow-up control analyses.
 
 ### Findings
-Paired DeLong tests revealed an **anatomical scale–feature modality matching law**: macro-scale cardiopulmonary decompensation (`RH` and `AF` axes) was fully captured by `156`-dimensional `Set_Bio` without high-order texture overfitting, achieving blind external `2026-02` AUCs of **`0.945`** (`L1-LASSO`; ensemble `0.926`) for dual respiratory failure + cor pulmonale (`S1_19`), **`0.878–0.894`** for multi-organ decompensation (`≥2` hits), **`0.891`** (`0.860` on `2026-01`) for chronic type II hypercapnic failure (`J96.1`, led by saber-sheath tracheal sphericity collapse, $\beta = -0.538$), and three-cohort macro-AUCs of **`0.937`** (`8`-feature `L1-LASSO`) and **`0.960`** (`0.967` on blind `2026-02`) for atrial fibrillation (`I48`) and `I48 & I50`, respectively. Conversely, normalized `1.0 mm LoG` and high-order textures significantly improved `Air` continuum discrimination (`0.908 → 0.929`, $P = 0.0141$), spontaneously centering held-out `BCOS` (`n = 77`, mean score `0.484`), while adding a leak-free out-of-fold `L1-LASSO Texture Rad-Score` to 5 physical features boosted holdout AUC from **`0.802` to `0.897` ($\Delta\text{AUC} = +0.095$, $P = 1.83 \times 10^{-9}$)**. Projecting all `N = 961` COPD patients (zero exclusions) onto the orthogonal `RH × AF` (`P_RH × P_{\text{RH}}F`) plane stratified blind external `2026-02` (`N = 370`) into four clinical quadrants (`Q0–Q3`) with multi-organ failure rates climbing from **`5.9%` (`Q0`) to `45.1%` (`Q3`, any organ hit `84.3%`)**, whereas `Q2` (left-atrial/AF dominant) exhibited **`43.8%` AF (`34.4×`)** with **`0.0%` respiratory failure (`0/28`) across both blind external cohorts (`2026-02` and `2026-01`)**. Pure-COPD `RH`-axis models transferred **zero-shot** to `604` primary `J47` bronchiectasis patients with AUCs of **`0.984` (`I27 & J96`)**, **`0.930` (`I27`)**, and **`0.901` (`J96`)**. The 15-feature linear bedside nomogram retained **`97.0%–100.9%`** of full-model external performance (`Nomogram-AF5` blind external `0.944` for AF and `0.971` for AF+HF). Raw DICOM header audit confirmed **`2,057/2,057` (`100.0%`) zero-mismatch PatientID linkage** and **`2,088/2,088` unique individuals**, with contemporaneous-CT (`≤30d`) sensitivity shifts `|ΔAUC| ≤ 0.006`. Beyond ICD codes, objective construct validation in `cohort848` (`n = 848`, including strictly blind external `2026-02` `n = 366` with zero discovery overlap) and inpatient/radiologist records (`N = 961`) demonstrated a nearly **10-fold plasma `NT-proBNP` gradient across `Q0 → Q3` (`144 → 229 → 1,126 → 1,370 pg/mL`, $P = 1.81 \times 10^{-34}$; zero-ICD `AF`-axis (`P_{\text{RH}}F`) AUC = `0.822 / 0.847` for `NT-proBNP ≥ 900 / ≥ 1,800 pg/mL`, blind `2026-02` `0.801 / 0.828`; blind subclinical `0-Hit` COPD `n = 150` Spearman $\rho = +0.315, P = 8.52 \times 10^{-5}$)** and **double-dissociated prospective prognosis** after adjusting for age, sex, and Charlson Comorbidity Index: **`Q2` independently predicted future cardiovascular events (full-history `aOR = 4.93 [2.38–10.19], P = 1.69 × 10⁻⁵`, pure blind `2026-02` `aOR = 5.15, P = 0.0023`, and `aOR = 4.55, P = 0.0071` even after additionally adjusting for baseline diagnosed `I48|I50`; 1-year `aOR = 4.21, P = 0.020`, pure blind `2026-02` `aOR = 9.92, P = 0.0015`)** with radiologist cardiomegaly (`45.7%`) and pleural effusion (`41.3%`) yet minimal mechanical ventilation (`2.2%`), whereas **`Q1` independently predicted 1-year respiratory exacerbation readmission (`aOR = 1.73 [1.19–2.51], P = 0.004`, pure blind `2026-02` `aOR = 2.60, P = 0.0011`, and `aOR = 1.98, P = 0.032` after adjusting for baseline `J96|I27`)** and 1-year composite cardiopulmonary events (`aOR = 1.81, P = 0.0015`, pure blind `2026-02` `aOR = 2.70, P = 0.00055`; 1-year Log-Rank $P = 0.0029$) alongside `13.8%` inpatient ventilation and `23.9%` radiologist pulmonary artery enlargement.
+When separated by primary diagnosis in `2026-05`, `J44` COPD patients had median ages of `74.0`, `78.0`, and `81.0` years across batches (`70.4%–71.2%` male), and `79.9%` (`768/961`) were scanned during acute exacerbation/infection admissions (`J44.1/J44.0`). On internal holdout batch 1 (`2026-02` all-comer `J44`, `n = 370`), left atrial 3D volume alone achieved an AUC of **`0.886`** for atrial fibrillation (`I48`), while `CleanBio` (`L1-LASSO` / ensemble) reached **`0.886` / `0.905`** ($\Delta	ext{AUC} = +0.020, P = 0.0468$; calibration intercept `-0.27`, slope `0.78`). For secondary cor pulmonale (`I27_clean`) and coded respiratory failure (`J96`), `CleanBio` achieved **`0.748` / `0.749`** and **`0.821` / `0.820`**, outperforming single cross-sectional Wells `PA/AscAo` (`0.633` and `0.689`, $P < 0.001$) without further gain from `CleanFull` ($P > 0.15$). Conversely, discrimination was modest for all-comer coded heart failure (`I50`: `0.641` / `0.630`), `BCOS` within `J44` (`0.546` / `0.569`), and coded emphysema (`J43`: `0.605` / `0.617`). On the untouched late half of `2026-05` (`n = 510`), adding the early-half-locked `1425`-feature texture score improved `Pure J44` vs `Pure J47` discrimination over 5 clean physical markers from `0.741` to **`0.891`** ($\Delta	ext{AUC} = +0.151, P = 8.07e-12$; `0.922` with `Age+Sex`), placing held-out `BCOS` (`n = 77`) at a mean score of `0.505`. The right-heart/respiratory score $P_{	ext{RH}}$ and left-atrial/AF score $P_{	ext{AF}}$ were moderately correlated ($ho = 0.322$ in `2026-02`). Adjusting for age, sex, `CKD-EPI 2021 eGFR`, and baseline `I48`/`I50`, imaging-only $P_{	ext{AF}}$ remained independently associated with plasma `NT-proBNP` (partial $ho = 0.318, P = 6.76e-17$; holdout `0-Hit` code-free subgroup `n = 148` partial $ho = 0.210, P = 0.0101$). In multivariable Firth regressions on `cohort848` simultaneously controlling for demographics, `CCI`, prior 1-year hospitalizations, and baseline ICD codes, sparse-cell OR inflation was eliminated: `Q2 vs Q0` showed only a nominal association with full-period cardiovascular readmission (`Firth OR = 2.11 [95% CI: 1.17–3.81], P = 0.0135, FDR q = 0.2438`) that did not survive 18-test FDR correction, while 1-year cardiovascular (`Firth OR = 1.89 [95% CI: 0.67–5.35], P = 0.2288, FDR q = 0.4243`), 1-year respiratory (`Q1 vs Q0` `Firth OR = 1.27 [95% CI: 0.84–1.93], P = 0.2520, FDR q = 0.4243`), and full-period respiratory (`Firth OR = 0.86 [95% CI: 0.58–1.26], P = 0.4404, FDR q = 0.6098`) readmissions were non-significant, and adding 12 clean CT macro-features to the 10-variable clinical + baseline-ICD model did not significantly increase 1-year readmission AUCs (5-fold CV AUCs `0.577` and `0.614`, DeLong $P \ge 0.47$).
 
 ### Interpretation
-A single routine non-contrast chest CT enables simultaneous, orthogonal risk stratification of right-sided cardiopulmonary failure, left-atrial arrhythmic remodeling, and structural airway continuum positioning, with closed-form 15-feature equations ready for PACS/HIS deployment.
-
-**Keywords**: Chronic obstructive pulmonary disease; Bronchiectasis; Non-contrast chest CT; Quantitative imaging biomarkers; Radiomics; Cardiopulmonary decompensation; Atrial fibrillation; Zero-shot transfer
-
----
-
-> [!NOTE]
-> ### 研究背景与学术增量框（Research in Context）
-> - **本研究前已知证据（Evidence before this study）**：慢性气道疾病患者的心血管与呼吸失代偿高度交织，但临床常规平扫胸部 CT 主要用于评估肺气肿与支气管壁形态。既往胸部 CT 影像组学多聚焦单一二分类终点（如急性加重或肺功能分级），常在非各向同性原图上混用体积依赖 `TotalEnergy` 特征或跨异质病种拼接未校准预测概率，跨扫描批次泛化 AUC 普遍仅 `0.55–0.68`，且缺乏跨慢阻肺与支气管扩张的统一心肺表型验证。
-> - **本研究新增核心价值（Added value of this study）**：① 在三队列 `1,589` 例 100% 物理归一化三维 CT 与 100% 拓扑破环恢复 `AirQuant` 气道树上，首次建立「一扫三维」统一框架，并通过全库 `2,088` 例真实 DICOM 切片头审计确证 `100.0%` 零错连与 `≤30` 天同期 CT 稳健性；② 严格证伪扫描年份/编码混杂与跨队列生态学假象，确立**“大尺度心肺失代偿由三维几何/微血管物理集主导、小尺度气道谱系鉴别由 `1mm LoG` 归一化高阶纹理显著赋能（$\Delta\text{AUC} = +0.095, P = 1.83 \times 10^{-9}$）”**的解剖尺度匹配定律；③ 通过客观血浆 `NT-proBNP`（10 倍阶梯，零 ICD 预测 `≥900/1800 pg/mL` AUC `0.822/0.847`）、住院机械通气、放射科盲态报告及前瞻性多因素纵向随访，首次证实右心-呼衰象限（`Q1` 独立预测 1 年呼吸住院 `aOR = 1.73`）与左房-房颤象限（`Q2` 两大盲态外部呼衰率 `0.0%`，却独立预测远期心血管事件 `aOR = 4.93`）的**双向正交双分离机制**，以及纯 COPD 到纯支扩的跨病种零样本普适性（`AUC = 0.901–0.984`）。
-> - **全部证据的临床意义（Implications of all the available evidence）**：无需注射碘对比剂、无需心电门控、无需增加辐射剂量，仅凭住院或门诊常规平扫胸部 CT 的 15 项自动提取物理/归一化指标，即可在 PACS/HIS 端同步输出慢性气道谱系定位与左右心肺失代偿四象限分诊建议。
+Clean 3D cardiac chamber volumes, cross-sectional `PA/AscAo`, continuous-HU emphysema metrics, and normalized lobar `1.0 mm LoG` textures from routine non-contrast chest CT provide transparent cross-sectional phenotyping and covariate-independent `NT-proBNP` construct validity in hospitalized chronic airway disease, whereas longitudinal prognostic evaluation requires complete right-censoring and mortality competing-risk data alongside multicentre external validation.
 
 ---
 
 ## 1. 引言（Introduction）
 
-慢性阻塞性肺疾病（COPD）、支气管扩张症（Bronchiectasis）以及两者的重叠综合征（Bronchiectasis–COPD Overlap Syndrome, `BCOS`）构成了成年人慢性结构性气道疾病的核心连续谱。近年来，呼吸病学与心血管病学交叉领域的循证研究反复证实，慢性气道疾病的致死与致残并非单纯源于肺实质通气功能下降，而是由**呼吸衰竭（`ICD-10: J96`）、肺源性心脏病与肺动脉高压（`I27`）、充血性心力衰竭（`I50`）及心房颤动（`I48`）**共同组成的**“心肺事件（Cardiopulmonary Events）”**级联失代偿所驱动。然而，在真实临床实践中，超声心动图、右心导管检查及长程动态心电图并非所有慢性气道疾病患者的常规初筛手段，导致大量隐匿性右心压力负荷过重、微血管床修剪及左心房电重构基质在急诊或住院早期被漏诊。
+慢性阻塞性肺疾病（COPD，`ICD-10: J44`）、支气管扩张症（`J47`）及两者的重叠综合征（`BCOS`）[2,11] 住院患者常伴发呼吸衰竭（`J96`）、慢性肺源性心脏病或第 3 类肺动脉高压（`I27`）[23]、心力衰竭（`I50`）[30] 与心房颤动（`I48`）[4,29]。从病因学角度看，既往大样本心脏磁共振（MESA-Lung）[27] 与超声心动图研究 [28] 表明，单纯重度肺气肿与肺过度充气主要通过肺血管床破坏与胸腔内压升高增加右心后负荷，并使左心腔受压呈偏小趋势；而慢阻肺患者临床常见的左心房扩大与心房颤动，更多反映了高龄、吸烟等共同危险因素下合并的体循环高血压、冠心病及左室舒张功能不全（如隐匿性射血分数保留型心衰 `HFpEF`）[4,25,29,30]，尽管慢阻肺急性加重期的低氧、高碳酸血症与交感激活可诱发心律失常发作 [31]。由于呼吸困难症状存在临床重叠（“诊断遮蔽”），在常规非增强（平扫）胸部 CT 上机会性量化心腔容积、中央大血管比例与肺实质-气道重塑，具有潜在的分诊辅助价值 [5,12]。
 
-相比之下，**非增强（平扫）螺旋胸部 CT** 在我国及全球慢性气道疾病初诊、急性加重评估与年度随访中具有极高的普及率。从解剖与生物物理学视角看，单次平扫胸部 CT 容积扫描同时完整覆盖了**五肺叶肺泡实质、中央主气管至第 6–8 代亚段导电气道树、肺内动脉-微血管网络、主肺动脉与升主动脉干以及四个心脏腔室与心外膜脂肪**。尽管如此，如何在大样本多批次真实世界队列中将这些多器官潜在信号转化为跨设备稳健、病理生理透明且床旁可落地的定量模型，仍面临四大方法学挑战：
+然而，将真实世界医院归档的非心电门控平扫胸部 CT 转化为可靠的定量生物标志物面临严峻的内在效度挑战：
+1. **伪特征与采集核混杂风险**：临床常规薄层肺部 CT 多采用高锐度肺/骨重建核（如 `BONE`、`B70s`），血池量子噪声高达 `±80–150 HU`；若直接套用心电门控冠脉钙化阈值（`≥130 HU`）或用三维形态学外壳近似外周微血管截面积（`BV5`）[6]，会产生严重偏离生理真实值的伪信号。同理，在 `25-HU` 离散化图像上计算肺密度分位数（`Perc15`）或将包含近端主支气管分叉的掩膜三维球形度误当作横断面“刀鞘气管指数”[10]，均会引入系统性测量失真。
+2. **解剖尺度与简单基线的增量边界**：对于心房颤动或肺心病等宏观解剖重构终点，自动分割获取的单一左心房容积或主肺动脉/升主动脉管径比（Wells `PA/AscAo`）[5] 本身已具备较强的判别力；复杂多特征或两千维高阶纹理组学是否真正优于单一透明解剖指标与人口学基线（`Age + Sex`），必须在**不剔除中间灰区患者的全人群（All-Comer）**设计下通过配对检验与校准斜率严格核验 [15,17]。
+3. **回顾性病案标签与不完整随访偏倚**：住院病案首页 ICD-10 编码并非前瞻性金标准（如 `J96` 缺乏全员动脉血气分型、`I27` 可能混入原发性肺动脉高压 `I27.0` 或肺栓塞 `I26`），且约八成住院慢阻肺 CT 采集于急性加重期（`J44.1/J44.0`），急性期液体负荷与胸水可能混入横断面心肺信号；此外，在小样本亚组（如仅数十例患者的单一象限）或缺失精确右删失日期的回顾性再住院队列中，普通极大似然逻辑回归易发生稀疏样本分离膨胀（Small-Sample Separation Bias）[32]。
 
-1. **层厚与重建核异质性引发的高阶纹理符号反转**：真实临床胸部 CT 常混合使用高锐度骨/肺算法核（如 `BONE`、`B70s`）与标准软组织核（如 `B30f`），且层厚跨度可从 `0.60 mm` 至 `5.0 mm`。在未做物理空间重采样与灰度离散化对齐的原图上提取二阶或滤波纹理，极易将高频量子噪声误判为组织异质性，导致外部队列预测方向彻底反转。
-2. **器官体积混杂与跨队列拼接生态学假象（Ecological Fallacy）**：传统 PyRadiomics 默认输出的 `firstorder_Energy` 与 `TotalEnergy` 本质上与靶器官体素总数成正比，易受患者性别与体型混杂；此外，若将患病率悬殊的不同专病队列（如低风险哮喘队列与高风险住院 COPD 队列）在留一队列交叉验证（LOCO）中直接拼接未校准概率计算汇总 AUC，会产生严重的生态学虚高假象。
-3. **重症粘液嵌塞导致的三维气道骨架非随机缺失（MNAR）**：在基于中心线骨架（如 `AirQuant` / `PTK`）的三维气道树量化中，急性加重或重度支扩患者的管腔粘液栓与部分容积穿孔会在气道分割掩膜内部形成大量拓扑孔洞（环路），触发广度优先生成树断言崩溃。由于病变越重的患者越容易计算失败，直接剔除缺失样本将引入严重的非随机缺失偏倚。
-4. **高维纹理组学与宏观物理生物标志物的边界不清**：究竟哪类临床终点仅凭器官三维宏观几何与微血管密度即可达到理论判别上限，哪类终点必须依赖多尺度空间纹理矩阵（`GLCM / GLRLM / GLSZM / GLDM / NGTDM` 及 `LoG` 滤波）才能突破瓶颈，目前尚缺乏严格受控的头对头消融证据。
-
-针对上述痛点，本研究在全面完成三队列 `1,589` 例平扫胸部 CT 双分支各向同性物理归一化与 `AirQuant` 拓扑破环 100% 恢复的基础上，提出并系统验证了**「单次平扫胸部 CT 一扫三维（Single-Scan Tri-Dimensional）」**定量表型框架：（1）**右心-呼衰轴**（肺源性右心-肺血管-高碳酸通气失代偿轴，`RH Axis`）；（2）**左房-房颤轴**（共病源性左/双心房结构重构与心房颤动电基质轴，`AF Axis`）；（3）**气道连续谱**（慢性结构性气道疾病连续谱 `J47 — BCOS — J44` 与支扩重症失代偿谱系，`Air Continuum`）。我们通过四层级特征模态头对头消融、`L1-LASSO` 非零特征谱解析、全量 COPD 零剔除二维正交四象限投射、从纯 COPD 到纯支气管扩张的**跨病种零样本（Zero-Shot）迁移**，以及 **15 特征极简临床床旁列线图**与 1 年纵向随访事件验证，构建了一套兼具方法学严谨性与即刻临床转化价值的心肺影像智能评估体系。
+为此，本研究对单中心 2013–2017 年三批次 **1,589 例**平扫胸部 CT 与 **848 例**关联随访数据进行系统性方法学重构：首先彻底剥离全部物理失准或受视野长度混杂的伪特征，修复抗混叠预处理、主动脉掩膜保护、原始连续 HU 肺气肿测定及隆突基准横断面气管/大血管测量；继而在严格区分单中心内部非随机批次划分与全人群主终点的前提下，评估**右心-呼衰轴（$P_{	ext{RH}}$）**、**左房-房颤轴（$P_{	ext{AF}}$）**与**气道连续谱（$P_{	ext{Air}}$）**相对于单一解剖指标的真实增益、双轴相关性、多协变量校正的 `NT-proBNP` 关联及 Firth 惩罚回归纵向结局。
 
 ---
 
 ## 2. 材料与方法（Materials and Methods）
 
-### 2.1 研究设计、多队列人群与伦理合规
+### 2.1 研究设计、单中心内部批次划分与人群构成
 
-本研究为多批次医院真实世界回顾性队列建模、跨时间/扫描批次盲态外部验证及纵向预后关联研究，严格遵循 **TRIPOD+AI** 报告规范。研究整体纳入四批次共计 **2,088 例**有效三维平扫胸部 CT（剔除 2 例空目录/单层定位像），按预定职责划分为三大核心建模与盲态外部验证队列（合计 **`N = 1,589`** 例慢性结构性气道疾病住院患者）、一个阴性对照反混杂审计队列及一个纵向随访子队列（研究总体技术路线与人群入排见下方流程图）：
+本研究为单中心回顾性观察性建模与内部非随机批次验证研究，遵循 **TRIPOD+AI** 报告规范 [17]。研究纳入本院 2013–2017 年间归档的四批次共 **2,088 例**唯一患者三维平扫胸部 CT（经原始 `.dcm` 切片头逐例核验 `PatientID` 与检查日期，剔除 2 例定位像/空目录；其中已建档关联的 `2,057` 例原始 DICOM `PatientID` 与医院信息系统 `患者id` 100% 一致，可复现审计构建函数见 `Analysis/compute_clean_anatomical_and_hu_metrics_1589.py` 中的 `build_dicom_header_linkage_audit_2088()`）：
 
-```mermaid
-flowchart TD
-    A["医院真实世界慢性气道疾病胸部 CT 总库<br/>(4 批次共 2,090 目录 → 剔除 2 例定位像/空目录 → 2,088 例有效 3D CT)"] --> B["阴性对照与混杂证伪审计集<br/>2026-04 哮喘队列 (n = 499, 匹配 ICD 493 例)<br/>证实 2015 年编码/管电流切换批次效应并隔离于 COPD 主模型之外"]
-    A --> C["慢性结构性气道疾病 100% 物理归一化闭环主研究人群<br/>(三队列合计 N = 1,589 例平扫 3D 胸部 CT)"]
-    C --> D1["发现与内部嵌套验证队列: 2026-05 (n = 1,106)<br/>• 主诊断 J44 慢阻肺 n = 493 (纯 J44 457 + J44主诊BCOS 36)<br/>• 主诊断 J47 支气管扩张 n = 604 (纯 J47 563 + J47主诊BCOS 41)<br/>• 气道连续谱总计 N = 1,097 (纯J47 563 / BCOS 77 / 纯J44 457)"]
-    C --> D2["盲态外部验证队列 I: 2026-02 (n = 383)<br/>• 主诊断 J44 慢阻肺 n = 370 (纯 J44 348 + BCOS 22)<br/>• 显著高龄化域偏移 (中位 78.0 岁 vs 发现集 66.0 岁)"]
-    C --> D3["盲态外部验证队列 II: 2026-01 (n = 100)<br/>• 主诊断 J44 慢阻肺 n = 98 (纯 J44 92 + BCOS 6)<br/>• 极高龄独立盲态测试集 (中位 81.0 岁)"]
-    D1 & D2 & D3 --> E["双分支各向同性预处理 + TotalSegmentator 16 靶区分割 + AirQuant k=0 破环 100% 恢复<br/>严格剔除 Energy/TotalEnergy → 四层特征集 (PureTex 1,425 / Set_Bio 156 / 100%Norm 2,212 / Nomogram 15)"]
-    E --> F1["右心-呼衰轴 (P_RH) & 左房-房颤轴 (P_{\text{RH}}F)<br/>2026-05 仅在 J44 训练 → 2026-02 & 2026-01 盲态外验<br/>全量 N = 961 零剔除二维正交四象限 (Q0–Q3) + DCA"]
-    E --> F2["气道连续谱 (P_{\text{RH}}ir: J47—BCOS—J44 & 支扩失代偿)<br/>2026-05 前半程训练 → 时间后半程盲态留出验证<br/>+ 右心-呼衰轴纯 J44 模型 → 604 例 J47 跨病种零样本迁移"]
-    D1 & D2 --> G["纵向预后外推子队列: cohort848 (n = 848: 05队列 482 + 02队列 366)<br/>验证 CT 定量表型对 1 年呼吸重入院 (27.1%) 与 1 年心血管事件 (3.7%) 的增量预测价值"]
-```
+1. **主研究三批次慢性结构性气道疾病人群（合计 `N = 1,589`，均采集于 2013–2017 年同一医院体系）**：
+   - **开发批次（`2026-05`，`n = 1,106`）**：含主诊断 `J47` 支气管扩张症 `604` 例（纯 `J47` `563` 例、`J47` 主诊合并 `J44` 的 `BCOS` `41` 例）、主诊断 `J44` 慢阻肺 `493` 例（纯 `J44` `457` 例、`J44` 主诊 `BCOS` `36` 例）以及 `9` 例未归档主诊断 ICD 的病例（不进入监督终点）。
+   - **内部非随机留出批次 1（`2026-02`，`n = 383`，含主诊断 `J44` `370` 例）与留出批次 2（`2026-01`，`n = 100`，含主诊断 `J44` `98` 例）**：两留出批次与 `2026-05` 处于同一 2013–2017 扫描年代跨度（非跨医院外部队列，亦非按日历年切分的前瞻性时间外推集），但在归档构成上以高龄住院慢阻肺为主（表 1），在本研究中严格作为训练期零接触的**单中心内部非随机留出批次（Internal Non-Random Batch Splits）**用于检验模型在同院不同归档批次上的稳定性。三批次合计包含主诊断 `J44` 慢阻肺 **`N = 961` 例**，其中 **`768` 例（`79.9%`）主诊断为急性加重或伴急性下呼吸道感染入院（`J44.1` `666` 例、`J44.0` `102` 例）**，仅 `192` 例（`20.0%`）编码为未特指慢阻肺（`J44.9`）。
+2. **批次混杂审计集（`2026-04`，`n = 499` 例哮喘影像，`493` 例匹配 `J45/J46` 编码）**：仅用于审计医院早年扫描参数与编码切换效应，不纳入慢阻肺或支扩模型训练与评价。
+3. **回顾性生化与再住院关联子集（`cohort848`，`n = 848`）**：由 `2026-05` 中的 `482` 例与 `2026-02` 中的 `366` 例 `J44` 患者组成，关联基线住院血浆 `NT-proBNP`（`n = 645` 有定量值且同步具备血清肌酐）、血清肌酐、`Charlson` 合并症指数（`CCI`）、既往 1 年住院次数及基线 CT 后医院病案系统记录的呼吸与心血管再住院事件（1 年固定窗口 `≤ 365` 天呼吸再住院 `230/848 [27.1%]`、心血管再住院 `31/848 [3.7%]`、复合心肺再住院 `254/848 [30.0%]`）。由于原始导出表未单独记录未发生再住院患者的末次存活随访确认日（`followup_end_date`）及院外死亡日期，本研究将 `1` 年固定窗口作为主要纵向评估口径，并专门设立两项偏倚控制敏感性分析：（a）**`> 30` 天地标分析（Landmark `> 30d`）**，剔除全部发生在基线 CT 后 `≤ 30` 天内的近期/同次住院关联事件（共 `41` 例，其中 `≤ 7` 天 `12` 例）；（b）**`> 365` 天确认在院随访对照分析（`n = 390`）**，仅保留 `1` 年内发生事件者（`143` 例）与首次事件发生在 `> 365` 天（从而确证其在第 365 天仍存活且未脱离本院随访体系）的确认对照者（`247` 例）。
 
-1. **发现队列（`2026-05`，`n = 1,106`）**：包含主诊断为 `J44` 慢阻肺患者 `493` 例、主诊断为 `J47` 支气管扩张症患者 `604` 例（另有 `9` 例电子病历未归档主诊断 ICD 编码，仅纳入无监督相关性审计，不进入监督分类终点）。按临床标注与全诊断编码交叉核验，共构成 `457` 例纯 `J44`（无支扩）、`563` 例纯 `J47`（无 COPD）及 `77` 例 `BCOS` 重叠综合征（合计 `1,097` 例完整覆盖慢性气道疾病连续谱）。
-2. **盲态外部验证队列 I（`2026-02`，`n = 383`）与队列 II（`2026-01`，`n = 100`）**：在模型特征筛选、超参数调优及决策阈值锁定全过程中保持**完全盲态隔离**。两队列主诊断 `J44` 慢阻肺患者分别为 `370` 例与 `98` 例，与发现队列 `493` 例合计构成 **`N = 961` 例跨三队列慢阻肺验证总人群**。
-3. **阴性对照反混杂审计队列（`2026-04`，`n = 499` 有效 CT，`493` 例匹配临床哮喘编码 `J45/J46`）**：专门用于验证扫描时间批次、管电流切换对未校准拼接模型的潜在混杂效应，严格不混入慢阻肺/支扩主模型训练集。
-4. **纵向心肺事件随访与客观生化构念子队列（`cohort848`，`n = 848`）**：由医师团队对 `2026-05`（`482` 例）与 `2026-02`（`366` 例）纯 COPD 患者进行基线实验室检验（包括血浆 `NT-proBNP`、`CRP`、`D-二聚体`、血清白蛋白、血清肌酐、生命体征、`Charlson` 合并症指数 `CCI` 及既往 1 年住院次数）与多年度再住院随访对齐，记录基线 CT 后精确 `≤ 365` 天内及全随访期的呼吸急性加重再住院（1 年 `230/848, 27.1%`；全期 `448/848, 52.8%`）、主要不良心血管事件（1 年 `31/848, 3.7%`；全期 `127/848, 15.0%`）及复合心肺事件（1 年 `254/848, 30.0%`；全期 `501/848, 59.1%`）；同时对接住院主表 `other-info.xlsx` 提取全部患者住院天数、ICU 天数、机械通气时长、特级/一级重症护理天数、入院 `Barthel ADL` 日常生活能力评分及放射科医师独立盲态 CT 报告文本（`检查印象`与`检查所见`）。
+### 2.2 双分支物理预处理、分割掩膜保护与清洁解剖/连续 HU 指标提取
 
-所有临床影像与病案首页数据在进入分析管线前均已完成去标识化脱敏处理，并通过逐例原始 `.dcm` 切片头（跳过 `DICOMDIR`）与多源临床表（`other-info.xlsx`、`2026-{01,02,05}-info.xlsx`、`cohort848.xlsx`、`myInfo.csv`、`Asthma.xlsx`）进行 100% `PatientID`、`StudyDate`、人口学及编码一致性强制审计。
+1. **抗混叠重采样与双分支灰度处理（`normalize_ct_batch.py`）**：
+   - 主研究 `1,589` 例 CT 中 `99.1%` 为高锐度肺/骨卷积核薄层扫描（层厚中位数 `0.625 mm`）。为避免降采样混叠（Aliasing），修复后的标准化管线按物理间距先施加 `σ = 0.5 mm` 三维高斯平滑，再经线性插值重采样至 `1.0 × 1.0 × 1.0 mm³` 各向同性网格：其一保存未离散化连续 HU 容积（`--save-continuous-hu`）专供物理阈值密度测定；其二以 `-1024 HU` 为锚点执行 `25-HU` 固定箱宽向下取整离散化专供 PyRadiomics 纹理提取。
+   - *历史缓存说明*：本研究使用的既有 `1,589` 例归一化纹理表（`2026-{05,02,01}_normalized_radiomics.csv`）系在原顺序（重采样后 `σ = 0.5 mm` 平滑及 `25-HU` 离散化）下统一生成；而在肺气肿与肺密度指标上，本研究 **100% 弃用 `25-HU` 离散图派生列**，全部直接从原始未离散化连续 HU NIfTI 图像提取全肺及五肺叶 `orig_hu::Lung_Perc15_HU` 与 `orig_hu::Lung_LAA950_pct`（覆盖 `1,586/1,589` 例，唯一连续值 `193` 个）。
+2. **TotalSegmentator 16 靶区分割与主动脉掩膜覆盖修复（`batch_segment_*.py`）**：
+   - 依次调用 `total`（五肺叶、完整胸主动脉、主气管、全心包络）、`lung_vessels_LEGACY`（肺内血管与支气管树）及 `heartchambers_highres`（四心腔、左室心肌、主肺动脉）。
+   - *掩膜覆盖修复（Bug A7）*：`heartchambers_highres` 默认输出的裁剪版 `aorta.nii.gz` 仅覆盖心脏周围约 `160 mm` 视野，会覆盖 `total` 引擎生成的完整胸腹主动脉。我们已在全部批处理分割脚本中加入 `_total_full_aorta.nii.gz` 自动备份与恢复逻辑；同时，针对既有分割掩膜，本研究开发了完全不受下缘长度裁剪影响的**主肺动脉分叉层面横断面 Wells 内切管径比（`PA_AscAo_Diam_Ratio`）**：在主肺动脉干与主动脉共面的中央轴位层上，通过二维连通域分离前方的升主动脉与后方的降主动脉，以二维欧氏距离变换最大内切圆直径（`2 × max EDT_2D`）测定主肺动脉干管径（中位 `29.7 mm`）与同层升主动脉管径（中位 `32.8 mm`）之比（中位 `0.901`），与三维容积比 `PA_Ao_Volume_Ratio` 并列对照。
+3. **隆突基准真实横断面气管指数（`Trachea_CrossSec_Index`）**：
+   - 鉴于 TotalSegmentator 的 `trachea` 掩膜向下延伸包含隆突下近端左右主支气管分叉，且三维管状掩膜的 `original_shape_Sphericity` 受扫描轴向长度显著混杂（与分割管段长度 Spearman $ho = -0.151, P = 1.67 	imes 10^{-9}$，而与真实横断面指数相关性仅 $ho = +0.149$），本研究彻底剔除三维气管球形度，改为自上而下自动检测气管分叉隆突层面（`z_carina`），严格按放射学定义 [10] 在**隆突上方 `15–25 mm` 胸内主气管段**逐层测量冠状径与矢状径比值（`Coronal / Sagittal`，中位 `0.850 [0.733, 0.960]`，典型刀鞘气管 `< 0.67` 占 `17.1%`）。
+4. **`AirQuant` 全树物理指标保留与分代指标剔除**：
+   - 本研究此前采用零腐蚀树干优先最大生成森林破环算法恢复了 `147` 例因粘液栓拓扑环路崩溃的气道骨架 [9,33]。然而审计证实，破环抢救树将拓扑跳数计作代数，导致抢救病例最大记录代数中位数异常升高至 `33` 代（原生树中位数 `5` 代），且第 4 代管壁面积比 `WA%_G4` 仍存在 `24.7%` 缺失。为杜绝分代错位污染，本研究**全量剔除所有依赖分代编号或分支计数的 `AirQuant` 特征（`*_gen*`、`n_branches`、`max_generation`）**，仅保留 **19 项不依赖代数编号的全树聚合特征**（如 `aq::Pi10`、`WA_pct_all`、`Din_mean_all`、`TD_fwhm_all`、`mean_tortuosity`），并在仅含原生未抢救树（`rescued_cycle_break == 0`）的亚组中执行敏感性复核。
 
-### 2.2 双分支各向同性 CT 物理归一化与 16 黄金靶区三维分割
+### 2.3 外科手术式伪特征剔除与实际组学特征范围披露
 
-为同时解决加锐重建核导致的高频纹理噪声敏感性以及固定箱宽量化对物理 HU 阈值的截断效应，本研究设计并实施了**双分支各向同性 CT 物理预处理架构**：
+除剔除全部体积混杂能量特征（`Energy / TotalEnergy`）外，管线通过硬断言 `is_toxic_or_banned_feature()` **永久剔除以下物理失准或重复特征**（断言 `0` 残留）：
+- 非门控锐利核整心掩膜伪钙化列（`CAC_Agatston`、`CAC_Volume`、`CAC_Mass`）；
+- `1 mm` 重采样网格外壳形态学伪微血管比（`Vessel_BV5_pct`、`Vessel_BV10_pct`）；
+- 全树平均气道内径除以中央主肺动脉等效直径的伪支气管动脉比（`BronchoArtery_Ratio`）；
+- 两套分割模型掩膜差异导致的伪“分叶扩张气道占比”（`Airway_Lobe_*_Volume_pct`）与重复气道总体积；
+- 边界框底面填充率伪膈肌指标（`Diaphragm_*_Fill_Ratio_bottom`）；
+- 受视野长度混杂的三维气管/支气管球形度、重复立方根变换列 `PA_Ao_Diameter_Ratio`、重复心室体积列及 `25-HU` 离散图上的 `norm::*Perc15/LAA950` 列。
 
-1. **分支一（标准化滤波纹理与三维器官形态分支，`normalize_ct_batch.py`）**：
-   - 自动解析每例患者 DICOM 元数据并选取有效层数最多的薄层胸腔序列（全队列 `98.4%` 原始层厚 `≤ 1.5 mm`，中位数 `0.625 mm`，管电压 `120 kVp` 占 `94.6%`）；
-   - 采用 SimpleITK 线性插值将原始三维容积重采样至 **`1.0 × 1.0 × 1.0 mm³` 各向同性体素网格**（消除面内像素间距与层厚各向异性）；
-   - 施加 **`σ = 0.5 mm` 三维高斯低通平滑滤波**，抑制骨/肺锐利重建核（`BONE / B70s / B50f`）引入的伪高频量子噪声；
-   - 以 `-1024 HU`（标准空气衰减）为固定锚点执行 **`25-HU` 固定箱宽灰度离散化**：
-     $$I_{\text{norm}}(x,y,z) = \left\lfloor \frac{I_{\text{smooth}}(x,y,z) + 1024}{25} \right\rfloor \times 25 - 1024$$
-     确保下游 PyRadiomics（v3.0.1，IBSI 合规配置）在跨队列重离散化时具有确定性灰度箱对齐。
-2. **分支二（连续 HU 生物物理密度测定分支）**：
-   - 在重采样至 `1.0 × 1.0 × 1.0 mm³` 但**未经 `25-HU` 向下取整离散化**的连续 HU 容积图上，精确提取依赖绝对物理衰减阈值的生物标志物——包括五肺叶及全肺低衰减肺气肿体积占比（`LAA-950%`，阈值 `< -950 HU`）、第 15 百分位肺密度（`Perc15`）、心脏整体掩膜内钙化斑块容积与 Agatston 负荷（阈值 `≥ 130 HU`，规避 `25-HU` 取整将 `[126, 151) HU` 压低至 `126 HU` 造成的微钙化漏检）以及心外膜/冠脉周围脂肪体积与平均衰减（`[-190, -30] HU`）。
+**实际 PyRadiomics 提取范围如实披露**：`compute_patient_radiomics_fast.py` 并未对全部 16 个靶区提取滤波纹理；实际配置为：（1）**五肺叶（5 个 ROI）**：提取 `original + LoG(σ = 1.0 mm)` 的形状、一阶与五类高阶空间纹理矩阵（`GLCM`、`GLRLM`、`GLSZM`、`GLDM`、`NGTDM`）；（2）**左室心肌（1 个 ROI）**：提取 `original + 8 通道三维小波（Wavelet）` 的形状、一阶与五类高阶纹理；（3）**其余 10 个心腔、大血管与气道靶区**：仅提取 `original` 三维形状（`shape`）与一阶灰度统计量（`firstorder`）。因此，全库实际包含 **`1425` 维纯高阶空间纹理特征**（仅源自五肺叶与左室心肌）、**`107` 维清洁物理生物标志物集 `CleanBio`**、**`2162` 维清洁全特征集 `CleanFull`**，以及预先锁定的 **12 项透明解剖与连续 HU 宏观基准集 `CleanMacro-12`**（四心腔三维容积、`RV/LV` 容积比、三维 `CTR`、横断面 Wells `PA/AscAo`、三维 `PA/Ao` 容积比、隆突上横断面气管指数、连续 HU `LAA-950%`、连续 HU `Perc15` 与全树 `Pi10`）。
 
-基于 **TotalSegmentator 三引擎级联深度分割网络**（并通过 `resample_masks_to_normalized.py` 最近邻插值严格对齐至 `1×1×1 mm³` 归一化空间网格），对每例患者全自动提取 **16 个胸腔“黄金解剖靶区”**：
-- **肺叶宏观实质（5 个）**：左上叶（`LUL`）、左下叶（`LLL`）、右上叶（`RUL`）、右中叶（`RML`）、右下叶（`RLL`）；
-- **肺内微细管道网络（2 个）**：全肺血管床（`lung_vessels`）、肺内气管-支气管树（`lung_trachea_bronchia`）；
-- **纵隔大血管与主气道（3 个）**：胸主动脉（`aorta`）、主肺动脉干（`pulmonary_artery`）、胸内主气管（`trachea`）；
-- **心脏与四心腔结构（6 个）**：全心脏包络（`heart`）、左心室心肌壁（`heart_myocardium`）、左心房（`LA`）、右心房（`RA`）、左心室腔（`LV`）、右心室腔（`RV`）。
+### 2.4 临床终点层级（全人群零剔除主终点 vs 次要敏感性终点）与报告否定词解析
 
-队列级常驻多进程提取器（`compute_cohort_radiomics_batch.py`）已完成三队列 **`1,589 / 1,589` 例（`100.0%`）** 归一化全量组学特征闭环提取，且与单患者提取脚本逐列校验最大绝对误差 `max_abs_diff = 0.0`。
+1. **主要终点（Primary All-Comer Endpoints，主诊断 `J44` 全人群零灰区剔除，`2026-05` 训练 → `2026-02` & `2026-01` 内部批次验证）**：
+   - `P1` 心房颤动（`I48` vs 无 `I48`）；
+   - `P2` 心力衰竭（`I50` vs 无 `I50`）；
+   - `P3` 慢性肺源性心脏病/继发性肺动脉高压（`I27` 严格剔除 `22` 例原发性肺动脉高压 `I27.0` 及 `14` 例急性肺栓塞 `I26` vs 无 `I27`）；
+   - `P4` **编码呼吸衰竭**（`J96` vs 无 `J96`；因当前导出表无动脉血气 `PaCO2/PaO2`，全文统一称为“病案编码呼吸衰竭”，不作高碳酸或 II 型呼衰归因）；
+   - `P5` 任一心肺失代偿编码（`{J96, I27_clean, I50, I48}` 中 `≥ 1` 项 vs `0` 项）；
+   - `P6` 多器官心肺受累编码（`≥ 2` 项 vs `< 2` 项，保留全部 `1-Hit` 患者于对照组，零剔除）；
+   - `P7` `J44` 内合并支气管扩张（`BCOS` vs 单纯 `J44`）；
+   - `P8` 病案编码肺气肿核验（`J43` vs 无 `J43`）。
+2. **次要终点（Secondary Endpoints）**：
+   - `S1` 慢性气道谱系鉴别（`2026-05` 纯 `J44` `n = 457` vs 纯 `J47` `n = 563`）：按文件夹扫描时间严格对半切分为**早半程训练集（`n = 510`）**与**完全未接触的晚半程留出测试集（`n = 510`）**，全部特征预筛、纯纹理 `L1-LASSO` 拟合、5 特征融合建模及阈值均 100% 仅在早半程内完成；`77` 例 `BCOS` 独立投射；
+   - `S2–S4` 极端对照与亚型比较（`J96 & I27_clean vs 0-Hit`、`I48 vs 无心脏编码 J44`、全人群 `J96.1`），仅作与既往文献可比性的次要敏感性对照，明确区分于全人群主终点。
+3. **同次 CT 放射科报告分句级中文否定词感知解析（Negation-Aware Report NLP）**：
+   - 对同次住院胸部 CT 报告（`检查印象 + 检查所见`）按中文标点分句，仅当子句匹配阳性解剖描述（如“肺动脉增宽/扩张/高压”或“心影/心房增大”）且**同一子句不含否定修饰词**（`未见|未提示|无明显|无|不宽|不大|未增宽|未增大|正常|除外|未发现`）时判定为报告阳性（例如在 `961` 例 COPD 中剔除了 `39` 例“心影未见明显增大”的假阳性匹配），计算与自动化模型分界判定的 **Cohen's $\kappa$**，严格定性为**同次检查测量与人工定性阅片的一致性核验**，而非独立临床金标准验证。
 
-### 2.3 零腐蚀树干优先最大生成森林破环算法与 `AirQuant` 三维气道树 100% 恢复
+### 2.5 零偷看建模细节、校准评估、协变量校正 `NT-proBNP` 与 Firth 纵向回归
 
-在原始 `AirQuant`（MATLAB + PTK 骨架）三维气道定量流程中，全四队列 `2,088` 例有效 3D CT 中曾有 `147` 例（`7.0%`）发生崩溃。代码级溯源表明，`98.6%` 的崩溃源于气道内粘液栓附壁或薄壁部分容积穿孔在三维气道掩膜内形成了大量拓扑孔洞（中位每例 `209` 条环路/平行边），导致 `skel_2_digraph.m` 中的广度优先搜索生成树边数断言（$|E| = |V| - 1$）失败；若采用传统形态学闭运算/腐蚀（`kernel = 5/7`）强行去环，则会抹除第 4–6 代远端小气道分支。
-
-为此，本研究开发了**零形态学腐蚀（`kernel = 0`）树干优先最大生成森林破环算法（Trunk-Priority Cycle-Breaking）**：利用三维欧氏距离变换（EDT）管径半径 $r(e)$ 与距主气管近端根节点的测地距离 $d_{\text{root}}(e)$ 为每条骨架边赋予结构优先级权重 $w(e) = \alpha \cdot r(e) - \beta \cdot d_{\text{root}}(e)$，在不腐蚀任何外周小气道体素的前提下精准剪除粘液穿孔伪环边，实现了 **`147 / 147`（`100.0%`）失败病例全部恢复**（中位耗时 `18.96` 秒/例），使三队列 `1,589` 例患者 `AirQuant` 气道几何、半高全宽（FWHM）壁厚比、壁密度衰减及支气管-伴行肺动脉管径比（`BronchoArtery_Ratio, BAR`）达到 **100% 完整覆盖**。
-
-### 2.4 多尺度定量特征体系与四层级消融特征空间
-
-为彻底杜绝靶器官总体积对灰度能量的伪混杂，管线通过大小写无关正则过滤器 `_is_banned()` **强制剔除全部 `firstorder_Energy`、`TotalEnergy` 及诊断元数据列**（断言 `0` 个能量特征残留）。最终对齐的 **2,212 维 100% 归一化特征全集**涵盖六大生物物理与纹理模块，并按研究假设划分为四个严格受控的消融层级：
-
-1. **层级 I —— `Set_PureTex_1425`（`1,425` 维 100% 纯高阶空间纹理集）**：严格剥离全部三维几何形状、器官体积、一阶灰度均值/分位数、血管拓扑与 `AirQuant` 指标，仅保留 16 个靶区在归一化原图（`original`）、三维拉普拉斯高斯边缘增强滤波（`LoG, σ = 1.0 mm`）及三维小波分解（`Wavelet`）下的五大高阶空间纹理矩阵：**灰度共生矩阵（`GLCM`, 456 维）**、**灰度游程矩阵（`GLRLM`, 304 维）**、**灰度大小区域矩阵（`GLSZM`, 304 维）**、**灰度依赖矩阵（`GLDM`, 266 维）**及**邻域灰度差分矩阵（`NGTDM`, 95 维）**。
-2. **层级 II —— `Set_Bio_156`（`156` 维纯物理可解释生物标志物集，零高阶纹理）**：由 **`53` 维三维气道特征**（`40` 维 100% 破环恢复 `AirQuant` 分代几何/FWHM 壁厚/修剪率/`Pi10`/`BAR` + `6` 维五肺叶分叶气道容积占比 + `7` 维主气管与支气管树三维球形度/轴径/腔内密度组学）与 **`103` 维心-肺-血管物理特征**（`26` 维肺动脉/主动脉三维容积比 `PA/Ao`、微血管血容量占比 `Vessel_BV5%`、三维骨架分支密度/分形维数/迂曲度；`35` 维四心腔三维网格容积、`RV/LV` 容积比、表面积体积比 `SVR`、三维心胸比 `CTR`、连续 HU 心脏钙化与心外膜脂肪；`42` 维五肺叶 `LAA-950%`、`Perc15` 与基底膈肌低平指数）组成。
-3. **层级 III —— `Set_Full_100pctNorm_2212`（`2,212` 维 100% 归一化全量多模态融合集）**：完整合并 `Set_Bio_156`、一阶强度分布统计量及 `Set_PureTex_1425` 多尺度滤波纹理特征。
-4. **层级 IV —— `Nomogram_15`（每轴 Top 5 零重叠极简临床床旁列线图集）及 `Phys5 + Texture Rad-Score` 混合检验集**：每条病理生理轴仅遴选 5 项来自不同解剖子域、低共线性、PACS 可直接报告的指标（三轴共 `15` 项，0 重叠），并额外测试在 5 项纯物理指标（`Phys5`）上叠加 1 维折外无泄漏 `L1-LASSO Texture Rad-Score` 的精确边际增益。
-
-### 2.5 「一扫三维」临床表型终点定义
-
-基于入院病案首页主诊断与全量合并症 ICD-10 编码（经医师核验团队盲审对齐），在各轴定义层次清晰的分类与连续谱终点：
-
-- **右心-呼衰轴（`RH` 轴，肺源性右心-肺血管-高碳酸通气失代偿；纯 `J44` COPD 三队列盲态验证：`2026-05` 训练 → `2026-02` & `2026-01` 外部测试）**
-  - `S1_20` 多器官心肺失代偿（全代偿对照）：同时合并 `{J96 呼吸衰竭, I27 肺心病, I50 心力衰竭, I48 心房颤动}` 中 `≥ 2` 项器官失代偿 vs `0` 项器官受累代偿期 COPD（单器官受累 `1 Hit` 留作独立灰度梯度检验区）；
-  - `S1_21` 多器官心肺失代偿（稳定期对照）：`≥ 2` 项器官失代偿 vs 稳定期单纯 `J44.9`；
-  - `S1_19` 呼吸衰竭合并肺源性心脏病双重失代偿（四象限 `RH` 横轴核心锚点）：`J96 & I27` 双阳性 vs `0` 项器官受累对照；
-  - `S1_14` 慢性 II 型高碳酸呼吸衰竭：`J96.1` vs `0` 项器官受累对照；
-  - `S1_03` 肺源性心脏病/肺动脉高压（`I27` vs 稳定期对照）及 `S1_12` 核心心脏综合征（`I27 | I50 | I48` vs 稳定期对照）。
-- **左房-房颤轴（`AF` 轴，共病源性左/双心房结构重构与心房颤动电基质；纯 `J44` COPD 三队列盲态验证：`2026-05` 训练 → `2026-02` & `2026-01` 外部测试）**
-  - `S1_08` 慢阻肺合并心房颤动（四象限 `AF` 纵轴核心锚点）：`I48` 心房颤动/扑动 vs 无心脏合并症对照；
-  - `S1_09` 心房颤动合并心力衰竭双重重构：`I48 & I50` vs 无心脏合并症对照；
-  - `S1_07` **全人群 `961` 例零剔除心房颤动普筛**：不剔除任何呼吸或心血管共病，直接在全部 `961` 例住院 COPD 中鉴别 `I48` vs 其余全部患者。
-- **气道连续谱（`Air` 谱系，慢性结构性气道疾病连续谱与支气管扩张重症失代偿；`2026-05`，`N = 1,097`）**
-  - `S2_01` 慢性气道疾病基底谱系鉴别：纯 `J44` COPD（`n = 457`，编码为 `1`）vs 纯 `J47` 支气管扩张（`n = 563`，编码为 `0`），按扫描时间序列划分为前半程开发集与**时间后半程盲态留出测试集（`n = 510`）**；并将全部 **`77` 例 `BCOS` 患者**完全留出，盲态检验其预测概率是否自发落入 `(0, 1)` 连续谱中段；
-  - `S2_06`、`S2_04`、`S2_03` 支气管扩张心肺失代偿系列：在 `604` 例主诊断 `J47` 支扩人群中分别鉴别合并肺心病+呼衰（`I27 & J96`）、合并呼吸衰竭（`J96`）及合并肺心病（`I27`）vs 单纯代偿期支扩。
-
-### 2.6 无泄漏嵌套特征选择、模型校准、四象限映射与跨病种零样本迁移
-
-所有监督建模严格遵循**“一切预处理与特征选择均封装在训练折内部”**的零信息泄漏准则：
-1. **折内预处理与两阶段稀疏筛选**：在发现集 5 折分层交叉验证的每一训练折内，依次独立拟合中位数缺失填补器、`RobustScaler / StandardScaler` 标准化器、单变量秩判别预筛、**Spearman $|\rho| < 0.90$ 贪心去共线冗余**（当两特征高度共线时仅保留单变量判别力更高者），随后输入带平衡类别权重（`class_weight='balanced'`）的 **`L1-LASSO` 稀疏逻辑回归**（内部嵌套网格搜索最优正则化强度 $C \in \{0.05, 0.1, 0.3, 1.0\}$）及校准多模型集成器（融合 `L1-LASSO`、`ElasticNet` 与非线性核/梯度提升支路，并通过 Platt Sigmoid 折外概率校准输出校准风险概率 $P \in [0,1]$）。
-2. **折外无泄漏 `L1-LASSO Texture Rad-Score` 构建**：仅在 `1,425` 维纯高阶纹理池上通过发现集内部 5 折交叉验证生成折外线性对数几率得分 $\text{RadScore}_{\text{OOF}}$，对盲态外部/时间留出集仅应用发现集锁定的 `L1-LASSO` 纹理权重，随后与 5 项床旁物理指标拟合二元融合逻辑回归，严格检验纯纹理组学的独立增量。
-3. **二维正交心肺风险四象限与跨病种零样本迁移**：仅在 `2026-05` 发现集上锁定右心-呼衰轴（`S1_19`）与左房-房颤轴（`S1_08`）的最优 Youden 概率阈值（$\tau_{\text{RH}}^* = 0.188$, $\tau_{\text{AF}}^* = 0.178$），在不做任何重校准或样本剔除的前提下，将盲态外部队列 `2026-02` 全员（`N = 370`）与 `2026-01` 全员（`N = 98`）映射至 $(P_{\text{RH}}, P_{\text{AF}})$ 二维平面，划分 **`Q0`（双轴低危）**、**`Q1`（$P_{\text{RH}} \ge \tau_{\text{RH}}^*, P_{\text{AF}} < \tau_{\text{AF}}^*$，右心-呼衰主导）**、**`Q2`（$P_{\text{RH}} < \tau_{\text{RH}}^*, P_{\text{AF}} \ge \tau_{\text{AF}}^*$，左房-房颤主导）**与 **`Q3`（$P_{\text{RH}} \ge \tau_{\text{RH}}^*, P_{\text{AF}} \ge \tau_{\text{AF}}^*$，双心全局失代偿）**，并定义联合心肺失代偿风险指数：
-   $$R_{\text{CP}} = 1 - (1 - P_{\text{RH}})(1 - P_{\text{AF}})$$
-   进一步，将 **100% 仅在纯 `J44` COPD（`2026-05`）上训练的右心-呼衰轴 模型与 5 特征列线图，在零支扩样本重训（Zero-Shot）条件下直接应用于 `604` 例 `J47` 支气管扩张患者**，检验心肺失代偿影像解剖规律的跨病种普适性。
-
-### 2.7 统计学分析
-
-连续变量以中位数 `[四分位距, IQR]` 及均值 `± 标准差` 描述，组间比较采用 Mann-Whitney $U$ 检验或 Kruskal-Wallis $H$ 检验；分类变量以例数（百分比）表示，采用 $\chi^2$ 检验或 Fisher 精确检验。全集 `2,212` 维单变量扫描采用 Benjamini-Hochberg 假发现率（BH-FDR $q < 0.05$）校正多重比较，并在盲态验证集上**严格锁定发现集同一风险方向**评估单特征复现率。模型判别力采用受试者工作特征曲线下面积（AUC）及 500 次分层 Bootstrap `95% CI` 评估；同一样本集上两套模型的头对头比较采用**配对 DeLong 非参数检验**；为排除跨中心基线均值漂移混杂，额外报告**各队列内部独立 Z-score 去中心化后的留一队列交叉验证指标（`Z-Harmonized LOCO AUC`）**。校准度与临床效用分别采用 Brier 分数、校准曲线及决策曲线分析（Decision Curve Analysis, DCA）评估。在 `cohort848` 纵向四象限验证中，由于所有非事件患者均完整观察满 1 年（且 `y_event` 与 `time_to_first_event ≤ 365` 天 100% 精确一致），采用固定 1 年截断的精确 Kaplan-Meier 累积发生率曲线与 Mantel-Cox 多组 Log-Rank 检验比较四象限事件动力学，并通过牛顿极大似然多因素 Logistic 回归（校正年龄、性别与 Charlson 合并症指数 `CCI`，基于逆 Fisher 信息矩阵计算精确 Wald `95% CI` 与双侧 $P$ 值）检验四象限及连续 CT 得分对 1 年及全期未来心血管、呼吸与复合心肺事件的独立预后价值。双侧 $P < 0.05$ 为差异具有统计学意义。全部计算基于 Python 3.10（`scikit-learn`、`PyRadiomics 3.0.1`、`SimpleITK`、`SciPy`）与 MATLAB `AirQuant` 引擎完成，核心管线通过 26 项非 GPU 自动化 `pytest` 单元测试校验。
+1. **实际预处理与模型训练参数（与源码 `run_icd_high_auc_phenotyping.py` 100% 对齐）**：
+   - 在每一训练折内部独立执行：中位数填补缺失值 → 训练折 **第 `1` 至第 `99` 百分位数截尾（Percentile Clipping）** → 均值-标准差 Z-score 标准化；对于 `CleanFull`（`2162` 维），在训练折内按单变量秩 AUC 预筛前 `80` 项再行 Spearman $|ho| < 0.90$ 去冗余；
+   - 并列拟合两套分类器且**在留出集上同时完整报告、绝不事后挑选测试集高分模型**：① **`L1-LASSO` 逻辑回归**（内部 **3 折** `LogisticRegressionCV`，正则化网格 $C \in \{0.02, 0.05, 0.10, 0.25, 0.50, 1.0, 2.0\}$，`class_weight='balanced'`）；② **软秩平均校准集成器（`SoftRank-Ensemble`）**（融合上述 `L1-LASSO`、3 折 `ElasticNet`［$l_1	ext{-ratio} \in \{0.3, 0.7\}$］、RBF 核 `SVC` 与浅层 `HistGradientBoosting`，各支路先在训练折预测上转为百分位秩平均，再以 3 折交叉验证对数几率作 Sigmoid 重校准）。当需选定单一代表模型（如构建二维表型坐标 $P_{	ext{RH}}, P_{	ext{AF}}$）时，100% 依据 `2026-05` 开发集 5 折交叉验证 AUC 自动锁定。
+2. **统计推断、校准度与多因素校正**：
+   - 留出集 AUC 的 `95% CI` 采用 **`800` 次分层 Bootstrap** 重抽样计算；模型与 `Age+Sex` 及最佳单一解剖指标的差异采用**配对 DeLong 检验**计算 $\Delta	ext{AUC}$、`95% CI` 及双侧 $P$ 值 [18]；校准度同时报告 Brier 分数、**校准截距（Calibration-in-the-Large）**与**校准斜率（Calibration Slope）**。
+   - **废除独立假设不成立的联合概率公式**：不再使用独立事件 noisy-OR 公式 $1-(1-P_{	ext{RH}})(1-P_{	ext{AF}})$，亦不再将双轴称为“正交”；直接报告 $P_{	ext{RH}}$ 与 $P_{	ext{AF}}$ 的实测 Spearman 相关系数 $ho$，并专门在**基线 `0-Hit` 无任何心肺失代偿编码亚组**中检验四象限分层。
+   - **`NT-proBNP` 多协变量校正**：采用无种族系数 **2021 CKD-EPI 肌酐方程**计算估算肾小球滤过率（`eGFR`, $	ext{mL/min/1.73 m}^2$）[34]，通过秩残差偏 Spearman 相关及 Firth 逻辑回归同时校正**年龄、性别、`eGFR`、基线房颤（`I48`）与基线心衰（`I50`）**。
+   - **回顾性随访 Firth 惩罚逻辑回归**：针对 `cohort848` 全部 **6 项结局**（1 年及全随访期的心血管、呼吸、复合心肺再住院），统一采用 **Firth Jeffreys 先验惩罚似然逻辑回归**（修正得分方程 $U^*(eta) = X^T(y - \pi + h(0.5 - \pi))$）[32] 消除小样本稀疏单元格分离膨胀，同时控制**年龄、性别、`CCI`、既往 1 年住院次数、基线 `I48|I50` 及基线 `J96|I27_clean`**，并对同一分析集内的象限检验执行 **Benjamini–Hochberg FDR** 多重检验校正 [20]。代码库核心物理函数与防泄漏断言共通过 `33` 项 `pytest` 自动化测试项（`pytest tests/` 33/33 全通）。
 
 ---
 
 ## 3. 结果（Results）
 
-### 3.1 三队列患者人口学基线、CT 采集参数与定量生物标志物特征
+### 3.1 分病种与分批次真实基线特征（`J47` 与 `J44` 分列及连续 HU 肺密度）
 
-主研究三队列共纳入 **1,589 例**完成 100% 物理归一化与 16 靶区三维分割的慢性气道疾病患者（**表 1**）。三队列间存在极其显著的**真实世界年龄与性别结构域偏移（Domain Shift）**：发现队列 `2026-05` 中位年龄为 `66.0 [57.0, 77.0]` 岁（男性 `57.6%`），而盲态外部验证队列 I `2026-02` 与队列 II `2026-01` 中位年龄分别高达 **`78.0 [72.0, 82.0]` 岁**与 **`81.0 [74.0, 84.0]` 岁**（较发现队列高出 `12–15` 岁，$P = 1.79 \times 10^{-59}$；男性占比分别升至 `68.7%` 与 `69.0%`，$P = 1.55 \times 10^{-4}$）。伴随高龄化，外部队列的心房容积、心胸比及心脏合并症患病率显著升高（任一器官失代偿率从发现集的 `33.0%` 升至 `43.3%` 与 `52.0%`），构成了对模型跨人群外推能力的严苛考验。与此同时，经双分支各向同性归一化后，核心肺血管与肺密度基准指标（如 `PA/Ao` 三维容积比中位数 `0.414 / 0.418 / 0.405`，$P = 0.421$；微血管 `BV5%` 中位数 `89.7% / 89.6% / 89.5%`，$P = 0.356$；全肺 `Perc15` 中位数均为 `-924 HU`）在三队列间呈现出优异的物理基准一致性。
+表 1 将开发批次 `2026-05` 中的 `J47` 支气管扩张（`n = 604`）与 `J44` 慢阻肺（`n = 493`）分列后清晰显示：此前混合总表中的表观“大幅年龄与性别偏移”主要源于 `2026-05` 含有 `54.6%` 更年轻且女性占多数的支扩患者（中位 `61.0` 岁，男性 `47.4%`，既往/现吸烟 `166/566 (29.3%)`）。在同为主诊断 `J44` 慢阻肺的三批次内部对比中，`2026-05`、`2026-02` 与 `2026-01` 的中位年龄分别为 **`74.0 [66.0, 79.0]` 岁**、**`78.0 [72.0, 82.0]` 岁**与 **`81.0 [74.0, 84.0]` 岁**（相差 `4–7` 岁），男性比例高度一致（**`71.2%`、`71.1%` 与 `70.4%`**），既往/现吸烟比例分别为 `343/468 (73.3%)`、`251/354 (70.9%)` 与 `61/92 (66.3%)`。三批次分别有 `377 (76.5%)`、`309 (83.5%)` 与 `82 (83.7%)`（总计 `79.9%`）的 `J44` 患者系因急性加重或急性下呼吸道感染入院扫描；绝大部分序列采用锐利肺/骨重建核（`98.6%–99.7%`）。改为从原始连续 HU 图像提取后，全肺 `Perc15` 与 `LAA-950%` 在支扩组（`-932.0 [-948.0, -916.0] HU`；`9.7 [6.4, 14.1]%`）与三批次慢阻肺组（`-950.0 [-974.0, -926.0]`、`-943.0 [-961.0, -923.0]`、`-937.0 [-957.8, -913.0] HU`；`LAA-950%` `14.8 [8.7, 24.7]`、`12.5 [8.1, 18.9]`、`11.2 [7.1, 18.1]%`）之间呈现出符合病理生理差异的连续分布。身高与体重仅在 `389/1,575`（`24.7%`）例分病种患者病历中有记录（中位体表面积 `BSA` `1.65–1.74 m²`）。
 
-#### 表 1. 三队列 `1,589` 例慢性结构性气道疾病患者人口学、CT 采集参数、器官失代偿终点与三维定量 CT 基线特征
+#### 表 1. 主研究单中心三批次（2013–2017）分病种基线临床特征与清洁物理 CT 测量值（由脚本全自动编译）
 
-| 类别与变量 | 三队列总计 (`N = 1,589`) | 发现队列 `2026-05` (`n = 1,106`) | 盲态外部验证 I `2026-02` (`n = 383`) | 盲态外部验证 II `2026-01` (`n = 100`) | 跨队列差异 $P$ 值 |
-|---|---|---|---|---|---:|
-| **人口学特征** | | | | | |
-| 年龄，岁（中位数 `[IQR]`） | `71.0 [61.0, 79.0]` | `66.0 [57.0, 77.0]` | `78.0 [72.0, 82.0]` | `81.0 [74.0, 84.0]` | `1.79e-59` |
-| 男性，`n (%)` | `969 (61.0%)` | `637 (57.6%)` | `263 (68.7%)` | `69 (69.0%)` | `1.55e-04` |
-| **CT 扫描采集参数** | | | | | |
-| 原始薄层层厚，mm（中位数 `[IQR]`） | `0.625 [0.625, 0.625]` | `0.625 [0.625, 0.625]` | `0.625 [0.625, 0.625]` | `0.625 [0.625, 0.625]` | `0.412` |
-| 薄层螺旋 CT（`≤ 1.5 mm`），`n (%)` | `1,563 (98.4%)` | `1,095 (99.0%)` | `369 (96.3%)` | `99 (99.0%)` | `0.0018` |
-| 锐利肺/骨重建核（`BONE/B50f/B70s/D`），`n (%)` | `1,562 (98.3%)` | `1,095 (99.0%)` | `368 (96.1%)` | `98 (98.0%)` | `0.0012` |
-| 归一化后体素间距与离散箱宽 | `1×1×1 mm³, 25 HU` | `1×1×1 mm³, 25 HU` | `1×1×1 mm³, 25 HU` | `1×1×1 mm³, 25 HU` | `—` |
-| **慢性气道疾病谱系构成** | | | | | |
-| 主诊断 `J44` 慢阻肺总计，`n (%)` | `961 (60.5%)` | `493 (44.6%)` | `370 (96.6%)` | `98 (98.0%)` | `<1e-80` |
-| ┗ 纯 `J44` 慢阻肺（无支扩），`n (%)` | `897 (56.5%)` | `457 (41.3%)` | `348 (90.9%)` | `92 (92.0%)` | `<1e-70` |
-| 慢阻肺合并支气管扩张（`BCOS`），`n (%)` | `105 (6.6%)` | `77 (7.0%)` | `22 (5.7%)` | `6 (6.0%)` | `0.684` |
-| 主诊断 `J47` 支气管扩张总计，`n (%)` | `604 (38.0%)` | `604 (54.6%)` | `0 (0.0%)` | `0 (0.0%)` | `—` |
-| ┗ 纯 `J47` 支气管扩张（无 COPD），`n (%)` | `563 (35.4%)` | `563 (50.9%)` | `0 (0.0%)` | `0 (0.0%)` | `—` |
-| **心肺器官失代偿终点患病率** | | | | | |
-| 呼吸衰竭（`J96`），`n (%)` | `287 (18.1%)` | `207 (18.7%)` | `69 (18.0%)` | `11 (11.0%)` | `0.158` |
-| ┗ 慢性 II 型高碳酸呼衰（`J96.1`），`n (%)` | `139 (8.7%)` | `100 (9.0%)` | `32 (8.4%)` | `7 (7.0%)` | `0.749` |
-| 肺源性心脏病 / 肺动脉高压（`I27`），`n (%)` | `290 (18.3%)` | `180 (16.3%)` | `84 (21.9%)` | `26 (26.0%)` | `0.0056` |
-| 心力衰竭（`I50`），`n (%)` | `227 (14.3%)` | `128 (11.6%)` | `74 (19.3%)` | `25 (25.0%)` | `8.9e-06` |
-| 心房颤动 / 心房扑动（`I48`），`n (%)` | `102 (6.4%)` | `54 (4.9%)` | `29 (7.6%)` | `19 (19.0%)` | `1.1e-07` |
-| 任一心肺器官失代偿（`≥ 1 Hit`），`n (%)` | `583 (36.7%)` | `365 (33.0%)` | `166 (43.3%)` | `52 (52.0%)` | `1.3e-05` |
-| 多器官心肺失代偿（`≥ 2 Hits`），`n (%)` | `233 (14.7%)` | `146 (13.2%)` | `65 (17.0%)` | `22 (22.0%)` | `0.020` |
-| **核心三维定量 CT 生物标志物（中位数 `[IQR]`）** | | | | | |
-| 全肺动脉/胸主动脉三维容积比（`PA/Ao`） | `0.415 [0.364, 0.481]` | `0.414 [0.364, 0.480]` | `0.418 [0.367, 0.484]` | `0.405 [0.362, 0.472]` | `0.421` |
-| `< 5 mm²` 肺微血管血容量占比（`BV5%`） | `89.6 [87.9, 91.1]` | `89.7 [87.8, 91.1]` | `89.6 [88.4, 91.1]` | `89.5 [87.5, 90.8]` | `0.356` |
-| 右心室/左心室三维容积比（`RV/LV`） | `1.30 [1.16, 1.48]` | `1.30 [1.17, 1.48]` | `1.29 [1.15, 1.48]` | `1.33 [1.17, 1.46]` | `0.828` |
-| 右心房三维网格容积（mL） | `64.7 [51.3, 83.3]` | `62.5 [50.4, 80.2]` | `68.2 [53.6, 88.0]` | `72.3 [57.2, 112.7]` | `4.33e-06` |
-| 左心房三维网格容积（mL） | `51.9 [41.0, 67.4]` | `49.7 [39.1, 63.7]` | `57.9 [44.2, 74.2]` | `71.4 [47.6, 95.8]` | `5.28e-16` |
-| 三维 CT 心胸横径比（`CTR`） | `0.536 [0.472, 0.615]` | `0.529 [0.470, 0.598]` | `0.552 [0.475, 0.639]` | `0.587 [0.516, 0.665]` | `8.18e-07` |
-| 主气管三维球形度（刀鞘气管指数） | `0.458 [0.443, 0.469]` | `0.458 [0.444, 0.470]` | `0.456 [0.437, 0.468]` | `0.458 [0.441, 0.467]` | `0.013` |
-| `AirQuant` 标准气道壁厚 `Pi10`（mm） | `6.17 [5.52, 7.06]` | `6.10 [5.48, 7.00]` | `6.31 [5.57, 7.23]` | `6.25 [5.52, 6.85]` | `0.039` |
-| `AirQuant` 第 4 代气道管壁面积比 `WA%_G4`（%） | `68.3 [61.0, 72.5]` | `67.9 [60.3, 72.3]` | `68.9 [62.4, 72.5]` | `69.8 [64.5, 73.7]` | `0.015` |
-| 支气管-伴行肺动脉管径比（`BAR`） | `0.193 [0.150, 0.249]` | `0.199 [0.153, 0.251]` | `0.186 [0.146, 0.244]` | `0.163 [0.137, 0.225]` | `3.02e-04` |
-| 全肺第 15 百分位衰减密度 `Perc15`（HU） | `-924 [-949, -899]` | `-924 [-949, -899]` | `-924 [-949, -899]` | `-924 [-949, -899]` | `0.048` |
-| 右下肺叶扩张气道容积占比（%） | `1.41 [0.32, 3.26]` | `1.70 [0.42, 3.65]` | `0.95 [0.17, 2.18]` | `0.85 [0.09, 2.52]` | `3.41e-10` |
-
-*注：全部 `1,589` 例中另有 `24` 例（`05` 队列 `9` 例、`02` 队列 `13` 例、`01` 队列 `2` 例）电子病案首页未录入主诊断 ICD-10 编码；在纯 `J44` 慢阻肺三队列分析集（`N = 961`：`05` 队列 `493` 例、`02` 队列 `370` 例、`01` 队列 `98` 例）中，`0` 项器官受累为 `513 (53.4%)` 例、单器官受累 `269 (28.0%)` 例、`≥ 2` 项多器官失代偿 `179 (18.6%)` 例。*
+| 基线特征与物理测量变量 | 开发批次 J47 支扩 (n = 604) | 开发批次 J44 慢阻肺 (n = 493) | 内部留出批次 1 J44 (n = 370) | 内部留出批次 2 J44 (n = 98) |
+|---|---|---|---|---|
+| Sample size, n | 604 | 493 | 370 | 98 |
+| Scan year span (2013–2017 %) | 2013–2017 (100.0%) | 2013–2017 (100.0%) | 2013–2017 (100.0%) | 2013–2017 (100.0%) |
+| Age, years (median [IQR]) | 61.0 [52.0, 69.0] | 74.0 [66.0, 79.0] | 78.0 [72.0, 82.0] | 81.0 [74.0, 84.0] |
+| Male sex, n (%) | 286 (47.4%) | 351 (71.2%) | 263 (71.1%) | 69 (70.4%) |
+| Ever smoker (among recorded), n/N (%) | 166/566 (29.3%) | 343/468 (73.3%) | 251/354 (70.9%) | 61/92 (66.3%) |
+| BSA available, n (median m²) | 146 (1.65) | 126 (1.66) | 93 (1.74) | 24 (1.73) |
+| Acute exacerbation/infection admission (J44.1/J44.0), n (%) | — | 377 (76.5%) | 309 (83.5%) | 82 (83.7%) |
+| Sharp reconstruction kernel, n (%) | 602 (99.7%) | 488 (99.0%) | 365 (98.6%) | 97 (99.0%) |
+| Coded respiratory failure (J96), n (%) | 84 (13.9%) | 123 (24.9%) | 69 (18.6%) | 11 (11.2%) |
+| Coded cor pulmonale / secondary PH (I27 excl. I27.0/I26), n (%) | 55 (9.1%) | 107 (21.7%) | 78 (21.1%) | 25 (25.5%) |
+| Coded heart failure (I50), n (%) | 51 (8.4%) | 77 (15.6%) | 74 (20.0%) | 25 (25.5%) |
+| Coded atrial fibrillation (I48), n (%) | 12 (2.0%) | 42 (8.5%) | 29 (7.8%) | 19 (19.4%) |
+| Continuous-HU whole-lung Perc15, HU | -932.0 [-948.0, -916.0] | -950.0 [-974.0, -926.0] | -943.0 [-961.0, -923.0] | -937.0 [-957.8, -913.0] |
+| Continuous-HU whole-lung LAA-950, % | 9.7 [6.4, 14.1] | 14.8 [8.7, 24.7] | 12.5 [8.1, 18.9] | 11.2 [7.1, 18.1] |
+| Wells cross-sectional PA/AscAo diameter ratio | 0.929 [0.844, 1.024] | 0.888 [0.815, 0.970] | 0.893 [0.820, 0.973] | 0.870 [0.797, 0.947] |
+| 3D PA/Ao volume ratio | 0.417 [0.366, 0.486] | 0.412 [0.362, 0.478] | 0.419 [0.368, 0.484] | 0.406 [0.364, 0.473] |
+| Left atrial 3D volume, mL | 47.6 [38.3, 59.8] | 52.8 [41.5, 69.0] | 57.7 [43.9, 73.8] | 72.0 [47.9, 96.0] |
+| Right atrial 3D volume, mL | 59.9 [49.2, 76.8] | 66.8 [51.9, 85.9] | 68.1 [53.3, 87.7] | 73.0 [57.5, 112.7] |
+| RV/LV 3D volume ratio | 1.30 [1.17, 1.48] | 1.31 [1.16, 1.49] | 1.30 [1.15, 1.49] | 1.33 [1.17, 1.46] |
+| 3D cardiothoracic ratio (CTR) | 0.531 [0.478, 0.591] | 0.529 [0.457, 0.615] | 0.550 [0.474, 0.636] | 0.587 [0.517, 0.660] |
+| Cross-sectional tracheal index (15–25 mm above carina) | 0.857 [0.765, 0.952] | 0.818 [0.708, 1.000] | 0.857 [0.722, 1.000] | 0.833 [0.714, 0.941] |
+| Whole-tree AirQuant Pi10, mm | 6.03 [5.39, 6.87] | 6.21 [5.53, 7.23] | 6.28 [5.56, 7.21] | 6.27 [5.52, 6.86] |
 
 ---
 
-### 3.2 方法学质控、全库 2,088 例原始 DICOM 患者 ID 零错连审计与阴性对照反混杂验证
+### 3.2 全人群零剔除主终点（`P1–P8`）与次要终点（`S1–S4`）：双模型与简单基线配对检验
 
-在正式进入三轴建模前，四项底层数据与方法学审计确立了队列关联与物理管线的绝对可靠性：
-1. **全库 2,088 例原始 DICOM 切片头 × 多源原始临床表 100% 零错连审计及同期 CT（`≤ 30` 天）敏感性分析**：
-   - 直接解析全部 `2,088` 个有效三维 CT 目录的真实 `.dcm` 图像切片头标签并与根目录全部原始临床表（`E:\cohort848.xlsx`、`E:\myInfo.csv`、`E:\Asthma.xlsx`、`E:\DICOM\results\other-info.xlsx` 及 `2026-{01,02,05}-info.xlsx`）逐例核验证实：① 全四队列 `2,088` 例 CT 对应 **`2,088` 位严格唯一患者（队列内与跨队列重复患者均为 `0` 例）**，原始 DICOM `StudyDate` 与文件夹日期前缀 **`2,088 / 2,088`（`100.00%`）一致**；② 全部 `2,057` 例既有已匹配患者（`05`: `1,097`、`02`: `370`、`01`: `98`、`04`: `492`）的原始 DICOM `PatientID` 与临床表 `患者id` **`2,057 / 2,057`（`100.00%`）精确吻合（`0` 例错连）**，非脱敏队列 `2026-04` 性别吻合 **`358 / 358`（`100.00%`）**；③ `other-info.xlsx` 与三批次分表的主诊断 ICD-10 编码一致率 **`1,565 / 1,565`（`100.00%`）**，`E:\cohort848.xlsx`（`n = 848`）与主表在年龄（最大误差 `0.0` 岁）、性别及 `I48 / I50 / I27` 编码上均达 **`848 / 848`（`100.00%`）完全一致**；④ 对表 1 注明的 `31` 例旧管线未关联目录（主三队列 `24` 例 + 哮喘 `7` 例）溯源发现，其中 **`29 / 31` 例**（主三队列 `22` 例：`17` 例 `J44` + `5` 例 `J47`；哮喘 `7` 例）仅因旧版脚本误读 `DICOMDIR` 索引文件致表头留空，从真实 `.dcm` 切片头已 100% 找回唯一 `PatientID` 并与 `other-info.xlsx` 精确匹配（全库实际可关联率达 **`2,086 / 2,088 = 99.90%`**，主三队列达 **`1,587 / 1,589 = 99.87%`**），仅余 `2` 例为 `2025-12 / 2026-02` 导出后新扫描影像。
-   - **CT 扫描-住院时间窗审计与严格同期敏感性分析**：在主三队列 `1,565` 例中，CT 扫描日期与临床肺 CT 报告时间绝对差值中位数仅为 **`1.0` 天（`P90 = 4.0` 天）**，**`1,515 / 1,565`（`96.8%`：`2026-01` `100.0%`、`2026-02` `99.5%`、`2026-05` `95.6%`）**严格处于住院/报告 `±30` 天窗口内；仅 `50` 例（`3.2%`：`05` 队列 `48` 例、`02` 队列 `2` 例）间隔 `> 30` 天（经核验 **`50 / 50` 均为 `100%` 同一患者**，其中 `44 / 50` 为本次入院前的历史 CT）。将这 `50` 例从训练集与测试集中**同时剔除**重跑全部三轴 9 项核心终点（`Analysis/run_linkage_audit_and_clinical_validation.py`），盲态外部/时间留出 AUC 几乎纹丝不动（全部 9 项集成模型 `|ΔAUC| ≤ 0.006`：`S1_19` `L1-LASSO` `0.945 → 0.944`, `Δ = -0.0008`；`S1_20` `0.886 → 0.886`, `Δ = -0.0002`；`S1_14` `0.891 → 0.889`；`S1_08` `L1-LASSO` `0.930 → 0.939`, `+0.0085`；`S1_07` `0.902 → 0.901`；`S2_01` `0.929 → 0.930`；`S2_06` `0.991 → 0.991`；`S2_04` `0.934 → 0.934`）。同时，将锁定的床旁列线图直接零泄漏测试于新找回的 `22` 例未入模患者，`Nomogram-Air5` 鉴别 `J44 vs J47` 达 **`AUC = 0.800`**，`Nomogram-RH5` 检出多器官失代偿达 **`AUC = 1.000`**。
-2. **`1×1×1 mm³ + 25-HU` 物理归一化彻底修复跨队列纹理反转**：在 `2026-05` 全量 `1,106` 例上对比归一化前后特征秩稳定性发现，三维形状（中位 Spearman $\rho = 0.993$）、心肺结构比值（$\rho = 0.965$）、肺叶肺气肿（$\rho = 0.958$）、血管拓扑（$\rho = 0.919$）及 `1.0 mm LoG` 滤波特征（$\rho = 0.908$）具备极高物理稳健性，而未平滑原图上的高频三维小波子带中位 $\rho$ 仅 `0.690`（部分纹理出现 $\rho = -0.89$ 的符号倒置）。实施归一化后，跨序列 `2026-05 → 2026-01` 在 `J44.0 vs J44.9` 上的组学 Top-100 外部验证 AUC 由未归一化时的反转态 **`0.292` 显著恢复至 `0.646`（DeLong $P = 0.0294$）**，融合 `AirQuant` 后达 `0.698`。
-3. **`AirQuant` 破环恢复揭露并消除了急性加重期重症小气道 MNAR 偏倚**：对 `147` 例经 `kernel = 0` 树干优先破环算法恢复的气道病例审计发现，既往骨架失败并非随机噪声，而是**高度富集于急性加重期 `J44` COPD（`OR = 2.30`, $P = 2.04 \times 10^{-6}$）与急性失代偿重症患者（`OR = 1.74`, $P = 0.0048$）**——这部分患者具有显著更窄的平均气道内径（`5.98 vs 8.29 mm`）、更厚的标准气道壁（`Pi10: 6.93 vs 6.26 mm`；`WA_pct_all: 74.0% vs 62.2%`）及更低的支气管-肺动脉比（`0.172 vs 0.256`）。100% 破环恢复后，纵向心肺复合事件纯影像预测性能得到统计显著提升（DeLong $P = 0.0451$）。
-4. **阴性对照证伪批次效应与生态学拼接假象**：在 `2026-04` 哮喘审计队列（`n = 493`）中，表面上呈现 `645` 个 `BH-FDR < 0.05` 显著组学特征的 `J45.903 vs 其他哮喘编码` 任务被证实 **100% 源于 2015 年医院 ICD 编码切换与 CT 管电流调整（`220 → 200 mA`）批次混杂**（仅凭扫描日期+设备参数即达 `AUC = 0.937`，而在任意单一扫描仪/重建核/层厚同质层内显著特征数全部归零 `0 / 2,250`）；同时证实既往将低患病率哮喘队列与高患病率 COPD 队列直接拼接未校准 LOCO 分数会导致汇总 AUC 从各队列内部真实的 `0.50–0.61` 虚高至 `0.74`。为此，本研究将 `2026-04` 彻底隔离于主模型之外，全程在同病种队列内独立评估并强制报告**队列内 Z-score 去中心化验证指标（`Z-Harmonized LOCO AUC`）**。
+表 2 完整报告了 8 项全人群零剔除 `J44` 主终点与 4 项次要终点在留出批次 `2026-02` 上的 `Age+Sex`、最佳单一解剖/密度指标、`CleanBio`（`107` 维，并列展示 `L1-LASSO` 与校准集成）及 `CleanFull`（`2162` 维）表现（**图 1**）：
 
----
+1. **心房颤动（`P1_AllComer_I48_AF`，留出集 `29/370`）**：`Age+Sex` 基线 AUC 为 `0.582`；**仅凭单一三维左心房容积（`LA Volume`）AUC 即达 `0.886` `[0.809, 0.945]`**。`CleanBio` 的 `L1-LASSO` 与校准集成留出 AUC 分别为 **`0.886` `[0.809, 0.945]`** 与 **`0.905` `[0.843, 0.954]`**（开发集 CV 自动选定 `SoftRank_Ensemble`，相对单一左房容积提供小幅增量 $\Delta	ext{AUC} = +0.020$ `[+0.000, +0.039]`, DeLong $P = 0.0468$；校准截距 `-0.27`、校准斜率 `0.78`；留出批次 2 `2026-01` 单一左房容积 `0.859`、`CleanBio` `0.859/0.861`）。在有身高体重记录的子集（`n = 243`）中，左房容积按体表面积校正前后预测房颤的 AUC 相近（原始容积 `0.921` vs `LA/BSA` `0.929`）。需要指出的是，心腔“表面积-体积比（`SVR`）”与容积高度共线（$|ho| > 0.95$），模型核心信号实质来源于**心房三维容积扩张**而非独立几何球形化。
+2. **肺心病/继发肺高压（`P3_AllComer_I27clean_CP`）与编码呼吸衰竭（`P4_AllComer_J96_RF`）**：剔除 `I27.0` 与 `I26` 后，单一横断面 Wells `PA/AscAo` 在 `2026-02` 上预测全人群 `I27_clean` 与 `J96` 的 AUC 分别为 `0.633` 与 `0.689`；整合右心腔容积、大血管比值、横断面气管指数与连续 HU 肺密度的 `CleanBio` 分别提升至 **`0.748` / `0.749`**（$\Delta	ext{AUC} = +0.116, P = 0.0011$）与 **`0.821` / `0.820`**（$\Delta	ext{AUC} = +0.131, P = 1.75e-05$）。引入 `1425` 维五肺叶+心肌高阶纹理的 `CleanFull` 在 `P1`、`P3`、`P4` 上均无统计学显著增益（$\Delta	ext{AUC}$ 介于 `-0.006` 至 `-0.005`，$P > 0.15$）。
+3. **阴性与弱信号主终点的完整透明披露（`P2`、`P7`、`P8`）**：在全人群零剔除评估下，编码心力衰竭（`P2_I50`：`CleanBio` `0.641` / `0.630`，相对单一左房容积 `0.667` 仅提升 `-0.037`）、`J44` 内合并支扩（`P7_BCOS`：`0.546` / `0.569`）以及病案编码肺气肿（`P8_J43`：`0.605` / `0.617`，几乎与单一连续 HU `LAA-950%` `0.629` 重合）均仅呈现中低判别力。同时，对比全人群主终点（如 `P3` `0.749`、`P1` `0.905`）与剔除中间受累人群后的次要极端对照终点（`S2` `J96 & I27_clean vs 0-Hit` `0.911`、`S3` `I48 vs 无心脏编码` `0.933`）可见，极端对照设计会使表观 AUC 高出约 `0.03–0.11`，因此在临床普筛场景中应以全人群主终点为准。
+4. **跨病种 `J47` 支气管扩张全人群检验与单一 `PA/Ao` 基线对比**：将仅在 `2026-05` 全人群 `J44` 上训练的 `CleanBio` 模型直接投射至同批次全部 `604` 例 `J47` 支扩患者（零灰区剔除），预测支扩合并 `I27_clean`（`55/604`）与 `J96`（`84/604`）的 AUC 分别为 **`0.902`** 与 **`0.900`**，优于单一横断面 Wells `PA/AscAo`（`0.787` 与 `0.810`）及三维 `PA/Ao` 容积比（`0.831`）。由于该检验与训练集同属本院 `2026-05` 扫描批次，其意义在于提示慢性气道疾病继发右心-肺血管扩张具有跨病种解剖共性，而非外部独立队列验证。
 
-### 3.3 解剖尺度-特征模态匹配定律：四层模态头对头消融与 `Texture Rad-Score` 增量验证
+#### 表 2. 全人群零剔除主终点（`P1–P8`）与次要终点（`S1–S4`）双模型、简单基线对照及校准指标汇总（全自动编译）
 
-在 `1,589` 例 100% 归一化闭环数据集上，对三轴 13 项临床终点进行 `Set_Bio`（`156` 维纯物理集）与 `Set_Full_100pctNorm`（`2,212` 维全量归一化组学集）头对头配对 DeLong 比较（**表 2**），并进一步在 6 项代表任务上纳入 `Set_PureTex_1425`（`1,425` 维纯高阶空间纹理矩阵）与折外 `L1-LASSO Texture Rad-Score` 四方消融（**表 3**），揭示了一条清晰的**解剖尺度-特征模态匹配定律**：
-
-- **大尺度心腔与肺大血管失代偿（右心-呼衰轴 & 左房-房颤轴）——三维物理几何即达判别天花板，且更抗跨队列过拟合**：
-  - 在右心-呼衰轴 上，`156` 维 `Set_Bio` 在盲态外部队列 `2026-02` 上预测多器官心肺失代偿（`S1_20` / `S1_21`）的 AUC 达 **`0.878` / `0.894`**（阳性预测值 `PPV = 92.6%`，且留出的 `1 Hit` 单器官受累灰区在盲态外部队列呈严格单调居中递增），显著优于或持平于 `2,212` 维全集（`0.850` / `0.877`，`S1_20` 上物理集显著更优 $P = 0.0068$）；预测呼衰合并肺心病（`S1_19`）的 `Set_Bio` `L1-LASSO` 盲态 `2026-02` AUC 高达 **`0.945`**（集成 `0.915`，`Set_Full_100pctNorm` 集成 `0.926`、`L1-LASSO` `0.932`，$P = 0.281$ 无显著差异）；预测慢性 II 型高碳酸呼衰（`S1_14 J96.1`）在 `Set_Full_100pctNorm` 上取得三队列最高稳健性（`2026-02` 盲态 **`0.891`**，`2026-01` 极高龄小样本盲态升至 **`0.860`**）。
-  - 在左房-房颤轴 上，两套特征空间几乎完全等价且达到极高判别精度：慢阻肺合并房颤（`S1_08`）三队列盲态 AUC 达 **`0.969 / 0.939 / 0.903`**（宏平均 **`0.937`**，队列内去中心化 `Z-Harm = 0.941`，Brier 低至 `0.034–0.050`）；房颤合并心衰（`S1_09`）三队列盲态 AUC 高达 **`0.974 / 0.967 / 0.925`**（集成 **`0.973 / 0.962 / 0.946`**，宏平均 **`0.960`**，`Z-Harm = 0.963–0.965`）；即便在**不剔除任何共病的全量 `961` 例住院 COPD 房颤普筛（`S1_07`）**中，盲态外部 AUC 仍稳定在 **`0.902`（`2026-02`）与 `0.867`（`2026-01`）**。
-- **毫米级管周渗出与肺实质微结构谱系（气道连续谱）——`100%` 归一化高阶空间纹理提供不可替代的核心增益**：
-  - 在区分纯 `J44` COPD 与纯 `J47` 支气管扩张（`S2_01`）的盲态时间后半程留出集（`n = 510`）上，引入归一化 `LoG(σ = 1.0 mm)` 与高阶纹理使 AUC 从 `156` 维物理集的 `0.908` **显著提升至 `0.929`（配对 DeLong $P = 0.0141$）**；完全未参与训练的 **`77` 例 `BCOS` 患者**在盲态评分中自发聚拢于连续谱正中央（均值 **`0.484`**，对比纯 `J47` 极 `0.204` 与纯 `J44` 极 `0.747`，三组趋势 $P < 10^{-160}$）。同样，在支气管扩张合并呼吸衰竭（`S2_04`）上，全归一化组学使盲态时间外推 AUC 从 `0.896` **显著提升至 `0.934`（$P = 0.0206$）**；而在支扩合并肺心病+呼衰（`S2_06`）上，时间外推 AUC 高达 **`0.991`**（敏感度 `100%`、特异度 `90.0%–92.1%`、阴性预测值 `NPV = 100%`）。
-  - **表 3** 的四方消融进一步给出了纯纹理组学独立价值的直接铁证：完全不含任何体积、管径或形状信息的 **`1,425` 维纯高阶纹理矩阵**单独建模，在气道连续谱 `S2_01` 与 `S2_04` 盲态时间外推集上分别达到 **`0.880`** 与 **`0.899`**，在盲态跨队列 `2026-02` 上预测 COPD 呼衰+肺心病达 **`0.854`**；当把 1 维无泄漏 `L1-LASSO Texture Rad-Score` 叠加至 5 项床旁纯物理指标（`Phys5`）时，气道连续谱 `S2_01` 盲态外推 AUC **从 `0.802` 暴涨至 `0.897`（净增益 $\Delta\text{AUC} = +0.095$，配对 DeLong $P = 1.83 \times 10^{-9}$）**，`S2_04` 支扩呼衰亦显著提升 **`+0.018`（`0.900 → 0.918`，$P = 0.0017$）**。
-
-#### 表 2. 「一扫三维」13 项临床终点在 `Set_Bio`（156 维物理集）与 `Set_Full_100pctNorm`（2,212 维 100% 归一化全量组学集）上的多队列盲态验证头对头对比
-
-| 病理生理轴与终点编号 | 阳性/总例数 (`05` \| `02` \| `01`) | `Set_Bio` (156 维物理集) `05 CV / 02 盲态 / 01 盲态` | `Set_Full_100pctNorm` (2,212 维) `05 CV / 02 盲态 / 01 盲态` | 队列内去中心化 `Z-Harm LOCO` (`Bio / Full`) | 外部集 $\Delta\text{AUC}$ (`Full − Bio`) & 配对 DeLong $P$ |
-|---|---|---|---|---|---:|
-| **右心-呼衰轴 RH-1：`S1_20` 多器官失代偿 (`≥2 vs 0 Hit`)** | `92/355` \| `65/269` \| `22/68` | **`0.875 / 0.878 / 0.817`** *(LASSO 02=`0.886`)* | `0.864 / 0.850 / 0.850` *(LASSO 02=`0.872`)* | `0.867 / 0.853` | `-0.029` ($P = 0.0068^{**}$) |
-| **右心-呼衰轴 RH-2：`S1_21` 多器官失代偿 (`≥2 vs J44.9`)** | `92/164` \| `65/102` \| `22/31` | **`0.886 / 0.894 / 0.854`** | `0.875 / 0.877 / 0.828` | `0.873 / 0.867` | `-0.017` ($P = 0.262$) |
-| **右心-呼衰轴 RH-3：`S1_19` 呼衰合并肺心病 (`J96 & I27`)** | `58/321` \| `37/241` \| `4/50` | `0.891 / 0.915 / 0.772` *(LASSO 02=`0.945`)* | **`0.888 / 0.926 / 0.679`** *(LASSO 02=`0.932`)* | `0.838 / 0.842` | `+0.011` ($P = 0.281$) |
-| **右心-呼衰轴 RH-4：`S1_14` 慢性 II 型高碳酸呼衰 (`J96.1`)** | `61/340` \| `32/251` \| `7/58` | `0.836 / 0.883 / 0.720` | **`0.788 / 0.891 / 0.860`** | `0.830 / 0.820` | `+0.007` ($P = 0.723$) |
-| **右心-呼衰轴 RH-5：`S1_03` 肺源性心脏病 (`I27`)** | `116/188` \| `84/124` \| `26/36` | `0.817 / 0.809 / 0.823` | **`0.807 / 0.819 / 0.785`** | `0.819 / 0.776` | `+0.010` ($P = 0.577$) |
-| **右心-呼衰轴 RH-6：`S1_12` 核心心肺综合征 (`I27\|I50\|I48`)** | `174/246` \| `139/179` \| `45/55` | `0.815 / 0.787 / 0.771` | `0.766 / 0.790 / 0.776` | `0.790 / 0.786` | `+0.003` ($P = 0.856$) |
-| **左房-房颤右心-呼衰轴F-1：`S1_09` 房颤合并心衰 (`I48 & I50`)** | `13/332` \| `11/242` \| `8/61` | **`0.974 / 0.967 / 0.925`** *(集成 `0.962/0.946`)* | `0.973 / 0.960 / 0.939` *(Macro=`0.957`)* | `0.963 / 0.965` | `-0.007` ($P = 0.601$) |
-| **左房-房颤右心-呼衰轴F-2：`S1_08` 慢阻肺合并房颤 (`I48`)** | `42/361` \| `29/260` \| `19/72` | `0.970 / 0.918 / 0.899` *(集成 `0.939/0.902`)* | **`0.969 / 0.939 / 0.903`** *(Macro=`0.937`)* | `0.935 / 0.941` | `+0.021` ($P = 0.194$) |
-| **左房-房颤右心-呼衰轴F-3：`S1_07` 全人群 `961` 例零剔除房颤筛查** | `42/493` \| `29/370` \| `19/98` | **`0.948 / 0.902 / 0.867`** *(Macro=`0.905`)* | `0.940 / 0.900 / 0.859` | `0.902 / 0.895` | `-0.002` ($P = 0.780$) |
-| **气道连续谱 Air-1：`S2_01` 纯 `J44` vs 纯 `J47` (`+77 BCOS`)** | 全集 `457/1,020` \| 留出 `199/510` | `0.896 / 0.908` | **`0.920 / 0.929`** | `—` *(单中心时序留出)* | **`+0.021` ($P = 0.0141^{*}$)** |
-| **气道连续谱 Air-2：`S2_06` 支扩合并肺心病+呼衰 (`I27 & J96`)** | 全集 `41/510` \| 留出 `16/255` | `0.974 / 0.989` | **`0.970 / 0.991`** | `—` | `+0.001` ($P = 0.470$) |
-| **气道连续谱 Air-3：`S2_04` 支扩合并呼吸衰竭 (`J47 + J96`)** | 全集 `84/553` \| 留出 `39/277` | `0.935 / 0.896` | **`0.931 / 0.934`** | `—` | **`+0.038` ($P = 0.0206^{*}$)** |
-| **气道连续谱 Air-4：`S2_03` 支扩合并肺心病 (`J47 + I27`)** | 全集 `64/533` \| 留出 `25/267` | **`0.923 / 0.949`** | `0.913 / 0.944` | `—` | `-0.005` ($P = 0.365$) |
-
-#### 表 3. 四层级特征模态头对头消融与折外无泄漏 `L1-LASSO Texture Rad-Score` 边际增量检验
-
-| 代表终点 | 盲态评估集 | 层级 I：`100%` 纯高阶纹理 (`1,425` 维 `GLCM–NGTDM`) | 层级 II：纯三维物理集 (`156` 维 `Set_Bio`) | 床旁纯物理 5 特征 (`Phys5`) | **`Phys5 + L1-LASSO 纹理 Rad-Score`** (`ΔAUC`, 配对 DeLong $P$) | 层级 III：全归一化多模态 (`2,212` 维) |
-|---|---|---:|---:|---:|---|---:|
-| **右心-呼衰轴：`S1_19` 呼衰+肺心病** | `2026-02` 盲态外部 | `0.854` *(LASSO `0.833`)* | **`0.945`** | `0.941` | `0.942` (`+0.001`, $P = 0.713$) | `0.926` *(LASSO `0.932`)* |
-| **右心-呼衰轴：`S1_20` 多器官失代偿** | `2026-02` 盲态外部 | `0.798` *(01 外部 `0.769`)* | **`0.878`** | `0.868` | `0.872` (`+0.004`, $P = 0.345$) | `0.850` *(LASSO `0.872`)* |
-| **右心-呼衰轴：`S1_14` 慢性 II 型呼衰 `J96.1`** | `2026-02` 盲态外部 | `0.786` *(01 外部 `0.745`)* | `0.873` | `0.871` | `0.874` (`+0.003`, $P = 0.602$) | **`0.891`** *(01 外部 **`0.860`**)* |
-| **左房-房颤轴：`S1_08` 慢阻肺合并房颤 `I48`** | `2026-02` 盲态外部 | `0.689` *(01 外部 `0.756`)* | `0.939` | **`0.944`** | `0.938` (`-0.006`, $P = 0.092$) | **`0.939`** *(LASSO `0.930`)* |
-| **气道连续谱：`S2_01` 纯 `J44` vs 纯 `J47`** | 时间后半程盲态留出 | **`0.880`** *(CV `0.864`)* | `0.908` | `0.802` | **`0.897` (`+0.095`, $P = 1.83 \times 10^{-9}$)** | **`0.929`** *(LASSO `0.926`)* |
-| **气道连续谱：`S2_04` 支扩合并呼吸衰竭** | 时间后半程盲态留出 | **`0.899`** *(CV `0.806`)* | `0.930` | `0.900` | **`0.918` (`+0.018`, $P = 0.0017^{**}$)** | **`0.934`** *(LASSO `0.918`)* |
+| 终点层级与定义 | 开发集阳性/总数 | 留出02阳性/总数 | Age+Sex AUC | 单指标基线 (AUC) | CleanBio L1-LASSO | CleanBio 校准集成 | CleanFull L1 / 集成 | Δ(Bio-单指标) [P] | 校准截距 / 斜率 |
+|---|---|---|---|---|---|---|---|---|---|
+| 全人群 J44：心房颤动 (I48 vs 无 I48) | 42/493 | 29/370 | 0.582 | LA Volume (0.886) | 0.886 [0.809, 0.945] | 0.905 [0.843, 0.954] | 0.897 / 0.899 | +0.020 (P=0.0468) | -0.27 / 0.78 |
+| 全人群 J44：心力衰竭 (I50 vs 无 I50) | 77/493 | 74/370 | 0.661 | LA Volume (0.667) | 0.641 [0.565, 0.713] | 0.630 [0.555, 0.701] | 0.643 / 0.656 | -0.037 (P=0.2051) | +0.20 / 0.71 |
+| 全人群 J44：肺心病/继发肺高压 (I27 剔除 I27.0/I26 vs 无 I27) | 107/482 | 78/360 | 0.551 | Wells PA/AscAo (0.633) | 0.748 [0.680, 0.815] | 0.749 [0.680, 0.815] | 0.737 / 0.745 | +0.116 (P=0.0011) | -0.11 / 1.00 |
+| 全人群 J44：编码呼吸衰竭 (J96 vs 无 J96) | 123/493 | 69/370 | 0.554 | Wells PA/AscAo (0.689) | 0.821 [0.762, 0.872] | 0.820 [0.758, 0.870] | 0.811 / 0.815 | +0.131 (P=1.75e-05) | -0.37 / 1.13 |
+| 全人群 J44：任一心肺失代偿编码 (≥1 Hit vs 0 Hit) | 220/482 | 157/360 | 0.634 | RA Volume (0.713) | 0.763 [0.704, 0.811] | 0.774 [0.721, 0.819] | 0.768 / 0.754 | +0.051 (P=0.0465) | -0.17 / 0.88 |
+| 全人群 J44：多器官受累编码 (≥2 Hits vs <2 Hits，零剔除) | 86/482 | 61/360 | 0.540 | RA Volume (0.737) | 0.801 [0.735, 0.857] | 0.802 [0.736, 0.863] | 0.799 / 0.802 | +0.065 (P=0.0637) | -0.10 / 0.94 |
+| 全人群 J44：合并支扩重叠 (BCOS vs 单纯 J44) | 36/493 | 22/370 | 0.459 | Cont-HU LAA-950% (0.506) | 0.546 [0.443, 0.648] | 0.569 [0.467, 0.660] | 0.659 / 0.615 | +0.063 (P=0.3904) | -0.24 / 0.34 |
+| 全人群 J44：病案编码肺气肿诊断核验 (J43 vs 无 J43) | 165/493 | 123/370 | 0.571 | Cont-HU LAA-950% (0.629) | 0.605 [0.543, 0.670] | 0.617 [0.561, 0.685] | 0.628 / 0.619 | -0.012 (P=0.6117) | +0.05 / 1.04 |
+| 2026-05 早→晚半程：纯 J44 COPD vs 纯 J47 支扩 | 258/510 | 199/510 | 0.825 | Cont-HU LAA-950% (0.683) | 0.883 [0.849, 0.915] | 0.898 [0.869, 0.926] | 0.929 / 0.929 | +0.215 (P=9.50e-18) | -0.30 / 1.39 |
+| 次要极端对照：J96 & I27_clean vs 0-Hit 代偿期 | 53/315 | 34/237 | 0.530 | Wells PA/AscAo (0.759) | 0.911 [0.834, 0.968] | 0.911 [0.840, 0.968] | 0.907 / 0.906 | +0.152 (P=0.0004) | -0.24 / 1.34 |
+| 次要极端对照：I48 房颤 vs 无心脏编码 J44 | 42/361 | 29/260 | 0.638 | LA Volume (0.915) | 0.933 [0.871, 0.980] | 0.949 [0.907, 0.983] | 0.930 / 0.940 | +0.018 (P=0.1163) | +0.33 / 0.70 |
+| 全人群 J44：编码慢性呼吸衰竭 (J96.1 vs 无 J96.1) | 61/493 | 32/370 | 0.538 | Cross-Sec Tracheal Index (0.432) | 0.787 [0.700, 0.859] | 0.814 [0.737, 0.882] | 0.805 / 0.812 | +0.382 (P=2.20e-07) | -0.43 / 1.31 |
 
 ---
 
-### 3.4 三轴最终 `L1-LASSO` 非零特征谱、单变量跨队列复现与「气道 × 组学」跨模态病理耦合
+### 3.3 100% 早半程锁定的气道谱系鉴别（`S1`）与五肺叶/心肌纹理增量核验
 
-从 `2,212` 维 100% 归一化全特征池中，五大旗舰终点的最终 `L1-LASSO` 模型分别精确收敛至 **`16` 项**（右心-呼衰轴 `S1_19`，盲态 `0.932`）、**`17` 项**（右心-呼衰轴 `J96.1`，盲态 `0.887`）、**`8` 项**（左房-房颤轴 `I48` 房颤，盲态 `0.930`）、**`47` 项**（气道连续谱 `J44 vs J47`，外推 `0.926`）与 **`19` 项**（气道连续谱 `支扩+呼衰`，外推 `0.918`）非零特征（核心非零系数与盲态单变量复现指标见 **表 4**）：
-
-1. **右心-呼衰轴（肺源性右心-肺血管-通气泵衰竭链条）**：
-   - 在 `S1_19`（呼衰+肺心病）中，`L1-LASSO` 权重前两位为**全肺动脉/主动脉三维容积比 `PA_Ao_Volume_Ratio`（$\beta = +0.614$，阳性 vs 对照中位数 `0.493 vs 0.390`，盲态 `2026-02` 单变量 `AUC = 0.857`）**与**右室/左室三维容积比 `RV_LV_Volume_Ratio`（$\beta = +0.453$，`5/5` 折全中，盲态 `AUC = 0.799`）**，配合右心房扩大（中位数 `99.4 vs 60.0 mL`，盲态单变量 `AUC = 0.846`）、外周 `< 5 mm²` 肺微血管血容量占比下降（`Vessel_BV5%` `88.1% vs 90.4%`，盲态单变量 **`AUC = 0.870`**）、左下肺叶 `Orig-GLSZM` 灰度方差（$\beta = +0.264$）及主气管腔内灰度信息熵（$\beta = +0.138$，分泌物潴留异质性），完整重现了“肺泡低氧与微血管修剪 → 肺动脉高压扩张 → 右室压迫室间隔（D 字征）与右房淤血”的血流动力学链条。
-   - 在 `S1_14`（`J96.1` 慢性 II 型高碳酸呼衰）中，**排在全模型 2,212 维榜首第 1 位的是主气管三维球形度塌陷 `trachea::original_shape_Sphericity`（$\beta = -0.538$，`5/5` 折全满入选，单变量 `AUC = 0.722`）**——定量刻画了长期重度肺过度充气与呼气相胸膜腔正压挤压胸内主气管侧壁所致的放射学经典**“刀鞘状气管（Saber-sheath trachea）”**，是慢性通气肌泵逼近机械失代偿阈值的解剖烙印。
-2. **左房-房颤轴（共病驱动的超稀疏心房球形化重构基质）**：
-   - `S1_08` 慢阻肺合并房颤 `L1-LASSO` 仅选出 **8 项**特征即达到盲态 `0.930` AUC，其中 `92%` 绝对系数权重高度集中于心房三维几何：**右心房三维容积（$\beta = +0.808$，阳性 vs 对照 `142 vs 61.2 mL`，达 `2.3` 倍，三队列单变量 `AUC = 0.955 / 0.917 / 0.881`）**、**左心房表面积-体积比下降 `LA SurfaceVolumeRatio`（$\beta = -0.689$，反映左心房由扁平椭球向低表面积体积比的高张力球体膨胀；左房容积达 `127 vs 49.1 mL` 即 `2.6` 倍，三队列单变量 `AUC = 0.975 / 0.915 / 0.898`）**、左房短轴径（`+0.322`）、左房冠状最大跨径（`+0.310`）与心胸比 `CTR`（`+0.201`），揭示了慢阻肺合并房颤独特的**双心房联合球形化重构表型**。
-3. **气道连续谱（上叶气肿空腔 vs 中下叶柱囊状支扩与 `1mm LoG` 管周炎性环的双向解构）**：
-   - 单变量气道特征审计揭示了一个重要机制：传统平均壁厚指标 `Pi10`（纯 `J44` `6.20 mm` vs 纯 `J47` `6.02 mm`）与 `WA%` 在两病种间单变量鉴别 AUC 仅 `0.54–0.56`，因为慢阻肺慢性支气管炎与支扩化脓性炎症均引起管壁增厚；真正区分两者的气道解剖基石是**分叶扩张气道容积占比**（右中叶 `0.73% vs 0.13%` 达 **`5.6` 倍**、右上叶 **`3.4` 倍**、右下叶 **`3.1` 倍**，单变量 `AUC = 0.688–0.755`，BH-FDR $q < 10^{-23}$），而在预测**支扩合并呼吸衰竭（`S2_04`）**时，`AirQuant` 第 5 代以远小气道壁厚比 `aq::TD_fwhm_gen5plus` 单变量 AUC 陡然升至 **`0.742`**（`WA%_G3-6 = 0.698`, `Pi10 = 0.678`），证明只有当病变向远端第 5 代导电气道闭塞蔓延时才会触发通气衰竭。
-   - 在 `S2_01` 最终 `L1-LASSO`（`47` 项非零特征）中，`23` 项高阶归一化纹理贡献了 **`43.5%`** 的总 $|\beta|$ 权重：正向指向纯 `J44` 的是低 `Lung_Perc15_HU`（`-0.621`）、高左上叶 `LAA-950%`（`+0.420`）及右上叶短游程低密度微气肿纹理 `Orig-GLRLM ShortRunLowGrayLevelEmphasis`（`+0.367`）；负向指向纯 `J47` 的是右上叶 `LoG(1mm) GLRLM RunEntropy`（`-0.525`）、左下叶 `LoG(1mm) GLDM DependenceEntropy`（`-0.416`）与左下叶 `LoG(1mm) GLRLM GrayLevelVariance`（`-0.320`，全库 2,212 维单变量冠军，留出集 `AUC = 0.793`）——`σ = 1.0 mm` 拉普拉斯高斯核在物理尺度上恰好匹配直径 `1–3 mm` 的扩张细支气管印戒征管壁、树芽征黏液栓与管周渗出环。
-4. **全队列 `N = 1,589` 六大特征模块正交性与三大跨模态病理耦合定律**：
-   - 模块相关性矩阵显示，所有中远端 `AirQuant` 管壁特征（`WA%_G4/G5`、`TD_fwhm_gen5+`）及主气管球形度与全部 `2,105` 维非气道组学特征的最大相关性仅 $|\rho| = 0.244–0.308$，证实 `AirQuant` 提供了常规器官组学无法替代的正交小气道几何信息；同时左心房几何模块与肺气肿模块（平均 $|\rho| = 0.132$）及 `AirQuant` 模块（$|\rho| = 0.161$）近乎正交。
-   - 跨模态配对检验发现了三条高度契合呼吸生理学的耦合关系：① **`AirQuant Pi10` 与外周微血管 `Vessel_BV5%` 呈显著负相关（$\rho = -0.365, P < 10^{-40}$）**，直接印证导电气道壁炎症增厚诱发局部低氧性微血管收缩与毛细血管床修剪；② **下叶气道容积占比与中/下肺叶 `LoG(1mm)` 归一化区域大小非均匀性呈显著正相关（$\rho = +0.445, P < 10^{-55}$）**，证实宏观支气管扩张与微观管周树芽渗出同源共生；③ **主气管腔内衰减异质性（`IQR`）与肺血管三维迂曲度及心胸比呈中度正相关（$\rho = +0.474 \sim +0.549$）**。
-
-#### 表 4. 三轴五大代表终点最终 `L1-LASSO` 模型（`2,212` 维 100% 归一化全池）核心非零特征、标准化系数 $\beta_{\text{LASSO}}$ 与盲态单特征复现性能
-
-| 模型与非零总数 | 特征排名与代码标识 | 临床/物理释义 | 特征模态子类 | $\beta_{\text{LASSO}}$ | 5 折频次 | 发现集 / 盲态集单变量 `AUC` |
-|---|---|---|---|---:|---:|---|
-| **右心-呼衰轴：`S1_19` 呼衰+肺心病**<br/>(`C=0.1`, 共 **16 项**非零;<br/>盲态 02 LASSO `0.932`,<br/>`Set_Bio` LASSO `0.944`) | #1 `norm::PA_Ao_Volume_Ratio` | 全肺动脉/胸主动脉三维容积比 | 肺血管表型 | **`+0.614`** | `2/5` | `0.833 / 0.857` |
-| | #2 `norm::RV_LV_Volume_Ratio` | 右心室/左心室三维容积比 (`RV/LV`) | 心腔三维容积比 | **`+0.453`** | `5/5` | `0.766 / 0.799` |
-| | #3 `LLL::original_glszm_GrayLevelVariance` | 左下肺叶 归一化区域灰度方差 | `Orig-GLSZM` 纹理 | **`+0.264`** | `4/5` | `0.754 / 0.734` |
-| | #4 `RA::original_firstorder_Skewness` | 右心房 归一化灰度偏度 | 心腔一阶密度 | `+0.235` | `5/5` | `0.713 / 0.658` |
-| | #5 `RA::original_shape_SurfaceArea` | 右心房 三维网格表面积 | 心腔 `3D Shape` | `+0.217` | `2/5` | `0.820 / 0.855` |
-| | #7 `trachea::original_firstorder_Entropy` | 主气管 腔内灰度信息熵（分泌物异质性） | 中央气道组学 | `+0.138` | `1/5` | `0.707 / 0.706` |
-| | #9 `RLL::original_glcm_Correlation` | 右下肺叶 共生空间相关性 | `Orig-GLCM` 纹理 | `+0.125` | `1/5` | `0.725 / 0.756` |
-| **右心-呼衰轴：`S1_14` 慢性 II 型呼衰**<br/>(`J96.1`, `C=0.1`, 共 **17 项**;<br/>盲态 02 LASSO `0.887`) | #1 `trachea::original_shape_Sphericity` | **主气管三维球形度（刀鞘状气管塌陷）** | **中央气道几何** | **`-0.538`** | **`5/5`** | **`0.722 / 0.718`** |
-| | #2 `norm::RV_LV_Volume_Ratio` | 右心室/左心室三维容积比 | 心腔三维容积比 | `+0.245` | `4/5` | `0.726 / 0.768` |
-| | #3 `LLL::original_glszm_GrayLevelVariance` | 左下肺叶 归一化区域灰度方差 | `Orig-GLSZM` 纹理 | `+0.233` | `4/5` | `0.731 / 0.760` |
-| | #4 `norm::PA_Ao_Diameter_Ratio` | 主肺动脉/升主动脉等效直径比 | 肺血管表型 | `+0.220` | `3/5` | `0.752 / 0.790` |
-| | #5 `norm::EpiFat_Mean_HU` | 心外膜脂肪平均衰减（炎性水肿上移） | 心血管连续 HU | `+0.205` | `4/5` | `0.662 / 0.654` |
-| | #8 `norm::Airway_Total_Volume_mm3` | 全气道树总管腔容积（小气道闭塞萎缩） | 气道三维几何 | `-0.172` | `2/5` | `0.631 / 0.642` |
-| **左房-房颤轴：`S1_08` 慢阻肺+房颤**<br/>(`I48`, `C=0.1`, 仅 **8 项**非零;<br/>CV `0.967`, 盲态 02 `0.930`) | #1 `RA::original_shape_MeshVolume` | 右心房 三维网格容积 | 心腔 `3D Shape` | **`+0.808`** | `2/5` | **`0.955 / 0.917`** |
-| | #2 `LA::original_shape_SurfaceVolumeRatio` | 左心房 表面积-体积比（`SVR↓`=球形化） | 心腔 `3D Shape` | **`-0.689`** | `3/5` | **`0.978 / 0.895`** |
-| | #3 `LA::original_shape_MinorAxisLength` | 左心房 三维次轴短径 | 心腔 `3D Shape` | **`+0.322`** | `4/5` | `0.951 / 0.891` |
-| | #4 `LA::original_shape_Max2DDiameterCol` | 左心房 冠状向最大跨径 | 心腔 `3D Shape` | **`+0.310`** | `3/5` | `0.948 / 0.898` |
-| | #5 `norm::CardioThoracic_Ratio` | 三维 CT 心胸横径比 (`CTR`) | 心腔几何比值 | **`+0.201`** | `3/5` | `0.853 / 0.740` |
-| **气道连续谱：`S2_01` 纯J44 vs 纯J47**<br/>(`C=0.3`, 共 **47 项**非零,<br/>含 **23 项纹理**占 `43.5%` $\|\beta\|$;<br/>时间外推 LASSO `0.926`) | #1 `norm::Lung_Perc15_HU` | 全肺第 15 百分位密度（越低越偏 `J44`） | 肺气肿连续 HU | **`-0.621`** | `1/5` | `0.657 / 0.664` |
-| | #2 `RUL::log-1mm_glrlm_RunEntropy` | 右上叶 `LoG(1mm)` 游程纹理熵（偏 `J47`） | `LoG-GLRLM` 纹理 | **`-0.525`** | `3/5` | `0.655 / 0.637` |
-| | #4 `norm::Lobe_LLU_LAA950_pct` | 左上叶 `<-950 HU` 肺气肿占比（偏 `J44`） | 肺气肿连续 HU | **`+0.420`** | **`5/5`** | `0.660 / 0.661` |
-| | #5 `LLL::log-1mm_gldm_DependenceEntropy` | 左下叶 `LoG(1mm)` 空间依赖熵（偏 `J47`） | `LoG-GLDM` 纹理 | **`-0.416`** | **`5/5`** | `0.671 / 0.681` |
-| | #6 `RUL::orig_glrlm_ShortRunLowGrayEmph` | 右上叶 短游程低密度微气肿纹理（偏 `J44`） | `Orig-GLRLM` 纹理 | `+0.367` | `3/5` | `0.680 / 0.702` |
-| | #10 `LLL::log-1mm_glrlm_GrayLevelVariance` | 左下叶 `LoG(1mm)` 游程灰度方差（全库单变量#1） | `LoG-GLRLM` 纹理 | `-0.320` | `3/5` | **`0.785 / 0.793`** |
-| | #13 `norm::Airway_Lobe_RUL_Volume_pct` | 右上叶 扩张气道容积占比（偏 `J47`） | 分叶气道几何 | `-0.290` | **`5/5`** | **`0.755 / 0.778`** |
-| **气道连续谱：`S2_04` 支扩+呼吸衰竭**<br/>(`C=0.1`, 共 **19 项**非零,<br/>含 **8 项纹理 + 4 项气道**;<br/>时间外推 LASSO `0.918`) | #1 `norm::PA_Ao_Volume_Ratio` | 全肺动脉/胸主动脉三维容积比 | 肺血管表型 | **`+0.782`** | `3/5` | **`0.869 / 0.862`** |
-| | #2 `RUL::original_gldm_DependenceEntropy` | 右上叶 归一化空间依赖熵（实变渗出异质性） | `Orig-GLDM` 纹理 | **`+0.310`** | **`5/5`** | **`0.836 / 0.880`** |
-| | #3 `myocardium::original_shape_Sphericity` | 左室心肌 三维球形度 | 心腔 `3D Shape` | `+0.304` | **`5/5`** | `0.771 / 0.733` |
-| | #4 `LLL::original_gldm_DependenceNonUnif` | 左下叶 空间依赖非均匀性 (`DNU`) | `Orig-GLDM` 纹理 | `+0.298` | **`5/5`** | `0.756 / 0.736` |
-| | #6 `norm::Airway_Lobe_RML_Volume_pct` | 右中叶 气道容积占比 | 分叶气道几何 | `-0.258` | **`5/5`** | `0.775 / 0.779` |
-| | #10 `norm::Vessel_Branching_Density_per_mm` | 肺血管树单位骨架长度分支密度 | 肺血管表型 | `+0.130` | `3/5` | **`0.857 / 0.883`** |
-
-*注：全部 10 个最终 `L1-LASSO` 模型的完整非零系数与优势比清单已归档于机器可读附表 `final_lasso_nonzero_features_all_models.csv`。*
+针对纯 `J44` 慢阻肺 vs 纯 `J47` 支气管扩张鉴别（`S1_AirwaySpectrum_J44_vs_J47`），在彻底杜绝全样本预筛泄漏、100% 仅使用 `2026-05` 早半程（`n = 510`）完成特征选择、模型拟合与参数锁定后，在完全未接触的晚半程留出集（`n = 510`）上独立评估显示：
+- **人口学与清洁物理基线**：由于支扩患者显著年轻且女性占比高，仅 `Age + Sex` 二元逻辑回归在晚半程即达到 **`AUC = 0.825`**；不含年龄性别的 5 项清洁物理指标（连续 HU `LAA-950%`、`Perc15`、上下肺叶 `LAA-950%` 梯度、全树 `Pi10` 与全树 `WA%`）晚半程 **`AUC = 0.741`**；`Age + Sex + 5 项清洁物理指标` 联合达 **`0.870`**。
+- **早半程锁定高阶纹理的独立增量**：仅在早半程 `1425` 维五肺叶（`original + 1.0 mm LoG`）与心肌纯纹理池上经内部交叉验证锁定的 `L1-LASSO` 纹理模型（筛出 `43` 项非零纹理特征），单独在晚半程的 AUC 为 **`0.887`**；将其与 5 项清洁物理指标融合后，晚半程 AUC 从 `0.741` 显著提升至 **`0.891`**（配对 DeLong $\Delta	ext{AUC} = +0.151$ `[+0.108, +0.194]`, $P = 8.07e-12$）；即使在同时控制 `Age + Sex + 5 项物理指标`（`0.870`）的高基线之上，早半程锁定纹理得分依然提供显著边际增益，将晚半程 AUC 推升至 **`0.922`**（$\Delta	ext{AUC} = +0.052$ `[+0.031, +0.074]`, $P = 2.16e-06$；全特征池 `CleanFull` 晚半程 `L1-LASSO` / 集成 AUC 为 `0.929` / `0.929` vs `CleanBio` `0.883` / `0.898`）。
+- **留出 `BCOS` 连续谱分布**：完全未参与早半程训练的 `77` 例 `BCOS` 重叠综合征患者在早半程锁定模型下的预测概率均值为 **`0.505`**，自然位于晚半程纯 `J47`（均值 `0.295`）与纯 `J44`（均值 `0.720`）之间。
 
 ---
 
-### 3.5 `右心-呼衰轴 × 左房-房颤轴` 二维正交心肺四象限风险分型、共病病因实证与决策净获益
+### 3.4 非正交双轴相关性、急性期/原生树分层、否定词感知报告一致性与多协变量校正 `NT-proBNP`
 
-将全量 **`N = 961` 例**主诊断 `J44` 慢阻肺患者（不剔除任何单器官灰区或共病病例）按发现队列 `2026-05` 锁定的双轴风险阈值（$\tau_{\text{RH}}^* = 0.188, \tau_{\text{AF}}^* = 0.178$）直接投射至二维心肺风险平面，在盲态外部队列 `2026-02` 全员（`N = 370`）上验证发现（**表 5**）：
-- 两轴在底层特征模块上高度正交（左房与肺气肿/小气道模块平均 $|\rho| = 0.129–0.161$），而在概率空间呈现以 `Q3` 双心重度衰竭为交汇点的互补分布；
-- **`Q0` 双轴低危代偿型（`63.8%`, `236/370`）**：多器官心肺失代偿率仅为 **`5.9%`**，房颤发生率仅 `1.3%`，可安全实施常规门诊随访；
-- **`Q1` 右心-呼衰主导型（`18.1%`, `67/370`）**：多器官失代偿率升至 **`34.3%`（`Q0` 的 `5.8` 倍）**，集中爆发 `J96` 呼吸衰竭（`46.3%`）与 `I27` 肺源性心脏病（`43.3%`），但房颤率仍维持低位（`6.0%`），提示应优先启动血气监测、家庭无创通气评估及右心减负荷干预；
-- **`Q2` 左房-房颤主导型（`4.3%`, `16/370`；全三队列 `46/961`）**：`I48` 心房颤动发生率高达 **`43.8%`（`Q0` 的 `34.4` 倍；`2026-01` 盲态外部达 `66.7%`，全集达 `50.0%`）**、心衰率 `43.8%`，而极其引人注目的是——**该象限在 `2026-02` 与 `2026-01` 两大盲态外部验证队列中的 `J96` 呼吸衰竭发生率均为 `0.0%`（`0 / 28`；三队列总计仅 `2 / 46, 4.3%`）**，在临床表型层面有力验证了纯左心房球形扩张电重构与肺泡通气泵衰竭的正交解耦，提示此类患者应直接转诊长程心电监测与抗凝卒中预防评估；
-- **`Q3` 双心全局失代偿型（`13.8%`, `51/370`）**：任一心肺器官失代偿率高达 **`84.3%`（`43/51`；全三队列 `86.1%`）**，多器官衰竭率达 **`45.1%`（`Q0` 的 `7.6` 倍；全三队列 `51.1%`）**，肺心病（`49.0%`）、心衰（`45.1%`）、呼衰（`35.3%`）与房颤（`29.4%`）全面爆发（人均受累 `1.59–1.66` 个器官），锁定需多学科重症联合监护的极高危亚群。
-- **病因学实证——肺源性本病进展（`Q1`）vs 左心心血管共病富集（`Q2`）**：跨象限肺实质定量与基础共病审计（`N = 961`）进一步揭示了两轴正交的根本病因学来源：`Q1` 右心-呼衰型具有四象限中**最重的连续 HU 肺气肿负荷（中位 `LAA-950% = 17.5%` vs `Q0 13.8%`）**，但其左心房完全不扩大（中位 `54.9 mL` vs `Q0 49.2 mL`），且合并高血压（`39.4%`）、冠心病（`16.0%`）与慢性肾脏病（`4.3%`）的比例均为四象限最低；相反，`Q2` 左房-房颤型的**肺气肿负荷在四象限中最轻（中位 `LAA-950%` 仅 `4.9%`，不足 `Q1` 的三分之一，$P < 10^{-10}$）**，却高度富集**体循环高血压（`65.2%` vs `Q1 39.4%`, $\chi^2\ P = 2.64 \times 10^{-4}$；`cohort848` 中达 `67.6%`）、冠心病（`47.8%` vs `Q1 16.0%` 达 `3.0` 倍，$P = 1.60 \times 10^{-5}$）、慢性肾脏病（`15.2%` vs `Q1 4.3%` 达 `3.5` 倍，$P = 5.83 \times 10^{-9}$）及糖尿病（`34.8%`）**，左心房剧烈球形扩张至中位 `106.8 mL`（`Q0` 的 `2.2` 倍）；`Q3` 则呈现肺气肿/微血管修剪与高血压（`60.6%`）、冠心病（`32.8%`）、慢性肾病（`19.7%`）的“本病 + 共病”双重打击汇聚。
+1. **双轴真实相关性与 `0-Hit` 无编码亚组四象限分布（表 3、图 2）**：
+   - 严格按 `2026-05` 全人群开发集 5 折 CV 选定模型与 Youden 阈值（右心-呼衰轴 `SoftRank_Ensemble` $	au_{	ext{RH}} = 0.436$；左房-房颤轴 `SoftRank_Ensemble` $	au_{	ext{AF}} = 0.072$）投射至全部 `961` 例 `J44` 患者后，$P_{	ext{RH}}$ 与 $P_{	ext{AF}}$ **并非正交独立**，而是在全人群（$ho = 0.314$）、开发批次（$ho = 0.307$）、留出批次 `2026-02`（$ho = 0.322, P = 2.41e-10$）及 `2026-01`（$ho = 0.335$）中呈现一致的中度正相关，反映了高龄住院慢阻肺患者双房扩大与右心负荷常合并存在的真实临床共病状态。
+   - 尽管两轴中度相关，四象限划分（`Q0` 双低、`Q1` 仅右心-呼衰升高、`Q2` 仅左房-房颤升高、`Q3` 双高）在留出批次 `2026-02`（`n = 370`）及**基线 `0-Hit`（病案无任何 `J96/I27_clean/I50/I48` 编码）亚组**中依然展现出差异化的器官表型指向（表 3）：在 `cohort848` 基线 `0-Hit` 无编码患者中，随着象限由 `Q0` 移至 `Q2` 与 `Q3`，基线未获心衰/房颤编码患者的中位血浆 `NT-proBNP` 呈显著阶梯升高（表 3、图 2B）。
+2. **急性加重入院期 vs 非急性编码期及原生 `AirQuant` 树敏感性核验**：
+   - 将 `961` 例 `J44` 按入院主诊断分层后，$P_{	ext{AF}}$ 识别房颤（`I48`）在急性加重/感染入院组（`J44.1/J44.0`, `79.9%`）与未特指组（`J44.9`, `20.0%`）中的 AUC 分别为 **`0.911`** 与 **`0.972`**；$P_{	ext{RH}}$ 识别编码呼衰（`J96`）的 AUC 分别为 **`0.777`** 与 **`0.820`**。在剔除全部拓扑破环抢救病例、仅保留原生未崩溃 `AirQuant` 气道树（`n = 865`）的子集中，$P_{	ext{RH}}$ 识别 `J96` 的 AUC 为 **`0.775`**，无抢救树伪影依赖。
+3. **否定词感知同次放射科报告测量一致性**：
+   - 经分句级中文否定词剔除后，`961` 例 `J44` 同次 CT 报告肯定提及“肺动脉增宽/肺高压”占 `9.8%`（与 $P_{	ext{RH}}$ 连续分一致性 `AUC = 0.841`，$	au_{	ext{RH}}$ 二分类 Cohen's $\kappa = 0.248$），肯定提及“心影/心房增大”占 `14.3%`（与 $P_{	ext{AF}}$ 一致性 `AUC = 0.830`，$	au_{	ext{AF}}$ 二分类 $\kappa = 0.410$），提及胸腔积液占 `15.2%`。
+4. **同时校正年龄、性别、`CKD-EPI 2021 eGFR` 与基线房颤/心衰的 `NT-proBNP` 关联**：
+   - 在具备同步血浆 `NT-proBNP` 与血清肌酐的 `n = 626` 例患者中（留出批次 `2026-02` `n = 268`），仅凭影像特征推理（不输入任何 ICD 编码或化验值）的 $P_{	ext{AF}}$ 在留出批次 `2026-02` 识别 `NT-proBNP ≥ 900 pg/mL` 的单变量 AUC 为 **`0.784`**。
+   - 同时控制**年龄、性别、`CKD-EPI 2021 eGFR`、基线 `I48` 与基线 `I50`** 五项混杂协变量后，$P_{	ext{AF}}$ 与连续 `NT-proBNP` 浓度仍保持显著独立正偏相关（全集偏 Spearman $ho = 0.318, P = 6.76e-17$；留出批次 `2026-02` 偏 $ho = 0.268, P = 7.14e-06$；留出 `2026-02` 中 $P_{	ext{AF}}$ 每升高 1 SD 预测 `NT-proBNP ≥ 900 pg/mL` 的多因素校正 Firth $	ext{OR} = 1.81\ [1.14	ext{–}2.87], P = 0.0116$）。在**留出批次 `2026-02` 基线 `0-Hit` 无任何心肺失代偿编码亚组（`n = 148`）**中，校正年龄、性别与 `eGFR` 后偏相关系数仍为 **$ho = 0.210\ (P = 0.0101)$**，提示平扫 CT 心房容积扩张可反映部分病案未归档的亚临床心室/心房壁张力负荷。
 
-在盲态外部队列 `2026-02` 全员 `370` 例零剔除人群中，双轴联合风险指数 $R_{\text{CP}}$ 预测多器官失代偿的整体 AUC 达 **`0.817`**（显著优于年龄+性别基线 `0.544`，DeLong $P < 10^{-8}$），临床决策曲线（DCA）在 **`8%–55%` 的完整临床决策阈值区间**内持续提供显著高于“全员干预”、“全员不干预”及人口学基线的净获益（Net Benefit）。
+#### 表 3. 双轴四象限在留出批次 `2026-02` 全人群（`n = 370`）及基线 `0-Hit` 无编码亚组中的表型与事件分布（全自动编译）
 
-#### 表 5. 盲态外部验证队列 `2026-02` 全员（`N = 370`，零剔除）及三队列总人群（`N = 961`）二维正交心肺四象限真实临床事件发生率
-
-| 二维正交心肺象限亚型 | 三队列总计 (`N = 961`) | 盲态 `2026-02` (`N = 370`) | 盲态 `02` 任一器官受累 (`≥1 Hit`) | 盲态 `02` 多器官衰竭 (`≥2 Hits`, 相对倍数) | 盲态 `02` `J96` 呼吸衰竭 | 盲态 `02` `I27` 肺心病 | 盲态 `02` `I50` 心力衰竭 | 盲态 `02` `I48` 心房颤动 | 精准分诊建议 |
-|---|---:|---:|---:|---|---:|---:|---:|---:|---|
-| **`Q0` 双轴低危代偿型** ($P_{\text{RH}} < \tau_{\text{RH}}^*, P_{\text{AF}} < \tau_{\text{AF}}^*$) | `590 (61.4%)` | `236 (63.8%)` | `25.8%` | **`5.9%`** (`1.0×` 基准) | `8.5%` | `10.6%` | `12.3%` | `1.3%` | 常规吸入治疗与门诊随访 |
-| **`Q1` 右心-呼衰主导型** ($P_{\text{RH}} \ge \tau_{\text{RH}}^*, P_{\text{AF}} < \tau_{\text{AF}}^*$) | `188 (19.6%)` | `67 (18.1%)` | `74.6%` | **`34.3%` (`5.8×`)** | **`46.3%`** | **`43.3%`** | `22.4%` | `6.0%` | 动脉血气 + 心超肺动脉压筛查 |
-| **`Q2` 左房-房颤主导型** ($P_{\text{RH}} < \tau_{\text{RH}}^*, P_{\text{AF}} \ge \tau_{\text{AF}}^*$) | `46 (4.8%)` | `16 (4.3%)` | `75.0%` | **`31.3%` (`5.3×`)** | **`0.0%`** *(02&01外部均 0%)* | `31.3%` | `43.8%` | **`43.8%` (`34.4×`)** | 24h 动态心电图 + 房颤抗凝评估 |
-| **`Q3` 双心全局失代偿型** ($P_{\text{RH}} \ge \tau_{\text{RH}}^*, P_{\text{AF}} \ge \tau_{\text{AF}}^*$) | `137 (14.3%)` | `51 (13.8%)` | **`84.3%`** | **`45.1%` (`7.6×`)** | **`35.3%`** | **`49.0%`** | **`45.1%`** | **`29.4%`** | 呼吸与心内科联合强化干预 |
-
----
-
-### 3.6 `右心-呼衰轴 → 支气管扩张` 跨病种零样本（Zero-Shot）机制迁移验证
-
-为检验慢阻肺与支气管扩张在进展至终末期心肺器官衰竭时是否共享同一套定量 CT 生物物理定律，我们将 **100% 仅在纯 `J44` COPD（`2026-05`）上训练的右心-呼衰轴 `Set_Bio` 模型，在不接触任何 1 例支气管扩张训练样本的前提下，直接零样本应用于 `604` 例主诊断 `J47` 支气管扩张患者**：
-1. **纯 `J44` 呼衰+肺心病模型（`S1_19`, `58/321`）→ 零样本预测 `J47` 支扩呼衰+肺心病（`S2_06`, `41/510`）**：**Zero-Shot `AUC = 0.9842 [95% CI: 0.970–0.995]`**，校准 `Brier = 0.0305`；
-2. **纯 `J44` 肺心病模型（`S1_03`, `116/188`）→ 零样本预测 `J47` 支扩肺心病（`S2_03`, `64/533`）**：**Zero-Shot `AUC = 0.9296 [0.893–0.962]`**；
-3. **纯 `J44` 慢性 II 型呼衰模型（`S1_14`, `61/340`）→ 零样本预测 `J47` 支扩呼吸衰竭（`S2_04`, `84/553`）**：**Zero-Shot `AUC = 0.9005 [0.861–0.935]`**，`Brier = 0.0778`。
-
-这一结果从机制上证明：尽管慢阻肺与支气管扩张在肺实质基底谱系（气道连续谱：上叶肺泡毁损气肿 vs 中下叶柱囊状支扩伴 `1mm LoG` 管周炎性环）上截然不同，但一旦慢性气道阻塞与低氧触发下游**外周肺微血管修剪（`BV5%↓`）— 主肺动脉高压扩张（`PA/Ao↑`）— 右房右室离心重构（`RA↑, RV/LV↑`）— 主气管机械变形**，其三维解剖失代偿定律在不同慢性结构性气道疾病间完全通用。
+| 分析人群分层 | 象限 | 例数 (%) | J96 (%) | I27_clean (%) | I50 (%) | I48 (%) | 报告肺动脉宽 (%) | 报告心影大 (%) | 1年呼吸/心血管 (%) | 中位 NT-proBNP |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Holdout_2026_02_AllJ44_n370 | Q0_LowBoth | 220 (59.5%) | 10.0% | 9.1% | 13.2% | 0.5% | 4.5% | 5.5% | — | — |
+| Holdout_2026_02_AllJ44_n370 | Q1_HighRH_Only | 73 (19.7%) | 42.5% | 45.2% | 16.4% | 4.1% | 28.8% | 13.7% | — | — |
+| Holdout_2026_02_AllJ44_n370 | Q2_HighAF_Only | 38 (10.3%) | 5.3% | 26.3% | 36.8% | 39.5% | 10.5% | 36.8% | — | — |
+| Holdout_2026_02_AllJ44_n370 | Q3_HighBoth | 39 (10.5%) | 35.9% | 38.5% | 48.7% | 25.6% | 25.6% | 53.8% | — | — |
+| Pooled_0Hit_BaselineCodeFree_J44 | Q0_LowBoth | 415 (80.0%) | 0.0% | 0.0% | 0.0% | 0.0% | 2.7% | 4.3% | — | — |
+| Pooled_0Hit_BaselineCodeFree_J44 | Q1_HighRH_Only | 58 (11.2%) | 0.0% | 0.0% | 0.0% | 0.0% | 10.3% | 5.2% | — | — |
+| Pooled_0Hit_BaselineCodeFree_J44 | Q2_HighAF_Only | 29 (5.6%) | 0.0% | 0.0% | 0.0% | 0.0% | 10.3% | 13.8% | — | — |
+| Pooled_0Hit_BaselineCodeFree_J44 | Q3_HighBoth | 17 (3.3%) | 0.0% | 0.0% | 0.0% | 0.0% | 11.8% | 11.8% | — | — |
+| cohort848_0Hit_BaselineCodeFree | Q0_LowBoth | 376 (81.0%) | 0.0% | 0.0% | 0.0% | 0.0% | 2.9% | 4.5% | 23.1% / 1.6% | 120.0 |
+| cohort848_0Hit_BaselineCodeFree | Q1_HighRH_Only | 53 (11.4%) | 0.0% | 0.0% | 0.0% | 0.0% | 11.3% | 5.7% | 26.4% / 1.9% | 180.1 |
+| cohort848_0Hit_BaselineCodeFree | Q2_HighAF_Only | 23 (5.0%) | 0.0% | 0.0% | 0.0% | 0.0% | 4.3% | 8.7% | 21.7% / 13.0% | 619.7 |
+| cohort848_0Hit_BaselineCodeFree | Q3_HighBoth | 12 (2.6%) | 0.0% | 0.0% | 0.0% | 0.0% | 16.7% | 0.0% | 16.7% / 0.0% | 640.5 |
 
 ---
 
-### 3.7 代表病例真实三维 CT 图谱、15 特征极简床旁列线图与 1 年纵向随访事件验证
+### 3.5 `cohort848` 回顾性再住院结局：Firth 惩罚回归、全结局与多重检验披露及预后增量边界
 
-为推动模型向放射科 PACS 与临床 HIS 床旁直接转化，我们一方面从盲态外部队列 `2026-02` 自动遴选四象限典型患者（`Case-Q0 / Q1 / Q2 / Q3`）及气道连续谱三阶段典型患者（`Case-J47 / BCOS / J44`）构建了真实平扫 CT 16 靶区分割 + `1mm LoG` 滤波响应 + 六维百分位雷达图谱（例如盲态 `Case-Q1` 右心-呼衰型患者左房仅 `52 mL`，但右房剧烈扩张至 `164 mL`、`RV/LV = 2.32`、`PA/Ao = 0.76`、`BV5%` 降至 `85.8%`、主气管球形度塌陷至 `0.425`；而 `Case-Q2` 左房-房颤型患者左房球形扩张至 `115 mL`，但 `PA/Ao = 0.36`、`BV5% = 90.7%` 与主气管 `0.472` 均完全正常；`Case-BCOS` 则在同一双肺内同时呈现上叶低密度气肿斑块与下叶扩张支气管及 `LoG(1mm)` 管周高响应环，连续谱评分 `0.596` 精准居中）。
+为克服回顾性队列中小象限（如留出集 `Q2` 仅 `16` 例、`4` 例 1 年心血管事件）极大似然估计的小样本分离膨胀，并检视近期同次住院拆分与未观测右删失的影响，表 4 完整列出了在同时控制**年龄、性别、`CCI`、既往 1 年住院次数、基线 `I48|I50` 及基线 `J96|I27_clean`** 条件下的 Firth 惩罚回归结果（含 BH-FDR $q$ 值），表 5 列出了 1 年固定窗口预测判别力增量：
 
-另一方面，我们将每轴模型极限压缩为 **5 项零重叠、物理量纲透明的指标（三轴共 15 项特征）** 构建线性逻辑回归床旁列线图（**表 6**）：
-- **`Nomogram-RH5`**（`PA/Ao容积比 + RA容积 + RV/LV + 微血管BV5% + 主气管球形度`）：在盲态外部 `2026-02` 上预测呼衰+肺心病 **`AUC = 0.941 [0.899–0.976]`**（保留 `156` 维全模型 **`99.6%`** 判别力，配对 DeLong $P = 0.553$，`NPV = 96.4%`），预测多器官失代偿 `AUC = 0.868`（保留 **`98.8%`**，$P = 0.539$），且**跨病种零样本预测 `J47` 支扩肺心病+呼衰高达 `AUC = 0.980 [0.962–0.994]`**！
-- **`Nomogram-AF5`**（`LA容积 + LA球形度 + RA最大跨径 + 心胸比CTR + 左室心肌球形度`）：经三维 `CTR` 物理边界校准后，盲态外部 `2026-02` 预测房颤 **`AUC` 跃升至 `0.944 [0.894–0.980]`**（保留 **`100.6%`**，$P = 0.602$；外部 `2026-01` `AUC = 0.905`），预测房颤+心衰达 **`0.971 [0.935–0.994]`**（保留 **`100.9%`**，特异度 `96.1%`，`NPV = 99.1%`，外部 `2026-01` `AUC = 0.953`）。
-- **`Nomogram-Air5`**（`RUL气道% + RLL气道% + AirQuant WA%_G4 + LUL LAA-950% + LLL LoG(1mm)灰度方差`）：盲态时间外推 **`AUC = 0.881 [0.849–0.911]`**（保留 `Set_Bio` **`97.0%`** 性能，较不含 `LoG(1mm)` 纹理的纯物理 5 指标 `0.802` 净增 `+0.079`, $P < 10^{-8}$，且将 `77` 例 `BCOS` 自动居中定位于 **`0.488`**）。
+1. **稀疏单元格惩罚收缩与控制既往住院/基线编码后的真实效应幅度（表 4、图 2D）**：
+   - **心血管再住院（`Q2 vs Q0`）**：经 Firth 惩罚收缩并同时控制既往 1 年住院次数与基线房颤/心衰编码后，原先未惩罚极大似然估计在小样本象限（留出集 `Q2` 仅 `16` 例、`4` 例事件）上的虚高比值比大幅收缩回落：全期心血管再住院呈现名义正关联（全集 `Firth OR = 2.11 [95% CI: 1.17–3.81], P = 0.0135, FDR q = 0.2438`），但经 18 项象限多重检验 BH-FDR 校正后未达显著阈值；1 年心血管再住院方向一致但置信区间跨 1（全集 `n = 848` `Firth OR = 1.89 [95% CI: 0.67–5.35], P = 0.2288, FDR q = 0.4243`；留出 `2026-02` `Firth OR = 1.92 [95% CI: 0.54–6.77], P = 0.3121, FDR q = 0.6871`；剔除 `≤ 30` 天近期事件地标集 `Firth OR = 3.01 [95% CI: 1.02–8.85], P = 0.0453, FDR q = 0.2390`）。
+   - **呼吸与复合心肺再住院（`Q1 vs Q0`）及阴性/竞争风险现象的完整披露**：在同步控制强临床预测因子（既往 1 年住院次数与基线呼衰/肺心编码）后，`Q1 vs Q0` 对 1 年呼吸再住院（全集 `Firth OR = 1.27 [95% CI: 0.84–1.93], P = 0.2520, FDR q = 0.4243`；留出 `2026-02` `Firth OR = 1.28 [95% CI: 0.68–2.40], P = 0.4417, FDR q = 0.6871`；`> 30` 天地标集 `Firth OR = 1.12 [95% CI: 0.72–1.76], P = 0.6065, FDR q = 0.6823`）、`> 365` 天确认随访对照子集 1 年复合心肺（`Firth OR = 1.62 [95% CI: 0.97–2.71], P = 0.0648, FDR q = 0.3730`）及全随访期呼吸再住院（`Firth OR = 0.86 [95% CI: 0.58–1.26], P = 0.4404, FDR q = 0.6098`）均无独立统计学显著性。值得注意的是，双高危 `Q3` 象限在多项再住院终点上反而呈现 `OR < 1` 的记录再住院耗竭现象（如留出集 1 年呼吸再住院 `OR = 0.29`），直接印证了在缺乏全因死亡日期登记的回顾性再住院表中，重度心肺衰竭患者因早期死亡竞争风险而无法产生后续再住院记录。
+2. **1 年预后判别增量的真实阴性边界与简化 15 特征横断面线性方程（表 5、表 6）**：
+   - 与横断面机会性表型识别（`AUC 0.75–0.91`）不同，在已纳入年龄、性别、吸烟、`CCI`、既往 1 年住院次数及基线四项 ICD 编码的 10 变量临床基线模型之上，直接以无惩罚逻辑回归叠加 12 项清洁 CT 宏观指标（`CleanMacro-12`）未能显著提升 1 年固定窗口再住院的预测 AUC（表 5）：`cohort848` 5 折交叉验证中，1 年呼吸再住院 AUC 为 `0.569` → `0.577`（$\Delta	ext{AUC} = +0.008 [-0.023, +0.039]$, $P = 0.6147$），1 年复合心肺再住院为 `0.578` → `0.588`（$P = 0.4736$），1 年心血管再住院为 `0.589` → `0.614`（$P = 0.5962$；留出批次 `2026-02` 甚至因小事件样本参数过多出现轻度回落）。
+   - 表 6 与附录 A 给出了完全不含任何已剔除伪特征、仅在开发划分拟合锁定的 **3 条 5 特征透明横断面表型线性方程（`CleanLinear-RH5 / AF5 / Air5`）**，其在留出集上的横断面判别性能与 `107` 维 `CleanBio` 模型高度一致。
 
-最后，在 `cohort848`（`n = 848`）纵向随访队列上切换至完全统一且完成物理标尺重校准的双分支归一化与 100% 破环 `AirQuant` 特征底座（`--feature-source dual-branch-normalized --include-bar`）后：将预设四轴结构-功能 CT 表型叠加至临床指标上，在全队列嵌套 5 折交叉验证中使 **1 年呼吸急性加重再住院（`resp_365`, `230 / 848` 事件）预测 AUC 从纯临床模型的 `0.550` 显著提升至 `0.627 [0.584–0.669]`（$\Delta\text{AUC} = +0.077$，配对 DeLong $P = 0.0008^{**}$，连续型净重分类改善指数 `cNRI = 0.325`，综合判别改善指数 `IDI = 0.049`；`2026-05 → 2026-02` 跨批次外推纯影像 `CT_18` 达 `0.611` vs 纯临床 `0.564`）**，使 **1 年主要不良心血管事件（`y_cardio`, `31 / 848` 事件）嵌套 CV AUC 从纯临床 `0.642` 提升至纯影像 `0.694` 与联合模型 `0.705 [0.622–0.788]`（`cNRI = 0.372`）**，并使**全随访期复合心肺事件（`501 / 848` 事件）从 `0.560` 显著提升至 `0.605`（$\Delta\text{AUC} = +0.045$, DeLong $P = 0.026^{*}$）**；此外，`100%` 物理归一化全量组学（`0 Energy`）在 1 年复合心肺事件（`cp_365`）上亦显著消除未归一化组学的跨批次塌缩，证实横断面「一扫三维」物理归一化 CT 生物标志物具有稳健的远期纵向预后增量价值。
+#### 表 4. `cohort848` 全部 6 项随访结局及地标/确认随访敏感性子集的 Firth 惩罚多因素回归汇总（全自动编译）
 
-#### 表 6. 「一扫三维」15 特征极简临床床旁列线图（每轴 5 项零重叠指标）盲态外部性能保留率与校准指标
+| 随访分析集 | 事件/总数 | 纵向结局 | 对比项 | Firth OR [95% CI] | 原始 P 值 | BH-FDR q 值 |
+|---|---|---|---|---|---|---|
+| All_cohort848_n848 | 31/848 | 1年心血管再住院 (≤365d) | Q1_vs_Q0 | 1.87 [0.70, 4.95] | 0.2102 | 0.4243 |
+| All_cohort848_n848 | 31/848 | 1年心血管再住院 (≤365d) | Q2_vs_Q0 | 1.89 [0.67, 5.35] | 0.2288 | 0.4243 |
+| All_cohort848_n848 | 31/848 | 1年心血管再住院 (≤365d) | Q3_vs_Q0 | 1.42 [0.48, 4.17] | 0.5233 | 0.6290 |
+| All_cohort848_n848 | 230/848 | 1年呼吸再住院 (≤365d) | Q1_vs_Q0 | 1.27 [0.84, 1.93] | 0.2520 | 0.4243 |
+| All_cohort848_n848 | 230/848 | 1年呼吸再住院 (≤365d) | Q2_vs_Q0 | 0.97 [0.54, 1.74] | 0.9173 | 0.9173 |
+| All_cohort848_n848 | 230/848 | 1年呼吸再住院 (≤365d) | Q3_vs_Q0 | 0.64 [0.35, 1.17] | 0.1513 | 0.4243 |
+| All_cohort848_n848 | 254/848 | 1年复合心肺再住院 (≤365d) | Q1_vs_Q0 | 1.31 [0.87, 1.96] | 0.1953 | 0.4243 |
+| All_cohort848_n848 | 254/848 | 1年复合心肺再住院 (≤365d) | Q2_vs_Q0 | 0.88 [0.50, 1.55] | 0.6460 | 0.7267 |
+| All_cohort848_n848 | 254/848 | 1年复合心肺再住院 (≤365d) | Q3_vs_Q0 | 0.72 [0.41, 1.27] | 0.2593 | 0.4243 |
+| All_cohort848_n848 | 127/848 | 全随访期心血管事件 (未校正随访时长敏感性) | Q1_vs_Q0 | 0.90 [0.51, 1.60] | 0.7181 | 0.7603 |
+| All_cohort848_n848 | 127/848 | 全随访期心血管事件 (未校正随访时长敏感性) | Q2_vs_Q0 | 2.11 [1.17, 3.81] | 0.0135 | 0.2438 |
+| All_cohort848_n848 | 127/848 | 全随访期心血管事件 (未校正随访时长敏感性) | Q3_vs_Q0 | 0.62 [0.29, 1.32] | 0.2160 | 0.4243 |
+| All_cohort848_n848 | 448/848 | 全随访期呼吸再住院 (含阴性结果完整披露) | Q1_vs_Q0 | 0.86 [0.58, 1.26] | 0.4404 | 0.6098 |
+| All_cohort848_n848 | 448/848 | 全随访期呼吸再住院 (含阴性结果完整披露) | Q2_vs_Q0 | 0.62 [0.37, 1.04] | 0.0718 | 0.3230 |
+| All_cohort848_n848 | 448/848 | 全随访期呼吸再住院 (含阴性结果完整披露) | Q3_vs_Q0 | 0.56 [0.33, 0.94] | 0.0294 | 0.2460 |
+| All_cohort848_n848 | 501/848 | 全随访期复合心肺事件 | Q1_vs_Q0 | 0.88 [0.59, 1.30] | 0.5242 | 0.6290 |
+| All_cohort848_n848 | 501/848 | 全随访期复合心肺事件 | Q2_vs_Q0 | 0.78 [0.46, 1.32] | 0.3464 | 0.5196 |
+| All_cohort848_n848 | 501/848 | 全随访期复合心肺事件 | Q3_vs_Q0 | 0.57 [0.34, 0.98] | 0.0410 | 0.2460 |
+| Holdout_2026_02_n366 | 20/366 | 1年心血管再住院 (≤365d) | Q1_vs_Q0 | 1.61 [0.46, 5.61] | 0.4581 | 0.6871 |
+| Holdout_2026_02_n366 | 20/366 | 1年心血管再住院 (≤365d) | Q2_vs_Q0 | 1.92 [0.54, 6.77] | 0.3121 | 0.6871 |
+| Holdout_2026_02_n366 | 20/366 | 1年心血管再住院 (≤365d) | Q3_vs_Q0 | 1.56 [0.41, 5.96] | 0.5157 | 0.6985 |
+| Holdout_2026_02_n366 | 106/366 | 1年呼吸再住院 (≤365d) | Q1_vs_Q0 | 1.28 [0.68, 2.40] | 0.4417 | 0.6871 |
+| Holdout_2026_02_n366 | 106/366 | 1年呼吸再住院 (≤365d) | Q2_vs_Q0 | 0.94 [0.41, 2.15] | 0.8785 | 0.8946 |
+| Holdout_2026_02_n366 | 106/366 | 1年呼吸再住院 (≤365d) | Q3_vs_Q0 | 0.29 [0.11, 0.79] | 0.0155 | 0.2792 |
+| Holdout_2026_02_n366 | 121/366 | 1年复合心肺再住院 (≤365d) | Q1_vs_Q0 | 1.27 [0.69, 2.36] | 0.4441 | 0.6871 |
+| Holdout_2026_02_n366 | 121/366 | 1年复合心肺再住院 (≤365d) | Q2_vs_Q0 | 0.95 [0.43, 2.11] | 0.8946 | 0.8946 |
+| Holdout_2026_02_n366 | 121/366 | 1年复合心肺再住院 (≤365d) | Q3_vs_Q0 | 0.44 [0.18, 1.08] | 0.0730 | 0.3283 |
+| Holdout_2026_02_n366 | 70/366 | 全随访期心血管事件 (未校正随访时长敏感性) | Q1_vs_Q0 | 0.63 [0.27, 1.44] | 0.2715 | 0.6871 |
+| Holdout_2026_02_n366 | 70/366 | 全随访期心血管事件 (未校正随访时长敏感性) | Q2_vs_Q0 | 1.30 [0.56, 2.99] | 0.5433 | 0.6985 |
+| Holdout_2026_02_n366 | 70/366 | 全随访期心血管事件 (未校正随访时长敏感性) | Q3_vs_Q0 | 0.77 [0.29, 2.04] | 0.5994 | 0.7193 |
+| Holdout_2026_02_n366 | 190/366 | 全随访期呼吸再住院 (含阴性结果完整披露) | Q1_vs_Q0 | 0.88 [0.49, 1.58] | 0.6591 | 0.7415 |
+| Holdout_2026_02_n366 | 190/366 | 全随访期呼吸再住院 (含阴性结果完整披露) | Q2_vs_Q0 | 0.68 [0.32, 1.44] | 0.3082 | 0.6871 |
+| Holdout_2026_02_n366 | 190/366 | 全随访期呼吸再住院 (含阴性结果完整披露) | Q3_vs_Q0 | 0.43 [0.19, 0.96] | 0.0391 | 0.3283 |
+| Holdout_2026_02_n366 | 221/366 | 全随访期复合心肺事件 | Q1_vs_Q0 | 0.79 [0.43, 1.44] | 0.4357 | 0.6871 |
+| Holdout_2026_02_n366 | 221/366 | 全随访期复合心肺事件 | Q2_vs_Q0 | 0.61 [0.28, 1.30] | 0.2021 | 0.6871 |
+| Holdout_2026_02_n366 | 221/366 | 全随访期复合心肺事件 | Q3_vs_Q0 | 0.47 [0.21, 1.06] | 0.0684 | 0.3283 |
+| Landmark_gt30d_cohort848 | 23/807 | 1年心血管再住院 (≤365d) | Q1_vs_Q0 | 1.63 [0.51, 5.23] | 0.4152 | 0.6228 |
+| Landmark_gt30d_cohort848 | 23/807 | 1年心血管再住院 (≤365d) | Q2_vs_Q0 | 3.01 [1.02, 8.85] | 0.0453 | 0.2390 |
+| Landmark_gt30d_cohort848 | 23/807 | 1年心血管再住院 (≤365d) | Q3_vs_Q0 | 2.01 [0.58, 6.94] | 0.2719 | 0.4894 |
+| Landmark_gt30d_cohort848 | 194/807 | 1年呼吸再住院 (≤365d) | Q1_vs_Q0 | 1.12 [0.72, 1.76] | 0.6065 | 0.6823 |
+| Landmark_gt30d_cohort848 | 194/807 | 1年呼吸再住院 (≤365d) | Q2_vs_Q0 | 1.09 [0.60, 1.97] | 0.7815 | 0.8274 |
+| Landmark_gt30d_cohort848 | 194/807 | 1年呼吸再住院 (≤365d) | Q3_vs_Q0 | 0.60 [0.31, 1.15] | 0.1221 | 0.4395 |
+| Landmark_gt30d_cohort848 | 213/807 | 1年复合心肺再住院 (≤365d) | Q1_vs_Q0 | 1.17 [0.75, 1.80] | 0.4898 | 0.6490 |
+| Landmark_gt30d_cohort848 | 213/807 | 1年复合心肺再住院 (≤365d) | Q2_vs_Q0 | 1.05 [0.59, 1.86] | 0.8781 | 0.8781 |
+| Landmark_gt30d_cohort848 | 213/807 | 1年复合心肺再住院 (≤365d) | Q3_vs_Q0 | 0.68 [0.37, 1.26] | 0.2200 | 0.4523 |
+| Landmark_gt30d_cohort848 | 115/807 | 全随访期心血管事件 (未校正随访时长敏感性) | Q1_vs_Q0 | 0.81 [0.44, 1.51] | 0.5048 | 0.6490 |
+| Landmark_gt30d_cohort848 | 115/807 | 全随访期心血管事件 (未校正随访时长敏感性) | Q2_vs_Q0 | 2.33 [1.28, 4.23] | 0.0058 | 0.1035 |
+| Landmark_gt30d_cohort848 | 115/807 | 全随访期心血管事件 (未校正随访时长敏感性) | Q3_vs_Q0 | 0.57 [0.25, 1.30] | 0.1804 | 0.4523 |
+| Landmark_gt30d_cohort848 | 409/807 | 全随访期呼吸再住院 (含阴性结果完整披露) | Q1_vs_Q0 | 0.78 [0.52, 1.17] | 0.2262 | 0.4523 |
+| Landmark_gt30d_cohort848 | 409/807 | 全随访期呼吸再住院 (含阴性结果完整披露) | Q2_vs_Q0 | 0.68 [0.40, 1.15] | 0.1506 | 0.4518 |
+| Landmark_gt30d_cohort848 | 409/807 | 全随访期呼吸再住院 (含阴性结果完整披露) | Q3_vs_Q0 | 0.58 [0.34, 1.01] | 0.0531 | 0.2390 |
+| Landmark_gt30d_cohort848 | 460/807 | 全随访期复合心肺事件 | Q1_vs_Q0 | 0.81 [0.54, 1.21] | 0.3089 | 0.5055 |
+| Landmark_gt30d_cohort848 | 460/807 | 全随访期复合心肺事件 | Q2_vs_Q0 | 0.85 [0.50, 1.44] | 0.5492 | 0.6590 |
+| Landmark_gt30d_cohort848 | 460/807 | 全随访期复合心肺事件 | Q3_vs_Q0 | 0.56 [0.33, 0.97] | 0.0395 | 0.2390 |
+| Confirmed_Followup_gt365d_Controls_n390 | 31/501 | 1年心血管再住院 (≤365d) | Q1_vs_Q0 | 1.86 [0.67, 5.21] | 0.2353 | 0.5576 |
+| Confirmed_Followup_gt365d_Controls_n390 | 31/501 | 1年心血管再住院 (≤365d) | Q2_vs_Q0 | 2.26 [0.75, 6.75] | 0.1456 | 0.5242 |
+| Confirmed_Followup_gt365d_Controls_n390 | 31/501 | 1年心血管再住院 (≤365d) | Q3_vs_Q0 | 2.08 [0.66, 6.62] | 0.2138 | 0.5576 |
+| Confirmed_Followup_gt365d_Controls_n390 | 230/501 | 1年呼吸再住院 (≤365d) | Q1_vs_Q0 | 1.57 [0.94, 2.61] | 0.0829 | 0.3730 |
+| Confirmed_Followup_gt365d_Controls_n390 | 230/501 | 1年呼吸再住院 (≤365d) | Q2_vs_Q0 | 1.18 [0.59, 2.33] | 0.6404 | 0.8621 |
+| Confirmed_Followup_gt365d_Controls_n390 | 230/501 | 1年呼吸再住院 (≤365d) | Q3_vs_Q0 | 0.79 [0.39, 1.60] | 0.5155 | 0.8463 |
+| Confirmed_Followup_gt365d_Controls_n390 | 254/501 | 1年复合心肺再住院 (≤365d) | Q1_vs_Q0 | 1.62 [0.97, 2.71] | 0.0648 | 0.3730 |
+| Confirmed_Followup_gt365d_Controls_n390 | 254/501 | 1年复合心肺再住院 (≤365d) | Q2_vs_Q0 | 1.03 [0.52, 2.05] | 0.9239 | 0.9239 |
+| Confirmed_Followup_gt365d_Controls_n390 | 254/501 | 1年复合心肺再住院 (≤365d) | Q3_vs_Q0 | 0.96 [0.47, 1.93] | 0.8993 | 0.9239 |
+| Confirmed_Followup_gt365d_Controls_n390 | 127/501 | 全随访期心血管事件 (未校正随访时长敏感性) | Q1_vs_Q0 | 0.92 [0.50, 1.72] | 0.8052 | 0.9058 |
+| Confirmed_Followup_gt365d_Controls_n390 | 127/501 | 全随访期心血管事件 (未校正随访时长敏感性) | Q2_vs_Q0 | 3.07 [1.51, 6.25] | 0.0020 | 0.0353 |
+| Confirmed_Followup_gt365d_Controls_n390 | 127/501 | 全随访期心血管事件 (未校正随访时长敏感性) | Q3_vs_Q0 | 0.80 [0.35, 1.84] | 0.6061 | 0.8621 |
+| Confirmed_Followup_gt365d_Controls_n390 | 448/501 | 全随访期呼吸再住院 (含阴性结果完整披露) | Q1_vs_Q0 | 0.83 [0.36, 1.94] | 0.6706 | 0.8621 |
+| Confirmed_Followup_gt365d_Controls_n390 | 448/501 | 全随访期呼吸再住院 (含阴性结果完整披露) | Q2_vs_Q0 | 0.39 [0.16, 0.96] | 0.0394 | 0.3548 |
+| Confirmed_Followup_gt365d_Controls_n390 | 448/501 | 全随访期呼吸再住院 (含阴性结果完整披露) | Q3_vs_Q0 | 0.56 [0.20, 1.54] | 0.2610 | 0.5576 |
+| Confirmed_Followup_gt365d_Controls_n390 | 501/501 | 全随访期复合心肺事件 | Q1_vs_Q0 | 0.65 [0.04, 11.03] | 0.7677 | 0.9058 |
+| Confirmed_Followup_gt365d_Controls_n390 | 501/501 | 全随访期复合心肺事件 | Q2_vs_Q0 | 0.21 [0.01, 3.51] | 0.2788 | 0.5576 |
+| Confirmed_Followup_gt365d_Controls_n390 | 501/501 | 全随访期复合心肺事件 | Q3_vs_Q0 | 0.38 [0.02, 7.28] | 0.5172 | 0.8463 |
 
-| 床旁列线图与评估终点 | 5 项零重叠床旁特征组成 | `2026-05` 5 折 `CV AUC` | 盲态验证集 `AUC [95% CI]` | `156` 维 `Set_Bio` 外部 `AUC` | 性能保留率 & 配对 DeLong $P$ | 外部校准 `Brier` & 锁定阈值 `Sens / Spec / NPV` |
-|---|---|---:|---|---:|---|---|
-| **`Nomogram-RH5` → `S1_19` 呼衰+肺心病** | `PA/Ao容积比 + RA容积(mL) + RV/LV + BV5% + 主气管球形度` | `0.903` | **`0.941 [0.899, 0.976]`** *(02 外部)* | `0.945` | **`99.6%`** ($P = 0.553$) | `Brier = 0.057` \| `81.1% / 91.2% / 96.4%` |
-| **`Nomogram-RH5` → `S1_20` 多器官失代偿** | *(同上 5 项物理指标)* | `0.871` | **`0.868 [0.806, 0.914]`** *(02 外部)* | `0.878` | **`98.8%`** ($P = 0.539$) | `Brier = 0.106` \| `67.7% / 89.2% / 89.7%` |
-| **`Nomogram-RH5` → 零样本迁移 `J47` 支扩肺心+呼衰** | *(仅纯 COPD 训练，0 例支扩训练样本)* | `—` | **`0.980 [0.962, 0.994]`** *(604 例支扩)* | `0.984` | **`99.6%`** *(跨病种零样本)* | `Brier = 0.036` (`41 / 510` 例支扩人群) |
-| **`Nomogram-AF5` → `S1_08` 慢阻肺+房颤** | `LA容积(mL) + LA球形度 + RA最大跨径(mm) + CTR + 心肌球形度` | `0.978` | **`0.944 [0.894, 0.980]`** *(02 外部)* | `0.939` | **`100.6%`** ($P = 0.602$) | `Brier = 0.049` \| `75.9% / 93.9% / 96.9%` *(01=`0.905`)* |
-| **`Nomogram-AF5` → `S1_09` 房颤+心衰** | *(同上 5 项物理指标)* | `0.985` | **`0.971 [0.935, 0.994]`** *(02 外部)* | `0.962` | **`100.9%`** ($P = 0.058$) | `Brier = 0.024` \| `81.8% / 96.1% / 99.1%` *(01=`0.953`)* |
-| **`Nomogram-Air5` → `S2_01` 纯J44 vs 纯J47** | `RUL气道% + RLL气道% + WA%_G4 + LUL气肿% + LLL LoG(1mm)方差` | `0.872` | **`0.881 [0.849, 0.911]`** *(时间留出)* | `0.908` | **`97.0%`** *(BCOS=`0.488`)* | `Brier = 0.139` \| `81.4% / 81.4% / 87.2%` |
+#### 表 5. `cohort848` 1 年固定窗口再住院结局的临床基线与清洁 CT 宏观指标增量 AUC 对比（全自动编译）
 
----
+| 1年固定窗口结局 | 全集事件/总数 | 5折CV 临床基线 AUC | 5折CV CleanMacro12 AUC | 5折CV 联合模型 AUC | CV ΔAUC [95% CI] (P) | 留出02 临床 vs 联合 AUC |
+|---|---|---|---|---|---|---|
+| 1年心血管再住院 (≤365d) | 31/848 | 0.589 | 0.638 | 0.614 | +0.025 [-0.068, +0.118] (P=0.5962) | 0.612 → 0.589 (P=0.6660) |
+| 1年呼吸再住院 (≤365d) | 230/848 | 0.569 | 0.579 | 0.577 | +0.008 [-0.023, +0.039] (P=0.6147) | 0.615 → 0.573 (P=0.2202) |
+| 1年复合心肺再住院 (≤365d) | 254/848 | 0.578 | 0.574 | 0.588 | +0.011 [-0.018, +0.039] (P=0.4736) | 0.617 → 0.583 (P=0.2786) |
 
-### 3.8 客观心脏生化（`NT-proBNP`）、住院危重度、放射科盲态报告一致性与四象限前瞻性双分离预后验证
+#### 表 6. 零伪特征 15 指标简化线性逻辑回归模型（每维度 5 项清洁特征）留出集判别与校准表现（全自动编译）
 
-为彻底消除横断面 ICD-10 诊断编码可能带来的循环评价质疑，我们将锁定阈值后的二维正交心肺四象限（`Q0 / Q1 / Q2 / Q3`）与 `100%` 经过原始 DICOM `PatientID` 零错连核验的三大独立外部客观临床维度进行深度对接（**表 7**、**图 8**）：
-
-1. **零 ICD 依赖的客观心脏壁张力与心肾生化构念效度（`E:\cohort848.xlsx`, `n = 848`）**：
-   - 在全部 `645` 例基线同步测定血浆 `NT-proBNP` 的 COPD 患者中，`NT-proBNP` 中位数跨 `Q0 → Q1 → Q2 → Q3` 呈现近 **10 倍的陡峭单调跃升**：**`144.1 [68.1, 344.6]` → `228.7 [94.9, 599.8]` → `1,126.0 [660.2, 3,145.0]` → `1,370.0 [571.8, 2,694.5] pg/mL`（Kruskal-Wallis $P = 1.81 \times 10^{-34}$；Spearman $\rho(R_{\text{CP}}, \text{NT-proBNP}) = +0.456$）**，其中达到 ESC 急性心衰高危截断值（`≥ 900 pg/mL`）的比例从 `Q0` 的 `8.8%` 飙升至 `Q2` 的 `52.0%` 与 `Q3` 的 `62.6%`；在**完全盲态的外部队列 `2026-02`（`n = 277`）**中呈现完全一致的跨越式分层（`190.9 → 228.7 → 1,388.5 → 1,057.0 pg/mL`, $P = 8.40 \times 10^{-12}$）。
-   - 更具转化冲击力的是，在**不输入任何 ICD 编码或临床化验的纯平扫胸部 CT 零 ICD 评测**中，单次 CT 左房-房颤轴 得分（$P_{\text{AF}}$）与双轴联合指数（$R_{\text{CP}}$）直接识别客观血浆 `NT-proBNP ≥ 900 pg/mL` 的 AUC 分别高达 **`0.822`** 与 **`0.804`（盲态 `2026-02` 达 `0.801 / 0.785`）**，识别重度心室壁张力超负荷（`NT-proBNP ≥ 1,800 pg/mL`）的 AUC 进一步跃升至 **`0.847`** 与 **`0.835`（盲态 `2026-02` 达 `0.828 / 0.822`）**。
-   - **纯亚临床 `0-Hit`（零心肺并发症编码）患者的隐匿心腔张力检出**：为排除“CT 仅识别基线已确诊心衰或房颤患者”的潜在混杂，我们在彻底剔除全部基线已诊断房颤或心力衰竭（`I48 = 0` 且 `I50 = 0`）的无心脏诊断 COPD 亚组中复核发现，平扫 CT 风险指数与实测血浆 `NT-proBNP` 依然高度显著正相关（全集 `n = 493`：Spearman $\rho(R_{\text{CP}}) = +0.293, P = 3.28 \times 10^{-11}$，左房-房颤轴 $\rho(P_{\text{AF}}) = +0.404, P = 9.59 \times 10^{-21}$；纯盲态 `2026-02` `n = 207`：$\rho(R_{\text{CP}}) = +0.293, P = 1.83 \times 10^{-5}$，左房-房颤轴 $\rho(P_{\text{AF}}) = +0.333, P = 9.09 \times 10^{-7}$）。更严苛地，仅保留**基线 `0-Hit` 纯亚临床期单纯 COPD 患者**（病案首页 `J96` 呼衰、`I27` 肺心病、`I50` 心衰、`I48` 房颤四项编码**全部为 `0`**），在**纯盲态 `2026-02`（`n = 150`）**中平扫 CT 联合风险指数 $R_{\text{CP}}$ 与血浆 `NT-proBNP` 仍维持稳健显著正相关（**Spearman $\rho = +0.315, P = 8.52 \times 10^{-5}$**；左房-房颤轴 $\rho = +0.348, P = 1.29 \times 10^{-5}$；全集 `0-Hit` `n = 344` 中 $\rho = +0.290, P = 4.10 \times 10^{-8}$，左房-房颤轴 $\rho = +0.400, P = 1.25 \times 10^{-14}$），证实单次平扫 CT 在临床医师尚未下达任何心肺失代偿诊断前即已捕获到亚临床心腔壁张力超负荷。
-   - 同时，四象限在心肾与营养生化上亦呈现高度契合病理生理学的分化：`Q2` 与 `Q3` 呈现显著升高的血清肌酐（`88.7` 与 `85.5` vs `Q1 71.4 μmol/L`, $P = 1.62 \times 10^{-5}$，提示心房/左心重构伴发心肾综合征），`Q3` 血清白蛋白显著降低（`32.1 vs 33.2 g/L`, $P = 0.025$），而 `Q2` 基线合并症总数与 `CCI` 最高（$P = 1.44 \times 10^{-21}$）。
-2. **住院临床危重度（`N = 961` COPD）与放射科医师盲态诊断报告双分离交叉验证（`N = 1,565`）**：
-   - 在全部 `N = 961` 例 COPD 住院记录（`other-info.xlsx`）中，**住院机械通气使用率**在 `Q1` 右心-呼衰主导型高达 **`13.8%`（`Q0 1.9%` 的 `7.3` 倍）**、在 `Q3` 达 **`10.2%`**，而在 **`Q2` 左房-房颤主导型中仅为 `2.2%`（`1 / 46`，几乎等同于低危 `Q0`）**（$\chi^2\ P = 2.51 \times 10^{-10}$，单靠右心-呼衰轴 得分预测住院机械通气即达 `AUC = 0.754`）；ICU/机械通气/特级护理呈现同样模式（`Q0 3.4% → Q1 14.9% / Q2 4.3% / Q3 12.4%`, $P = 5.61 \times 10^{-8}$）；而一级重症护理（`31.5% → 59.6% / 50.0% / 62.8%`, $P = 2.60 \times 10^{-16}$）、入院 Barthel ADL 日常生活能力受限（`ADL < 85`：`36.3% → 52.7% / 63.0% / 61.3%`, $P = 2.07 \times 10^{-9}$）及超长住院 `≥ 14` 天（`21.0% → 28.2% / 34.8% / 27.0%`, $P = 0.040$）在三大高危象限全面升高。
-   - 对照放射科医师独立盲态撰写的 CT 文本报告（`检查印象 + 检查所见`），自动化模型与人工阅片呈现近乎教科书级的**解剖双分离一致**：放射科报告**“肺动脉增宽/肺动脉高压/肺心病”**在 `Q1` 与 `Q3` 分别高达 **`23.9%`（`Q0 2.4%` 的 `10.0` 倍）**与 **`22.6%`**，而在 `Q2` 仅为 **`4.3%`**（$P = 2.24 \times 10^{-23}$，右心-呼衰轴 盲态一致性 `AUC = 0.829`）；反之，放射科报告**“心影/心房增大”**与**“胸腔积液”**在 `Q2`（**`45.7%`** 与 **`41.3%`**）与 `Q3`（**`54.0%`** 与 **`34.3%`**）急剧跃升（$P = 2.06 \times 10^{-38}$ 及 $1.08 \times 10^{-17}$，左房-房颤轴 一致性 `AUC = 0.785`）。在气道连续谱 气道连续谱（`2026-05`, `N = 1,097`）中，放射科报告在纯 `J47` 中检出支扩 **`82.8%`**（肺气肿 `38.0%`），在纯 `J44` 中检出肺气肿 **`75.9%`**（支扩 `18.8%`），而在留出 `BCOS` 组中**同时报告支扩与肺气肿的比例高达 `59.7%`（支扩 `88.3%` + 肺气肿 `67.5%`，约为纯 `J47` 的 2 倍、纯 `J44` 的 4 倍）**，从独立放射科定性阅片层面佐证了气道连续谱 连续谱评分将 `BCOS` 居于正中的生物学真实性。
-3. **四象限直接预测 `cohort848` 前瞻性 1 年与全期心血管/呼吸事件双分离（`n = 848` & 盲态 `2026-02` `n = 366`）**：
-   - 将锁定阈值的四象限直接映射至 `cohort848` 纵向随访队列，精确 1 年（`0–365` 天）Kaplan-Meier 曲线在全部三大前瞻性终点上均达到统计显著分层：**1 年复合心肺事件 Log-Rank $P = 0.0029$、1 年心血管事件 $P = 0.0061$、1 年呼吸急性加重再住院 $P = 0.0136$**。
-   - 尤为瞩目的是，在校正年龄、性别与 `Charlson` 合并症指数（`CCI`）的多因素 Logistic 回归中，**`Q2` 与 `Q1` 对未来两类器官事件的驱动呈现出完美的“前瞻性双分离”**：
-     - **未来心血管事件由 `Q2`（左房-房颤轴）特异性驱动**：`Q2` 患者全随访期未来心血管事件高达 **`47.1%`（`16/34`，对比 `Q0 13.7%`、`Q1 12.4%`，$\chi^2\ P = 2.0 \times 10^{-6}$；在盲态外部 `2026-02` 中更达 `56.2%` vs `Q0 18.8%`，$P = 0.0012$）**，校正年龄+性别+`CCI` 后独立比值比 **`aOR = 4.93 [95% CI: 2.38–10.19], P = 1.69 × 10⁻⁵`**；1 年心血管事件亦达 **`11.8%`（`Q0 2.3%` 的 `5.1` 倍；盲态 `2026-02` 达 `25.0%` vs `3.0%`, $P = 0.0013$），`aOR = 4.21 [1.26–14.11], P = 0.020`**（连续左房-房颤轴 得分每增加 1 SD 独立预测全期心血管事件 `aOR = 1.23 [1.04–1.45], P = 0.016`，而右心-呼衰轴 无此关联 $P = 0.31$）。
-     - **未来 1 年呼吸急性加重再住院与复合心肺事件由 `Q1`（右心-呼衰轴）及 `Q3` 特异性驱动**：`Q1` 患者 1 年呼吸再住院率达 **`35.5%`（盲态 `2026-02` 达 `45.5%` vs `Q0 24.8%`, $P = 0.012$），校正年龄+性别+`CCI` 后 `aOR = 1.73 [1.19–2.51], P = 0.0042`**，1 年复合心肺事件达 **`39.1%`（盲态 `02` 达 `50.0%`），`aOR = 1.81 [1.25–2.60], P = 0.0015`**（连续右心-呼衰轴 得分每增加 1 SD 独立预测 1 年呼吸住院 `aOR = 1.18, P = 0.028` 与 1 年复合心肺事件 `aOR = 1.22, P = 0.0057`，而左房-房颤轴 无此关联 $P = 0.74$）；相比之下，`Q2` 组 1 年呼吸再住院率仅 `20.6%`（`aOR = 0.84, P = 0.70`），完全不增加呼吸住院风险。而 `Q3`（双心全局失代偿型）在短期 1 年内呈现心血管（`6.2%`, `Q0` 的 `2.7` 倍）与心肺复合事件（`35.7%`, Fisher $P = 0.048$）双重升高，其远期全期心血管事件检出率（`15.2%`）低于 `Q2`（`47.1%`），高度提示极重度双心-呼衰患者存在早期死亡或呼吸危重竞争风险（Competing Risk），反衬出无呼衰负担的 `Q2` 亚群是长期心血管事件防控与抗凝/心衰门诊干预的黄金窗口人群。
-4. **纯盲态 `2026-02`（`n = 366`，零发现集重叠）独立多因素 `aOR` 与控制基线已知 ICD 诊断后的增量检验**：
-   - 鉴于 `cohort848` 由发现集 `2026-05`（`n = 482`，使用 5 折交叉验证折外预测得分）与盲态外部集 `2026-02`（`n = 366`）共同组成，为彻底排除发现集特征筛选/分界阈值锁定（`0.188 / 0.178`）可能引入的残余乐观偏倚，以及“CT 分型仅借壳基线已知诊断编码”的潜在循环质疑，我们将 `482` 例发现集患者 **100% 剔除**，仅在**完全未参与任何训练与阈值推导的纯盲态外部队列 `2026-02`（`n = 366`）**上执行两层严苛压力测试：
-   - **纯盲态 `2026-02`（`n = 366`）独立多因素 `aOR`（校正年龄 + 性别 + `CCI`，vs `Q0`）——全部核心效应量不降反升**：`Q2 vs Q0` 独立预测**全期未来心血管事件**的 **`aOR = 5.15 [95% CI: 1.79–14.79], P = 0.0023`**（强于混合全集的 `4.93`；而 `Q1 vs Q0` `aOR = 0.69 [0.32–1.50], P = 0.35`，`Q3 vs Q0` `aOR = 0.72 [0.31–1.67], P = 0.44`），预测 **1 年心血管事件（`≤ 365d`）** 的独立 **`aOR` 更跃升至 `9.92 [2.41–40.87], P = 0.0015`**（事件率 `25.0% [4/16]` vs `Q0 3.0% [7/234]`，显著高于混合全集的 `4.21`）；与此同时，`Q1 vs Q0` 独立预测 **1 年呼吸急性加重再住院** 的 **`aOR = 2.60 [1.47–4.61], P = 0.0011`**（事件率 `45.5% [30/66]` vs `Q0 24.8% [58/234]`，强于混合全集的 `1.73`；而 `Q2 vs Q0` `aOR = 1.55 [0.51–4.72], P = 0.44`），预测 **1 年复合心肺事件** 的 **`aOR = 2.70 [1.54–4.76], P = 0.00055`**（全期复合心肺事件 `aOR = 2.14 [1.17–3.90], P = 0.0136`），彻底证伪跨队列过拟合假说。
-   - **控制基线已知 ICD-10 诊断编码后的同台回归增量胜出（纯盲态 `2026-02`, `n = 366`）**：在纯盲态 `2026-02` 预测未来心血管事件的多因素回归中，将 `年龄 + 性别 + CCI` 与**基线病案已确诊房颤或心力衰竭（`I48 | I50`）**同台纳入后，**CT `Q2 vs Q0` 对全期未来心血管事件（`aOR = 4.55 [1.51–13.72], P = 0.0071`）与 1 年心血管事件（`aOR = 8.54 [1.86–39.30], P = 0.0059`）均依然保持高度独立显著，而同模型中的基线病案 `I48 | I50` 编码反而失去独立统计学意义（全期 `aOR = 1.32 [0.65–2.67], P = 0.44`；1 年 `aOR = 1.34 [0.43–4.20], P = 0.61`）**——证明常规病历编码易漏检尚未发作或未归档的隐匿性心房重构，而平扫三维 CT 直接捕获了左心房球形扩张的真实结构基质。同理，在同时控制 `年龄 + 性别 + CCI + 基线已确诊呼衰或肺心病（J96 | I27）` 的多因素模型中，CT `Q1 vs Q0` 在基线已知 `J96 | I27`（`aOR = 1.79 [1.04–3.10], P = 0.037`）之上，对 **1 年呼吸急性加重再住院（`aOR = 1.98 [1.06–3.72], P = 0.032`）** 与 **1 年复合心肺事件（`aOR = 1.99 [1.08–3.69], P = 0.028`）** 依然提供统计显著的独立增量预测价值。
-
-#### 表 7. 二维正交心肺四象限（`Q0–Q3`）在客观生化（`NT-proBNP`）、住院临床危重度、放射科盲态报告及前瞻性纵向事件中的跨维度构念验证
-
-| 验证维度与临床指标 | 队列样本量 | `Q0` 双轴低危 | `Q1` 右心-呼衰型 | `Q2` 左房-房颤型 | `Q3` 双心极高危 | 跨组 $P$ 值 | 多因素校正或零 ICD `AUC` 核心证据 |
-|---|---:|---|---|---|---|---:|---|
-| **一、客观实验室生化（`cohort848`）** | | | | | | | |
-| 血浆 `NT-proBNP`（pg/mL, 中位 `[IQR]`） | `645` | `144.1 [68.1, 344.6]` | `228.7 [94.9, 599.8]` | **`1,126.0 [660.2, 3,145.0]`** | **`1,370.0 [571.8, 2,694.5]`** | **`1.81e-34`** | 零 ICD `≥900/1800` 左房-房颤轴 `AUC = 0.822 / 0.847` |
-| ┗ 盲态外部 `2026-02` `NT-proBNP` | `277` | `190.9 [91.8, 447.8]` | `228.7 [101.5, 507.9]` | **`1,388.5 [660.0, 3,176.8]`** | **`1,057.0 [408.5, 2,360.0]`** | **`8.40e-12`** | 盲态零 ICD `≥900/1800` `AUC = 0.801 / 0.828` |
-| ┗ 盲态 `2026-02` 纯亚临床 `0-Hit` 亚组 | `150` | *(基线 `J96/I27/I50/I48` 编码全部为 `0` 的单纯 COPD)* | `—` | `—` | `—` | **`8.52e-05`** | **$\rho(R_{\text{CP}}, \text{NT-proBNP}) = +0.315$** *(左房-房颤轴 $\rho = +0.348$)* |
-| 血清肌酐（`μmol/L`, 中位 `[IQR]`） | `653` | `77.9 [65.8, 91.4]` | `71.4 [62.1, 90.8]` | **`88.7 [76.9, 110.2]`** | **`85.5 [70.4, 109.6]`** | **`1.62e-05`** | 左心/双心组心肾负荷显著升高 |
-| 血清白蛋白（`g/L`, 中位 `[IQR]`） | `640` | `33.2 [30.7, 35.9]` | `32.5 [29.3, 35.6]` | `32.5 [30.4, 35.7]` | **`32.1 [29.3, 35.0]`** | `0.0253` | `ρ(R_CP) = -0.109` |
-| 入院心率（次/分） / 合并症总数 | `315 / 848` | `84` / `1.0` | `88` / `1.0` | **`92` / `3.0`** | `86` / **`2.0`** | `0.003 / 1.4e-21` | `CCI` 跨组 $P = 2.24 \times 10^{-4}$ |
-| **二、住院危重度与放射科盲态报告（`N = 961`）** | | | | | | | |
-| 住院机械通气使用，`% (n/N)` | `961` | `1.9% (11/590)` | **`13.8% (26/188)`** | `2.2% (1/46)` | **`10.2% (14/137)`** | **`2.51e-10`** | 右心-呼衰轴 单指标预测通气 `AUC = 0.754` |
-| ICU / 机械通气 / 特级护理，`%` | `961` | `3.4% (20/590)` | **`14.9% (28/188)`** | `4.3% (2/46)` | **`12.4% (17/137)`** | **`5.61e-08`** | `Q1` 为 `Q0` 的 `4.4` 倍 |
-| 一级重症护理，`%` | `961` | `31.5% (186/590)` | **`59.6% (112/188)`** | `50.0% (23/46)` | **`62.8% (86/137)`** | **`2.60e-16`** | 住院天数 `LOS` $P = 0.0024$ |
-| 入院功能受限 `Barthel ADL < 85`，`%` | `961` | `36.3%` *(中位 `90.0`)* | `52.7%` *(`80.0`)* | **`63.0%`** *(`72.5`)* | **`61.3%`** *(`75.0`)* | **`1.30e-12`** | 三大高危象限功能独立性全面受损 |
-| 放射科报告：肺动脉增宽/肺心，`%` | `961` | `2.4% (14/590)` | **`23.9% (45/188)`** | `4.3% (2/46)` | **`22.6% (31/137)`** | **`2.24e-23`** | 右心-呼衰轴 一致性 **`AUC = 0.829`** |
-| 放射科报告：心影/心房增大，`%` | `961` | `8.5% (50/590)` | `16.5% (31/188)` | **`45.7% (21/46)`** | **`54.0% (74/137)`** | **`2.06e-38`** | 左房-房颤轴 一致性 **`AUC = 0.785`** |
-| 放射科报告：胸腔积液，`%` | `961` | `8.6% (51/590)` | `16.5% (31/188)` | **`41.3% (19/46)`** | **`34.3% (47/137)`** | **`1.08e-17`** | 心衰静脉淤血客观影像佐证 |
-| **三、前瞻性纵向事件分层（`cohort848` & 纯盲态 `02`）** | | | | | | | *(校正 Age + Sex + CCI [+基线已知 ICD], vs Q0)* |
-| **全期未来心血管事件**，`% (n/N)` | `848` | `13.7% (73/533)` | `12.4% (21/169)` | **`47.1% (16/34)`** | `15.2% (17/112)` | **`2.00e-06`** | **`Q2 aOR = 4.93 [2.38–10.19], P = 1.7e-5`** |
-| ┗ 纯盲态 `2026-02` 全期心血管事件 | `366` | `18.8% (44/234)` | `13.6% (9/66)` | **`56.2% (9/16)`** | `16.0% (8/50)` | **`0.0012`** | **`Q2 aOR = 5.15, P = 0.0023`** *(+基线 `I48/I50`: **`4.55, P = 0.0071`**)* |
-| **1 年心血管事件 (`≤ 365d`)**，`%` | `848` | `2.3% (12/533)` | `4.7% (8/169)` | **`11.8% (4/34)`** | **`6.2% (7/112)`** | **`0.0061`** *(LR)* | **`Q2 aOR = 4.21 [1.26–14.11], P = 0.020`** |
-| ┗ 纯盲态 `2026-02` 1 年心血管事件 | `366` | `3.0% (7/234)` | `7.6% (5/66)` | **`25.0% (4/16)`** | `6.0% (3/50)` | **`0.0013`** | **`Q2 aOR = 9.92 [2.41–40.87], P = 0.0015`** *(+`I48/I50`: **`8.54, P = 0.0059`**)* |
-| **1 年呼吸急性加重再住院 (`≤ 365d`)**，`%` | `848` | `24.2% (129/533)` | **`35.5% (60/169)`** | `20.6% (7/34)` | `30.4% (34/112)` | **`0.0136`** *(LR)* | **`Q1 aOR = 1.73 [1.19–2.51], P = 0.0042`** |
-| ┗ 纯盲态 `2026-02` 1 年呼吸再住院 | `366` | `24.8% (58/234)` | **`45.5% (30/66)`** | `31.2% (5/16)` | `28.0% (14/50)` | **`0.0119`** | **`Q1 aOR = 2.60 [1.47–4.61], P = 0.0011`** *(+`J96/I27`: **`1.98, P = 0.032`**)* |
-| **1 年复合心肺事件 (`≤ 365d`)**，`%` | `848` | `26.1% (139/533)` | **`39.1% (66/169)`** | `26.5% (9/34)` | **`35.7% (40/112)`** | **`0.0029`** *(LR)* | **`Q1 aOR = 1.81 [1.25–2.60], P = 0.0015`** |
-| ┗ 纯盲态 `2026-02` 1 年复合心肺事件 | `366` | `27.4% (64/234)` | **`50.0% (33/66)`** | `43.8% (7/16)` | `34.0% (17/50)` | **`0.0046`** | **`Q1 aOR = 2.70 [1.54–4.76], P = 5.5e-4`** *(+`J96/I27`: **`1.99, P = 0.028`**)* |
-
-*注：`LR` 为精确 1 年截断 Mantel-Cox Log-Rank 检验 $P$ 值；`n = 848` 与纯盲态 `2026-02`（`n = 366`，零发现集重叠）的 `aOR` 均经年龄、性别与 Charlson 合并症指数（`CCI`）多因素 Logistic 回归校正，括号内 `+基线 I48|I50` 或 `+J96|I27` 为在同一纯盲态模型中进一步强行控制基线病案已知对应诊断编码后的独立增量 `aOR`（其中基线 `I48|I50` 编码本身在同模型中失去独立显著性，$P = 0.44 / 0.61$）。*
+| 简化线性模型 | 评估终点 | 5项清洁特征组成 | 开发集 5折CV AUC | 留出集 AUC [95% CI] | 留出集 Brier | 校准截距 / 斜率 |
+|---|---|---|---|---|---|---|
+| CleanLinear-RH5 | 全人群 J44 肺心病/继发肺高压 (I27_clean) | PA_AscAo + PA_Ao_Vol + RA_mL + RV_LV + Trachea_TI | 0.742 | 0.714 [0.636, 0.786] | 0.136 | -0.08 / 0.92 |
+| CleanLinear-RH5 | 全人群 J44 编码呼吸衰竭 (J96) | PA_AscAo + PA_Ao_Vol + RA_mL + RV_LV + Trachea_TI | 0.745 | 0.777 [0.709, 0.839] | 0.128 | -0.46 / 1.05 |
+| CleanLinear-AF5 | 全人群 J44 心房颤动 (I48) | LA_mL + RA_mL + CTR + LV_mL + Myo_Sph | 0.949 | 0.912 [0.845, 0.962] | 0.050 | -0.07 / 0.73 |
+| CleanLinear-Air5 | 早→晚半程：纯 J44 COPD vs 纯 J47 支扩 | LAA950_pct + Perc15_HU + UpLow_LAA_diff + Pi10_mm + LLL_LoG1mm_GLVar | 0.823 | 0.859 [0.828, 0.890] | 0.164 | -0.57 / 1.40 |
 
 ---
 
 ## 4. 讨论（Discussion）
 
-本研究在 `1,589` 例 100% 物理归一化三维平扫胸部 CT 与 `848` 例纵向随访队列上，首次将慢性结构性气道疾病的**气道-肺实质连续谱鉴别（`P_{\text{RH}}ir`）**、**肺源性右心-肺血管-高碳酸通气失代偿（右心-呼衰轴，`P_RH`）**与**共病源性心房结构重构-心房颤动电基质（左房-房颤轴，`P_{\text{RH}}F`）**统一于单次常规平扫 CT 的「一扫三维」定量表型框架之中。研究不仅在存在显著高龄化域偏移（`+12–15` 岁）的两个独立盲态外部队列中取得了 `0.88–0.96` 的高稳健判别性能，而且通过严格的阴性对照审计与四层级特征消融，解答了胸部 CT 定量影像学中长期悬而未决的方法学与病理生理学问题。
+本研究通过对单中心 1,589 例慢性结构性气道疾病平扫胸部 CT 进行底层特征去伪存真、全人群零剔除重估及惩罚似然统计重构，厘清了常规非门控平扫胸部 CT 定量表型的真实能力边界与方法学陷阱。
 
-### 4.1 解剖尺度-特征模态匹配定律对胸部 CT 影像组学的范式启示
-长期以来，医学影像组学研究常陷入两个极端：要么无差别堆叠数千维小波/纹理特征导致严重的跨扫描仪过拟合，要么完全抛弃高阶纹理仅使用简单径线测量而损失实质微结构信息。本研究的四方头对头消融（表 2、表 3）清晰确立了**“解剖靶标物理尺度决定最优特征模态”**的定量法则：
-- 对于发生在**厘米级宏观腔室与大血管**的血流动力学失代偿（如肺动脉高压引起的主肺动脉扩张、右房室容量超负荷及心房颤动双房球形重构），在 `1×1×1 mm³` 统一网格上的三维体积比（`PA/Ao`、`RV/LV`）、腔体表面积体积比（`LA SVR`）、外周微血管截断占比（`BV5%`）及中央主气管球形度（刀鞘指数）本身就是疾病血流动力学重塑的直接物理度量。引入两千维实质滤波纹理无法增加有效信息（`Phys5 + RadScore` 在右心-呼衰轴与左房-房颤轴 上 $\Delta\text{AUC} \le 0.004, P > 0.34$），反而使极简 5–20 维物理模型具备卓越的抗人口学漂移与抗设备偏移能力。
-- 相反，对于发生在**毫米级细支气管-肺泡交界区**的结构性气道谱系鉴别（纯 `J44` 小叶中心微气肿 vs 纯 `J47` 细支气管印戒征、树芽征黏液嵌塞与管周斑片渗出），宏观器官体积或平均气道壁厚 `Pi10` 存在显著重叠（两病种 `Pi10` 中位数仅相差 `0.18 mm`）。此时，经 `1×1×1 mm³ + σ = 0.5 mm 高斯平滑 + 25-HU` 严格物理归一化后的 **`LoG(σ = 1.0 mm)` 拉普拉斯高斯带通滤波器与 `GLRLM / GLDM / GLSZM` 高阶空间熵/方差矩阵**精准锁定了 `1–3 mm` 空间尺度的管周炎性密度跳变，单独即可达 `0.880–0.899` 盲态 AUC，并为 5 项床旁物理特征贡献高达 **`+0.095 AUC`（$P = 1.83 \times 10^{-9}$）** 的决定性增量。
+### 4.1 物理生物标志物的内在效度底线与简单解剖基线的核心地位
+本次法医级代码与数据审计揭示了一条对胸部 CT 机会性筛查具有普遍警示意义的结论：**绝大多数高稳健的心肺表型判别信号其实源自最朴素、物理意义最明确的解剖宏观测量，而非包装复杂的衍生伪指标**。当彻底删除非门控锐利核整心钙化、`1 mm` 网格外壳伪 `BV5`、非伴行伪 `BAR`、受视野长度混杂的三维气管球形度及受拓扑跳数污染的 `AirQuant` 分代特征后：
+- 在全人群房颤（`I48`）识别中，仅凭 TotalSegmentator 自动分割的**单一左心房三维容积**在留出批次即达到 `AUC = 0.886`，完整 `107` 维清洁物理模型仅在此基础上小幅提升至 `0.905`（$\Delta	ext{AUC} = +0.020$）；而在肺心病（`I27_clean`）与编码呼衰（`J96`）识别中，融合右心房室容积、横断面 Wells `PA/AscAo`、隆突上横断面气管指数与连续 HU 肺密度的多结构物理模型较单一 `PA/AscAo` 提升约 `0.09–0.11 AUC`，且额外堆叠 `1425` 维高阶滤波纹理并无增益。
+- 相反，在区分纯慢阻肺与纯支气管扩张的肺实质-管周微结构任务中，严格锁定于早半程的五肺叶 `original + 1.0 mm LoG` 高阶空间纹理在控制年龄、性别及 5 项连续 HU 肺气肿/全树气道指标后，仍能在未接触的晚半程留出集上带来统计显著的边际提升（`0.870 → 0.922`, $P = 2.16e-06$）。这一对比说明高阶纹理组学的合理应用场景应严格限定于肺实质与管周毫米级异质性鉴别，且必须与 `Age + Sex` 及连续 HU 密度基线同台对照。
 
-### 4.2 肺源性右心失代偿与共病源性左房重构的正交病因学、纵向双分离及跨病种零样本普适性
-从病理生理学源头看，一个关键的临床与影像学命题是：**单纯慢阻肺本身并非左心房扩大与心房颤动的结构病因**。Barr 等在 MESA-Lung 大样本心脏 MRI 研究（`N = 2,816`）[27] 及 Watz 等在超声心动图研究 [28] 中早已证实，单纯肺气肿与肺过度充气会阻碍肺静脉回流并物理挤压心脏，导致包括左心房面积与左室舒张末期容积在内的左心腔尺寸进行性缩小（“小心脏综合征，Microcardia”）。与之相对，Simons 等跨学科综述 [4] 与 Romiti 等纳入 420 万例房颤患者的系统评价 [29] 指出，慢阻肺患者出现左心房球形扩大与房颤维持基质，主要源于高龄、吸烟等共享危险因素下高度伴发的**体循环高血压、冠心病及射血分数保留型心力衰竭（HFpEF / 左室舒张功能不全）**——长期升高的左室充盈压逆向传导至左心房诱发心房肌病（Atrial Cardiomyopathy），而慢阻肺本身的低氧性肺动脉高压主要牵张**右心房（`RA`）并诱发右房源性非肺静脉异位触发灶** [31]，同时在急性加重期充当交感与炎症促发“扳机”。更重要的是，Rutten 等经典筛查研究发现高达 `20.5%` 的老年稳定期慢阻肺患者合并未被识别的心力衰竭（约半数为 HFpEF）[30]，只因劳力性呼吸困难在临床上极易被笼统归咎于慢阻肺喘憋（**“诊断遮蔽效应，Diagnostic Overshadowing”**）而漏做心超与动态心电图。
+### 4.2 双轴相关性、共病病因学解释与急性住院期扫描混杂
+与此前过度简化的“正交独立轴”叙事不同，实测数据表明右心-呼衰得分 $P_{	ext{RH}}$ 与左房-房颤得分 $P_{	ext{AF}}$ 之间存在 $ho pprox 0.32	ext{–}0.31$ 的中度正相关。这在老年临床医学中完全符合预期：高龄、长期吸烟、系统性低度炎症及全心容量负荷使慢性肺血管病与左心舒张功能不全在住院人群中频繁共存，导致独立事件乘法公式（noisy-OR）在概率论上并不适用。尽管如此，在分别控制年龄、性别、`CKD-EPI 2021 eGFR` 及基线已编码房颤/心衰后，平扫 CT 左房-房颤得分仍与血浆 `NT-proBNP` 独立相关（包括在无任何心肺并发症编码的 `0-Hit` 亚组中），并在全期心血管再住院 Firth 回归中呈现名义正关联，支持其在慢阻肺住院常规胸部 CT 中作为提示**合并隐匿或已存左心心血管共病（提示进一步行 12 导联/动态心电图与经胸超声心动图检查）**的横断面机会性分诊线索 [4,27–30]。与此同时，由于本队列高达 `79.9%` 的慢阻肺 CT 采集于急性加重/感染住院期（`J44.1/J44.0`），急性期液体潴留、心动过速、肺充血及胸腔积液不可避免地放大了横断面心腔容积与肺密度变化，因此本研究模型在门诊稳定期人群中的截断阈值与校准斜率必须重新标定。
 
-本研究的数据为上述病因学机制提供了高度自洽的定量影像学实证，并通过 `右心-呼衰轴 × 左房-房颤轴` 二维正交投射确立了慢性气道疾病心肺表型的**“双向正交双分离定律”**：① **`Q1` 右心-肺血管-呼衰象限**表现为高住院机械通气率（`13.8%`, `7.3×`）、放射科肺动脉增宽（`23.9%`, `10.0×`）及显著独立升高的 1 年呼吸急性加重再住院风险（全集 `aOR = 1.73, P = 0.004`；纯盲态 `2026-02` `aOR = 2.60, P = 0.0011`，额外控制基线已知 `J96|I27` 后仍达 `aOR = 1.98, P = 0.032`；1 年复合心肺纯盲态 `aOR = 2.70, P = 0.00055`），但未来全期心血管事件与低危 `Q0` 无异（`aOR = 0.88, P = 0.62`；纯盲态 `0.69, P = 0.35`）；② **`Q2` 左房-房颤象限**几乎不需要机械通气（`2.2%`）、肺动脉增宽仅 `4.3%` 且 1 年呼吸再住院无任何升高（`aOR = 0.84, P = 0.70`），却呈现高达 **`1,126 pg/mL` 的血浆 `NT-proBNP`、升高肌酐（`88.7 μmol/L`）、放射科心影增大（`45.7%`）与胸腔积液（`41.3%`）**，并在校正年龄、性别与 `CCI` 后强烈独立驱动未来心血管事件（全集 `aOR = 4.93, P = 1.69 × 10⁻⁵`，纯盲态 `2026-02` 全期 `aOR = 5.15, P = 0.0023`、1 年 `aOR = 9.92, P = 0.0015`；即便与基线已知 `I48|I50` 编码同台回归，CT `Q2` 仍以 `aOR = 4.55, P = 0.0071` 独立胜出，而病历编码本身失去显著性 $P = 0.44$，且在纯盲态 `0-Hit` 亚临床单纯 COPD 中仍能检出隐匿 `NT-proBNP` 升高 $\rho = +0.315, P = 8.52 \times 10^{-5}$）；③ 当两条正交通路在 `Q3` 交汇时，`NT-proBNP` 跃至峰值 **`1,370 pg/mL`**、住院多器官衰竭达 `45.1%–51.1%`（任一受累 `84.3%–86.1%`）且短期 1 年心肺与心血管风险同步升高。此外，仅在纯 `J44` COPD 上习得的右心-呼衰轴 模型零样本无缝迁移至 `604` 例纯 `J47` 支气管扩张患者（`AUC = 0.901–0.984`），证实了**“气道阻塞炎症（`Pi10↑`）→ 低氧性肺微血管修剪（`BV5%↓`, $\rho = -0.365$）→ 主肺动脉扩张（`PA/Ao↑`）→ 右心失代偿（`RA/RV↑`）”**是跨越慢性气道疾病具体病因的共同终末通路；而在因慢阻肺拍常规平扫肺 CT 的临床场景中，同步运行**左房-房颤轴（$P_{\text{AF}}$）**则可零额外成本穿透慢阻肺症状遮蔽，精准识别以高血压（`65.2%`）和冠心病（`47.8%`）为底座的隐匿性左心共病与房颤卒中高危人群（`Q2 / Q3`）。
-
-### 4.3 PACS / HIS 一体化床旁闭式方程与全自动临床工作流转化
-得益于 TotalSegmentator 16 靶区分割与双分支归一化管线的全自动化特性，本研究提炼的 **15 特征极简床旁列线图（`Nomogram-RH5 / AF5 / Air5`）** 将复杂的两千维多模态模型无损浓缩为 **3 条显式线性逻辑回归方程**（完整闭式参数见**附录 A**）。放射科或呼吸科信息系统无需部署黑箱推理服务器，仅需在后台自动读取分割掩膜的腔室体积、血管比值、气道占比与左下叶 `1mm LoG` 方差，即可在一秒内输出校准心肺四象限坐标与 `BCOS` 连续谱位置，为住院早期精准开具动脉血气、超声心动图或 24 小时动态心电图提供客观分诊依据。
-
-### 4.4 研究局限性
-本研究仍存在以下局限性：第一，尽管研究涵盖了三个存在显著年龄与时间跨度差异的独立队列（`N = 1,589`）、通过了全库 `2,088` 例原始 DICOM `PatientID` 零错连审计、同期 `≤ 30` 天 CT 敏感性分析及队列内 Z-score 去中心化验证，但数据源自同一区域医疗体系，未来仍需开展跨省市、多厂商（GE / Siemens / Philips / United Imaging）前瞻性多中心外部验证；第二，尽管我们已在零 ICD 依赖条件下通过 `cohort848` 客观血浆 `NT-proBNP`（`n = 645`）、血清肌酐、住院机械通气/ICU（`N = 961`）、放射科医师盲态 CT 报告（`N = 1,565`）及 1 年/全期前瞻性随访事件证实了四象限的生物学与预后效度，但回顾性住院队列缺乏全员同步的基线肺功能测定（`FEV1/FVC`、`DLCO`）、右心导管/超声心动图肺动脉收缩压（`PASP`）以及院外全因死亡竞争风险的精确死亡日期登记，未来前瞻性多模态随访队列将进一步完善生存竞争风险模型与血流动力学定量标定；第三，平扫 CT 上的整心钙化与区域心外膜脂肪密度属于无门控形态学替代指标，不能直接等同于心电门控冠脉 CTA 的临床 Agatston 积分。
+### 4.3 研究局限性（Limitations）
+本研究存在多项必须在解读时充分考量的重要局限性：
+1. **缺乏跨机构与软组织标准核独立外部验证**：主研究三批次均源自同一医院 2013–2017 年归档数据，且 `99%` 以上为高锐度肺/骨重建核扫描，属于 TRIPOD+AI 定义下的**单中心内部非随机批次验证**；模型在不同厂商设备及标准软组织卷积核（如 `B30f / Qr40`）外部医院队列中的泛化能力尚未确立。
+2. **平扫非门控心腔分割的系统偏差与金标准缺失**：平扫非心电门控胸部 CT 无法直视心内膜血池边界，TotalSegmentator `heartchambers_highres` 主要依赖解剖形状先验（本队列平扫 `RV/LV` 容积比中位数约 `1.30`，明显高于心电门控增强 CT 生理参考值 `< 1.0`），且本研究目前尚缺乏放射科医师手工勾画 `Dice / HD95` 抽样质控及同期经胸超声心动图（`LA/RA/RV` 容积、`LVEF`、`PASP`）的直接定量比对；此外仅 `24.7%` 患者具备身高体重以计算 `BSA` 标化心腔容积指数。
+3. **电子病历 ICD 标签与临床生理金标准缺失**：横断面终点依赖出院病案 ICD-10 编码，缺乏全员同步肺功能（`FEV1/FVC` 确认气流受限及 GOLD 分级）、动脉血气分析（`PaCO2/PaO2` 区分 I 型与 II 型呼吸衰竭）及基线 12 导联心电图心律核验，这直接解释了全人群心衰（`I50`）与编码肺气肿（`J43`）表观判别力偏低的标签噪声根源。
+4. **回顾性随访缺少精确右删失日与全因死亡竞争风险登记**：`cohort848` 虽通过 `>30` 天地标分析与 `>365` 天确认在院随访对照子集验证了主要趋势，但因缺少每位无事件患者的精确末次随访确认日期及院外全因死亡日期，尚无法拟合严格的 Cox 比例风险模型或 Fine–Gray 死亡竞争风险模型（重度双高 `Q3` 象限远期记录再住院率未进一步高于单象限，极可能受早期院外死亡竞争风险影响）。
 
 ---
 
 ## 5. 结论（Conclusions）
 
-单次常规非增强（平扫）胸部 CT 经双分支各向同性物理归一化与零腐蚀三维气道树拓扑恢复后，可同步、高精度地解码**慢性结构性气道疾病连续谱（`J47 — BCOS — J44`）**以及相互正交的**右心-肺血管-高碳酸通气失代偿轴**与**双心房结构重构-心房颤动基质轴**。研究确立的“宏观心肺几何抗域偏移、毫米级 `LoG` 归一化高阶纹理赋能管周微结构鉴别”定律、跨病种零样本迁移能力（`AUC = 0.901–0.984`）以及保留 `97.0%–100.9%` 盲态判别力的 **15 特征闭式床旁列线图**，为慢性气道疾病患者的零额外辐射、全自动心肺器官风险分层与精准早期干预提供了坚实的循证影像学工具。
+在完成底层伪特征剥离、原始连续 HU 肺密度回填及全人群零剔除统计重估后，单次常规非增强胸部 CT 上自动提取的三维心腔容积、横断面主肺动脉/升主动脉内切管径比、隆突上横断面气管指数、连续 HU 肺气肿指标及五肺叶 `1.0 mm LoG` 归一化纹理，能够在单中心内部留出批次中稳健识别住院慢性气道疾病患者横断面合并的心房颤动、继发性肺心病、编码呼吸衰竭及协变量独立的血浆 `NT-proBNP` 升高；但在控制既往住院频次与基线诊断且缺乏完整死亡竞争风险登记的现有回顾性队列中，尚不能独立提升 1 年再住院预测判别力。在迈向临床转化前，亟需补齐同期超声心动图/肺功能/血气金标准、完整生存右删失与死亡竞争风险登记以及多中心标准核外部队列验证。
 
 ---
 
-## 图件与图注清单（Figure Legends）
+## 图件说明（Figure Legends）
 
-> **图件可复现生成路径说明**：以下全部 8 幅出版级高分辨率（300 DPI）组图均由本仓库 `Analysis/` 目录下对应的五支生产管线一键生成，默认输出于 `E:\DICOM\reports\feature_selection_ordinal_ae\unified_three_direction_study\`。
-
-- **图 1（Figure 1. 100% 物理归一化全量组学闭环消融与跨病种零样本迁移总图）**：`fig_master1_three_axis_normalized_ablation.png`（由 `Analysis/run_unified_three_direction_study.py` 生成）。**(A)** 三轴 13 项临床终点在 `156` 维 `Set_Bio` 与 `2,212` 维 `Set_Full_100pctNorm` 上的盲态外部/时间留出 AUC 头对头对比及配对 DeLong 显著性标记；**(B)** 右心-呼衰轴与左房-房颤轴 旗舰终点在 `2026-05` 发现集、`2026-02` 盲态外部集 I 与 `2026-01` 盲态外部集 II 上的跨队列泛化轨迹；**(C)** 仅在纯 `J44` COPD 训练的右心-呼衰轴 模型直接零样本预测 `604` 例 `J47` 支气管扩张患者心肺失代偿（`S2_06 / S2_03 / S2_04`）的 ROC 曲线（`AUC = 0.984 / 0.930 / 0.901`）。
-- **图 2（Figure 2. 二维正交心肺风险四象限图谱、气道连续谱与临床决策曲线）**：`fig_master2_joint_2d_quadrants_and_dca.png`（由 `Analysis/run_unified_three_direction_study.py` 生成）。**(A)** 盲态外部队列 `2026-02` 全员 `N = 370` 例 COPD 患者在 $(P_{\text{RH}}, P_{\text{AF}})$ 二维正交心肺风险平面的散点分布与锁定阈值四象限划分；**(B)** `Q0 → Q1 → Q2 → Q3` 四象限真实器官受累率、多器官失代偿率与房颤发生率阶梯柱状图；**(C)** 气道连续谱 慢性气道连续谱中纯 `J47`（`n = 563`）、盲态留出 `BCOS`（`n = 77`，自动居中于 `0.484`）与纯 `J44`（`n = 457`）的概率密度分布；**(D)** 盲态外部队列 `2026-02` 双轴联合风险指数 $R_{\text{CP}}$ 对比年龄+性别基线的决策曲线分析（DCA）。
-- **图 3（Figure 3. 高阶空间纹理四方消融、患者级纹理谱系热图与 `L1-LASSO` 矩阵家族构成）**：`fig_texture_ablation_and_radscore_fusion.png`（由 `Analysis/run_texture_radscore_and_lasso_catalog.py` 生成）。**(A)** 纯高阶纹理（`1,425` 维）、纯三维物理集（`156` 维）、`Phys5 + LASSO Texture Rad-Score` 与全融合集（`2,212` 维）四层级盲态 AUC 对比；**(B)** `162` 例分层抽样患者在 Top 12 `L1-LASSO` 高阶滤波纹理特征（标注 `[LoG-GLRLM]`、`[LoG-GLDM]`、`[Orig-GLSZM]` 等矩阵亚族）上的标准化表达谱热图；**(C)** 气道连续谱 `S2_01` 上 `Phys5`（`0.802`）叠加折外 `Texture Rad-Score` 跃升至 `0.897`（DeLong $P = 1.83 \times 10^{-9}$）的配对 ROC 曲线；**(D)** 各旗舰 `L1-LASSO` 模型非零回归系数 $|\beta|$ 的组学矩阵家族堆叠占比。
-- **图 4（Figure 4. 三轴最终 `L1-LASSO` 模型精确非零特征回归系数森林棒棒糖图）**：`fig_final_lasso_nonzero_coefficients_forest.png`（由 `Analysis/run_texture_radscore_and_lasso_catalog.py` 生成）。展示右心-呼衰轴 `S1_19`（全部 `16` 项）、左房-房颤轴 `S1_08`（全部 `8` 项）、气道连续谱 `S2_01`（前 `15 / 47` 项）与气道连续谱 `S2_04`（前 `15 / 19` 项）最终 `L1-LASSO` 非零特征的精确标准化系数 $\beta_{\text{LASSO}}$、解剖/纹理模态着色与风险指向。
-- **图 5（Figure 5. 气道专项与影像组学单变量分类 AUC 排行榜及六大模块相关性耦合网络）**：`fig2_univariate_airway_and_radiomics_auc.png` & `fig3_feature_correlation_and_cross_modality.png`（由 `Analysis/run_three_axis_feature_clinical_report.py` 生成）。展示 `AirQuant` 气道特征与三维组学特征跨队列单变量复现散点、26 核心签名特征聚类热图、六大模态正交矩阵及 `aq::Pi10 × Vessel_BV5%`（$\rho = -0.365$）、`下叶气道% × LoG(1mm) SZNU`（$\rho = +0.445$）耦合趋势。
-- **图 6（Figure 6. 盲态外部验证队列四象限与气道连续谱典型患者真实三维 CT 16 靶区分割叠加雷达图谱）**：`fig_atlas1_four_quadrant_ct_radar.png` & `fig_atlas2_airway_continuum_ct_radar.png`（由 `Analysis/run_case_atlas_and_bedside_nomogram.py` 生成）。展示脱敏典型病例 `Case-Q0 / Q1 / Q2 / Q3` 与 `Case-J47 / BCOS / J44` 的轴位心脏四腔层、主肺动脉分叉层、双肺气道微血管层真实平扫 CT + 16 靶区分割掩膜 + `1mm LoG` 滤波热图及六维表型百分位雷达图。
-- **图 7（Figure 7. 「一扫三维」15 特征极简临床床旁列线图计分卡与盲态校准曲线）**：`fig_nomogram_three_axis_bedside_scorecard.png`（由 `Analysis/run_case_atlas_and_bedside_nomogram.py` 生成）。展示 `Nomogram-RH5`、`Nomogram-AF5` 与 `Nomogram-Air5` 的 `0–100` 分床旁单特征标尺、总分-风险概率映射轴及盲态外部队列校准与性能保留对比。
-- **图 8（Figure 8. 二维正交心肺四象限的客观心脏生化 `NT-proBNP`、住院危重度、放射科报告一致性与纵向双分离预后验证）**：`clinical_validation_audit/fig_clinical_biochemical_and_longitudinal_quadrant_validation.png`（由 `Analysis/run_linkage_audit_and_clinical_validation.py` 生成）。**(A)** `cohort848` 客观血浆 `NT-proBNP`（`n = 645`）跨 `Q0 → Q3` 对数箱线散点分层（中位数 `144 → 229 → 1,126 → 1,370 pg/mL`, Kruskal $P = 1.81 \times 10^{-34}$；零 ICD 左房-房颤轴 预测 `≥900 pg/mL` `AUC = 0.822`，盲态 `02` `0.801`）；**(B)** 全量 `N = 961` 例 COPD 住院机械通气、一级重症护理及放射科医师盲态报告（肺动脉增宽/肺心、心影/心房增大、胸腔积液）的跨象限双分离对比；**(C)** `cohort848`（`n = 848`）精确 1 年（`0–365` 天）复合心肺事件 Kaplan-Meier 累积发生率曲线（Log-Rank $P = 0.0029$；1 年呼吸 $P = 0.0136$；1 年心血管 $P = 0.0061$）；**(D)** 校正年龄 + 性别 + `CCI` 后的多因素纵向预后双分离森林图（`Q2` 独立驱动全期/1 年心血管事件 `aOR = 4.93 / 4.21`，`Q1` 独立驱动 1 年呼吸与复合心肺事件 `aOR = 1.73 / 1.81`）。
+- **图 1（`fig_forensic1_allcomer_benchmarks_and_spectrum.png`，由 `Analysis/compile_forensic_manuscript_and_figures.py` 自动渲染）**：**(A)** 留出批次 `2026-02`（`n = 370`）全人群零剔除 8 项主终点（`P1–P8`，含弱信号终点 `I50`、`BCOS`、`J43`）在 `Age+Sex`、最佳单一解剖指标、`CleanBio`（`L1-LASSO` 与校准集成）及 `CleanFull` 上的无截断 AUC 对比（纵轴自 `0.45` 起绘）；**(B)** `2026-05` 气道谱系（纯 `J44` vs 纯 `J47`）100% 早半程（`n = 510`）锁定特征选择与纹理建模后在未接触晚半程（`n = 510`）上的消融对比；**(C)** 全人群零剔除主终点与极端对照次要终点的效应幅度透明对照。
+- **图 2（`fig_forensic2_2d_quadrants_bnp_and_firth_prognosis.png`，由 `Analysis/compile_forensic_manuscript_and_figures.py` 自动渲染）**：**(A)** 留出批次 `2026-02` 全人群四象限横断面编码分布（标注双轴实测 Spearman $ho = 0.32$）；**(B)** `cohort848` 基线 `0-Hit`（无任何 `J96/I27_clean/I50/I48` 编码）亚组各象限中位血浆 `NT-proBNP`；**(C)** 分句级否定词剔除后同次 CT 放射科报告提及肺动脉增宽与心影增大的阳性率及 Cohen's $\kappa$；**(D)** `cohort848` 全部随访结局（含全期呼吸再住院阴性结果）在校正人口学、`CCI`、既往住院及基线对应编码后的 Firth 惩罚多因素比值比森林图。
 
 ---
 
-## 附录 A：HIS / PACS 临床床旁直接部署闭式线性方程（15 特征零重叠列线图）
+## 附录 A：零伪特征 15 指标简化线性逻辑回归方程（仅在开发集拟合锁定）
 
-以下 3 条方程仅在 `2026-05` 发现集上拟合锁定，输入物理量均由全自动 16 靶区分割、`AirQuant` 与 `1×1×1 mm³` 归一化管线直接输出，无需人工测量：
+以下 3 条简化线性方程 100% 仅使用经物理核验的清洁特征在开发划分（`RH5/AF5`：`2026-05` 全人群 `J44` `n = 493`；`Air5`：`2026-05` 早半程 `n = 510`）拟合锁定，不含任何已剔除伪特征，亦不使用独立假设不成立的联合乘法公式：
 
-1. **右心-呼衰轴 —— 呼吸衰竭合并肺源性心脏病失代偿风险（`Nomogram-RH5`，盲态外部 `AUC = 0.941`，跨病种零样本支扩 `AUC = 0.980`）**：
-   $$\text{Logit}(P_{\text{RH}}) = 25.805 + 8.273 \times \left(\frac{V_{\text{PA}}}{V_{\text{Ao}}}\right) + 0.0224 \times V_{\text{RA, mL}} + 2.006 \times \left(\frac{V_{\text{RV}}}{V_{\text{LV}}}\right) - 0.267 \times \text{BV5\%} - 26.367 \times \Psi_{\text{Trachea}}$$
-   其中 $V_{\text{PA}}/V_{\text{Ao}}$ 为肺动脉与胸主动脉三维容积比，$V_{\text{RA, mL}}$ 为右心房三维容积（mL），$V_{\text{RV}}/V_{\text{LV}}$ 为右左心室三维容积比，$\text{BV5\%}$ 为截面积 `< 5 mm²` 外周肺微血管血容量百分比（%），$\Psi_{\text{Trachea}}$ 为胸内主气管三维球形度（`0–1`）。
-2. **左房-房颤轴 —— 左心共病与心房颤动结构重构基质风险（`Nomogram-AF5`，盲态外部 `AUC = 0.944`，房颤+心衰 `AUC = 0.971`）**：
-   $$\text{Logit}(P_{\text{AF}}) = -51.156 + 0.0484 \times V_{\text{LA, mL}} + 19.464 \times \Psi_{\text{LA}} + 0.0994 \times D_{\text{RA, mm}} + 6.304 \times \text{CTR} + 44.551 \times \Psi_{\text{Myo}}$$
-   其中 $V_{\text{LA, mL}}$ 与 $\Psi_{\text{LA}}$ 分别为左心房三维容积（mL）与三维球形度，$D_{\text{RA, mm}}$ 为右心房三维最大跨径（mm），$\text{CTR}$ 为三维心胸横径比，$\Psi_{\text{Myo}}$ 为左室心肌三维球形度。
-3. **气道连续谱 —— 慢性结构性气道疾病连续谱评分（`Nomogram-Air5`，$P_{\text{Air}} \to 0$ 为纯 `J47` 支扩极，$\approx 0.49$ 为 `BCOS` 重叠态，$\to 1$ 为纯 `J44` 慢阻肺极；时间留出 `AUC = 0.881`）**：
-   $$\text{Logit}(P_{\text{Air}}) = 4.170 - 0.478 \times \text{Airway\%}_{\text{RUL}} - 0.0230 \times \text{Airway\%}_{\text{RLL}} + 0.0173 \times \text{WA\%}_{\text{G4}} + 0.1168 \times \text{LAA950\%}_{\text{LUL}} - 0.4948 \times \sigma^2_{\text{LoG1mm, LLL}}$$
-   其中 $\text{Airway\%}_{\text{RUL}}$、$\text{Airway\%}_{\text{RLL}}$ 为右上/右下叶气道容积占全气道树百分比（%），$\text{WA\%}_{\text{G4}}$ 为 `AirQuant` 第 4 代气道管壁面积百分比（%），$\text{LAA950\%}_{\text{LUL}}$ 为左上叶 `<-950 HU` 肺气肿体积百分比（%），$\sigma^2_{\text{LoG1mm, LLL}}$ 为归一化左下肺叶 `LoG(σ = 1.0 mm)` 游程纹理灰度方差。
-4. **校准概率转换与二维心肺四象限判定**：
-   $$P_k = \frac{1}{1 + \exp(-\text{Logit}(P_k))}, \quad k \in \{\text{RH}, \text{AF}, \text{Air}\}; \qquad R_{\text{CP}} = 1 - (1 - P_{\text{RH}})(1 - P_{\text{AF}})$$
+1. **`CleanLinear-RH5`（全人群 `J44` 肺心病/继发肺高压 `P3` 线性对数几率）**：
+   `Logit(P_RH5) = -6.7715 +0.2190*PA_AscAo +5.0881*PA_Ao_Vol +0.0080*RA_mL +1.4560*RV_LV +0.4289*Trachea_TI`
+2. **`CleanLinear-AF5`（全人群 `J44` 心房颤动 `P1` 线性对数几率）**：
+   `Logit(P_AF5) = -4.4592 +0.0525*LA_mL +0.0112*RA_mL +3.1433*CTR -0.0272*LV_mL -7.6100*Myo_Sph`
+3. **`CleanLinear-Air5`（早半程锁定纯 `J44` vs 纯 `J47` 谱系 `S1` 线性对数几率）**：
+   `Logit(P_Air5) = +12.0841 +0.1228*LAA950_pct +0.0102*Perc15_HU +0.0494*UpLow_LAA_diff +0.0937*Pi10_mm -0.4446*LLL_LoG1mm_GLVar`
 
----
-
-## 数据与代码可及性声明（Data and Code Availability）
-
-本研究全部图像归一化、16 靶区分割批处理、`AirQuant` 拓扑破环量化、双分支组学特征提取、无泄漏嵌套建模、配对 DeLong 检验、四层纹理消融、典型病例三维 CT 图谱渲染及 15 特征床旁列线图构建源码均已在项目 GitHub 仓库开源（`https://github.com/Distagon-T/copd-radiomics`）：
-- 队列级常驻进程池归一化组学提取器：`compute_cohort_radiomics_batch.py`
-- 「一扫三维」联合建模、四象限分型与跨病种零样本迁移主脚本：`Analysis/run_unified_three_direction_study.py`
-- 模型特征权重、单变量 AUC、BH-FDR 与跨模态相关性分析管线：`Analysis/run_three_axis_feature_clinical_report.py`
-- 高阶纹理四方消融、折外 `Texture Rad-Score` 与最终 `L1-LASSO` 非零系数导出管线：`Analysis/run_texture_radscore_and_lasso_catalog.py`
-- 真实三维 CT 分割雷达图谱与 15 特征床旁列线图管线：`Analysis/run_case_atlas_and_bedside_nomogram.py`
-- 多源临床表 × `2,088` 例原始 DICOM `PatientID` 零错连审计、同期 CT（`≤ 30d`）敏感性分析、客观 `NT-proBNP`（含亚临床 `0-Hit` 检验）/住院危重度/放射科报告一致性与四象限纵向预后验证（含纯盲态 `2026-02` `n = 366` 及控制基线已知 ICD 增量回归）管线：`Analysis/run_linkage_audit_and_clinical_validation.py`
-- 学术汇报 PPT 与二维心肺四象限动态可视化图解/配音视频自动构建管线：`Analysis/build_presentation_ppt.py`、`Analysis/build_four_quadrants_explainer_video_and_ppt.py` & `Analysis/build_four_quadrants_narrated_video.py`
-- 全库 2,088 例三维物理标尺重校准管线（`CTR`、`CAC_Agatston`、`Vessel_CSA`、`BAR`）：`Analysis/recalibrate_declared_and_bar_2088.py` & `tests/test_declared_features_and_cohort848_loader.py`（26 项非 GPU 单元测试）
-- 纵向 1 年心肺事件增量验证与双分支归一化统一底座：`Analysis/cohort848_dual_branch_loader.py`、`Analysis/cohort848_ct_phenotype_incremental.py`、`Analysis/cohort848_one_year_incremental.py`、`Analysis/cohort848_all_event_incremental.py` & `Analysis/analyze_cohort848_events.py` (`--feature-source dual-branch-normalized --include-bar`)
-
-受医疗伦理与患者隐私保护法规约束，原始患者胸部 CT DICOM/NIfTI 影像与住院病案首页表格不随公共代码仓库分发；脱敏后的衍生统计汇总表可在合理学术申请并获伦理委员会批准后向通讯作者获取。
+*（各模型精确原始系数、开发集 CV AUC、留出集 AUC、Brier 分数及校准截距/斜率均由脚本自动导出至 `table6_clean_15feature_bedside_equations.csv` 与 `.json`。）*
 
 ---
 
@@ -520,32 +386,35 @@ flowchart TD
 
 1. Global Initiative for Chronic Obstructive Lung Disease (GOLD). *Global Strategy for the Diagnosis, Management, and Prevention of Chronic Obstructive Lung Disease: 2025 Report*. https://goldcopd.org (2025).
 2. Polverino, E. et al. European Respiratory Society guidelines for the management of adult bronchiectasis. *Eur. Respir. J.* **50**, 1700629 (2017).
-3. Hurst, J. R. et al. Prognostic risk factors for moderate-to-severe exacerbations in patients with chronic obstructive pulmonary disease: a systematic literature review. *Respir. Res.* **23**, 213 (2022).
+3. Hurst, J. R. et al. Susceptibility to exacerbation in chronic obstructive pulmonary disease. *N. Engl. J. Med.* **363**, 1128–1138 (2010).
 4. Simons, S. O. et al. Chronic obstructive pulmonary disease and atrial fibrillation: an interdisciplinary perspective. *Eur. Heart J.* **42**, 532–540 (2021).
 5. Wells, J. M. et al. Pulmonary arterial enlargement and acute exacerbations of COPD. *N. Engl. J. Med.* **367**, 913–921 (2012).
-6. Estépar, R. S. J. et al. Computed tomographic measures of pulmonary vascular metrics in epidemiologic studies (BV5 and vascular pruning in COPD). *Am. J. Respir. Crit. Care Med.* **188**, 231–239 (2013).
+6. San José Estépar, R. et al. Computed tomographic measures of pulmonary vascular morphology in smokers and their clinical implications. *Am. J. Respir. Crit. Care Med.* **188**, 231–239 (2013).
 7. Washko, G. R. et al. Lung volumes and emphysema in smokers with interstitial lung abnormalities. *N. Engl. J. Med.* **364**, 897–906 (2011).
 8. Kirby, M. et al. Total airway count on computed tomography and the risk of chronic obstructive pulmonary disease progression: findings from the CanCOLD cohort study. *Am. J. Respir. Crit. Care Med.* **197**, 56–65 (2018).
-9. Pakzad, A. et al. Airway tapering on computed tomography in bronchiectasis and chronic airway disease (`AirQuant` framework). *Lancet Digit. Health* / *Eur. Respir. J.* **61**, 2201452 (2023).
-10. Ciccarese, F. et al. Saber-sheath trachea as a marker of severe airflow obstruction and hyperinflation in chronic obstructive pulmonary disease. *Radiology* / *Eur. J. Radiol.* **83**, 1268–1273 (2014).
-11. Polverino, E. et al. The overlap between bronchiectasis and chronic airway diseases: state of the art and future directions (`BCOS`). *Eur. Respir. J.* **52**, 1800328 (2018).
+9. Pakzad, A. et al. Evaluation of automated airway morphological quantification for assessing fibrosing lung disease. *Comput. Methods Biomech. Biomed. Eng. Imaging Vis.* **12**, 2325361 (2024).
+10. Ciccarese, F. et al. Saber-sheath trachea as a marker of severe airflow obstruction in chronic obstructive pulmonary disease. *Radiol. Med.* **119**, 90–96 (2014).
+11. Polverino, E. et al. The overlap between bronchiectasis and chronic airway diseases: state of the art and future directions. *Eur. Respir. J.* **52**, 1800328 (2018).
 12. Wasserthal, J. et al. TotalSegmentator: robust segmentation of 104 anatomic structures in CT images. *Radiol. Artif. Intell.* **5**, e230024 (2023).
-13. Zwanenburg, A. et al. The Image Biomarker Standardisation Initiative (IBSI): standardized quantitative radiomics for high-throughput image-based phenotyping. *Radiology* **295**, 328–338 (2020).
-14. van Griethuysen, J. J. M. et al. Computational radiomics system to decode the radiographic phenotype (PyRadiomics). *Cancer Res.* **77**, e104–e107 (2017).
-15. Welch, M. L. et al. Vulnerabilities of radiomic signature development: the need for safeguards against volume and energy confounding. *Radiother. Oncol.* **130**, 2–9 (2019).
-16. Mackin, D. et al. Measuring computed tomography scanner variability of radiomics features and voxel resampling harmonization. *Invest. Radiol.* **50**, 757–765 (2015).
+13. Zwanenburg, A. et al. The Image Biomarker Standardisation Initiative: standardized quantitative radiomics for high-throughput image-based phenotyping. *Radiology* **295**, 328–338 (2020).
+14. van Griethuysen, J. J. M. et al. Computational radiomics system to decode the radiographic phenotype. *Cancer Res.* **77**, e104–e107 (2017).
+15. Welch, M. L. et al. Vulnerabilities of radiomic signature development: the need for safeguards. *Radiother. Oncol.* **130**, 2–9 (2019).
+16. Mackin, D. et al. Measuring computed tomography scanner variability of radiomics features. *Invest. Radiol.* **50**, 757–765 (2015).
 17. Collins, G. S. et al. TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods. *BMJ* **385**, e078378 (2024).
 18. DeLong, E. R., DeLong, D. M. & Clarke-Pearson, D. L. Comparing the areas under two or more correlated receiver operating characteristic curves: a nonparametric approach. *Biometrics* **44**, 837–845 (1988).
 19. Vickers, A. J. & Elkin, E. B. Decision curve analysis: a novel method for evaluating prediction models. *Med. Decis. Making* **26**, 565–574 (2006).
 20. Benjamini, Y. & Hochberg, Y. Controlling the false discovery rate: a practical and powerful approach to multiple testing. *J. R. Stat. Soc. B* **57**, 289–300 (1995).
 21. Tibshirani, R. Regression shrinkage and selection via the LASSO. *J. R. Stat. Soc. B* **58**, 267–288 (1996).
 22. Platt, J. C. Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods. *Adv. Large Margin Classif.* **10**, 61–74 (1999).
-23. Nathan, S. D. et al. Pulmonary hypertension in chronic lung disease and hypoxia (Group 3 PH). *Eur. Respir. J.* **53**, 1801914 (2019).
-24. Vonk Noordegraaf, A. et al. Right heart adaptation to pulmonary arterial hypertension: physiology and pathobiology (`RV/LV` coupling). *J. Am. Coll. Cardiol.* **62**, D22–D33 (2013).
-25. Hoit, B. D. Left atrial size and function: role in prognosis and atrial fibrillation remodeling. *J. Am. Coll. Cardiol.* **63**, 493–505 (2014).
-26. Austin, V. et al. Cardiopulmonary interactions in COPD: shared mechanisms and therapeutic opportunities. *Am. J. Respir. Crit. Care Med.* **198**, 32–44 (2018).
+23. Nathan, S. D. et al. Pulmonary hypertension in chronic lung disease and hypoxia. *Eur. Respir. J.* **53**, 1801914 (2019).
+24. Vonk Noordegraaf, A. et al. Right heart adaptation to pulmonary arterial hypertension: physiology and pathobiology. *J. Am. Coll. Cardiol.* **62**, D22–D33 (2013).
+25. Hoit, B. D. Left atrial size and function: role in prognosis. *J. Am. Coll. Cardiol.* **63**, 493–505 (2014).
+26. Roversi, S., Fabbri, L. M., Sin, D. D., Hawkins, N. M. & Agustí, A. Chronic obstructive pulmonary disease and cardiac diseases: an urgent need for integrated care. *Am. J. Respir. Crit. Care Med.* **194**, 1319–1336 (2016).
 27. Barr, R. G. et al. Percent emphysema, airflow obstruction, and impaired left ventricular filling. *N. Engl. J. Med.* **362**, 217–227 (2010).
 28. Watz, H. et al. Decreasing cardiac chamber sizes and associated heart dysfunction in COPD: role of hyperinflation. *Chest* **138**, 32–38 (2010).
 29. Romiti, G. F. et al. Prevalence, management and impact of chronic obstructive pulmonary disease in atrial fibrillation: a systematic review and meta-analysis. *Eur. Heart J.* **42**, 3541–3554 (2021).
 30. Rutten, F. H. et al. Unrecognized heart failure in elderly patients with stable chronic obstructive pulmonary disease. *Eur. Heart J.* **26**, 1887–1894 (2005).
 31. Roh, S. Y. et al. Catheter ablation of atrial fibrillation in patients with chronic lung disease. *Circ. Arrhythm. Electrophysiol.* **4**, 815–822 (2011).
+32. Firth, D. Bias reduction of maximum likelihood estimates. *Biometrika* **80**, 27–38 (1993).
+33. Cheung, W. K. et al. Automated airway quantification associates with mortality in idiopathic pulmonary fibrosis. *Eur. Radiol.* **33**, 8280–8290 (2023).
+34. Inker, L. A. et al. New creatinine- and cystatin C-based equations to estimate GFR without race. *N. Engl. J. Med.* **385**, 1737–1749 (2021).

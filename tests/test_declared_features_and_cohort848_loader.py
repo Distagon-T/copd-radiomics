@@ -189,3 +189,55 @@ def test_cohort848_dual_branch_loader_protects_continuous_hu_and_bans_energy():
     assert np.isclose(full_up.loc[1, "CardioThoracic_Ratio"], 0.54)
     assert not any("energy" in c.lower() for c in full_up.columns)
     assert full_info["dropped_energy_confounded_columns"] == 2
+
+
+def test_p0_toxic_feature_ban_and_negation_aware_nlp_and_firth():
+    """Verify P0 toxic feature filter, Chinese negation-aware radiology NLP, CKD-EPI 2021 eGFR, and Firth penalty."""
+    import run_forensic_reanalysis_p0_to_p3 as fr
+
+    # 1. P0 toxic / misnamed / generation / discretized-emphysema features must be strictly banned
+    for bad in [
+        "orig_hu::CAC_Agatston",
+        "norm::Vessel_BV5_pct",
+        "aq::BronchoArtery_Ratio",
+        "norm::Airway_Lobe_RUL_Volume_pct",
+        "norm::Airway_Total_Volume_mm3",
+        "norm::Diaphragm_R_Fill_Ratio_bottom",
+        "norm_rad::trachea::original_shape_Sphericity",
+        "norm::PA_Ao_Diameter_Ratio",
+        "norm::Lung_Perc15_HU",
+        "norm::Lung_LAA950_pct",
+        "aq::WA_pct_gen4",
+        "aq::max_generation",
+        "aq::n_branches",
+    ]:
+        assert fr.is_toxic_or_banned_feature(bad), f"Expected banned: {bad}"
+
+    for good in [
+        "clean::PA_AscAo_Diam_Ratio",
+        "clean::Trachea_CrossSec_Index",
+        "orig_hu::Lung_Perc15_HU",
+        "orig_hu::Lung_LAA950_pct",
+        "norm_rad::heart_atrium_left::original_shape_MeshVolume",
+        "aq::Pi10",
+        "aq::WA_pct_all",
+    ]:
+        assert not fr.is_toxic_or_banned_feature(good), f"Expected allowed: {good}"
+
+    # 2. Negation-aware Chinese radiology NLP
+    assert fr.negation_aware_flag("主肺动脉及左右肺动脉未见增宽，心影未见明显增大。", fr.POS_PA_RE) == 0
+    assert fr.negation_aware_flag("主肺动脉及左右肺动脉未见增宽，心影未见明显增大。", fr.POS_CM_RE) == 0
+    assert fr.negation_aware_flag("心影未见明显增大，但主肺动脉干明显增宽提示肺动脉高压。", fr.POS_PA_RE) == 1
+    assert fr.negation_aware_flag("心影明显增大，双侧少量胸腔积液。", fr.POS_CM_RE) == 1
+
+    # 3. CKD-EPI 2021 race-free creatinine eGFR sanity check (88.4 umol/L = 1.0 mg/dL, 70y male -> ~81.7)
+    egfr = fr.ckd_epi_2021_egfr(np.array([88.4]), np.array([70.0]), np.array([1.0]))
+    assert 75.0 < float(egfr[0]) < 88.0
+
+    # 4. Firth Jeffreys-prior penalized logistic regression stays finite under quasi-complete separation
+    y_sep = np.array([0] * 40 + [1, 1, 1, 0])
+    x_sep = np.array([[0.0]] * 40 + [[1.0], [1.0], [1.0], [1.0]])
+    res = fr.firth_logistic_or(y_sep, x_sep, ["Q2_sparse"])
+    or_val = float(res.loc[res["term"] == "Q2_sparse", "OR"].iloc[0])
+    assert np.isfinite(or_val) and 5.0 < or_val < 500.0
+

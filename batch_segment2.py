@@ -65,12 +65,18 @@ def batch_process_ct(input_dir, output_base_dir):
             
             print("   -> 引擎 1/3：提取全量大器官...")
             totalsegmentator(ct_path, patient_output_dir)
+            full_aorta_path = os.path.join(patient_output_dir, "aorta.nii.gz")
+            full_aorta_bak = os.path.join(patient_output_dir, "_total_full_aorta.nii.gz")
+            if os.path.isfile(full_aorta_path):
+                shutil.copy2(full_aorta_path, full_aorta_bak)
             
             print("   -> 引擎 2/3：提取肺微观树状网络...")
             totalsegmentator(ct_path, patient_output_dir, task="lung_vessels")
             
             print("   -> 引擎 3/3：提取高精心血管与肺动脉...")
             totalsegmentator(ct_path, patient_output_dir, task="heartchambers_highres")
+            if os.path.isfile(full_aorta_bak):
+                os.replace(full_aorta_bak, full_aorta_path)
             
             patient_time = time.time() - patient_start
             print(f"   ✅ {patient_id} 核心器官提取成功！耗时: {patient_time/60:.2f} 分钟")

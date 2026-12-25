@@ -68,6 +68,8 @@ def parse_args():
     p.add_argument("--force", action="store_true", help="强制重跑（忽略断点续传标记）")
     p.add_argument("--out-suffix", default="_normalized.nii.gz",
                    help="输出文件名后缀，默认 _normalized.nii.gz")
+    p.add_argument("--save-continuous-hu", action="store_true",
+                   help="同时保存未经 25-HU 离散化的 1x1x1mm 连续 HU 图像 (*_continuous_1mm.nii.gz) 供肺气肿/密度定量")
     p.add_argument("--compress", dest="compress", action="store_true", default=True,
                    help="gzip 压缩输出（默认）")
     p.add_argument("--no-compress", dest="compress", action="store_false",
@@ -152,7 +154,11 @@ def resample_isotropic(image, target_spacing, interpolator):
 
 
 def gaussian_smooth(image, sigma_mm):
-    """轻度高斯低通滤波，抵消加锐核高频噪声；sigma 单位 mm（基于物理间距）。"""
+    """
+    物理空间（mm）抗混叠/抑噪高斯低通滤波：
+    在重采样降采样前于原始连续 HU 图像上执行（UseImageSpacing=True），
+    既抑制加锐核高频量子噪声，又避免降采样时高频噪声混叠入 1x1x1 mm 网格。
+    """
     gf = sitk.SmoothingRecursiveGaussianImageFilter()
     gf.SetSigma([float(sigma_mm)] * image.GetDimension())
     gf.SetNormalizeAcrossScale(False)  # 保持 HU 强度尺度不变
@@ -274,17 +280,20 @@ def main():
         t_p = time.time()
         try:
             img = sitk.ReadImage(nii_src)
-            resampled = resample_isotropic(img, spacing, interp)
-            # 轻度高斯低通滤波（抵消加锐核高频噪声）
+            # 先在原始物理间距上执行高斯抗混叠低通滤波，再重采样至 1x1x1 mm 各向同性网格（修复混叠顺序）
             if smooth_on:
-                smoothed = gaussian_smooth(resampled, args.gauss_sigma)
+                pre_smoothed = gaussian_smooth(img, args.gauss_sigma)
             else:
-                smoothed = resampled
-            # 固定灰度离散化（bin width = 25 HU）
+                pre_smoothed = img
+            cont_1mm = resample_isotropic(pre_smoothed, spacing, interp)
+            if args.save_continuous_hu:
+                cont_path = os.path.join(pdir, stem + "_continuous_1mm.nii.gz")
+                sitk.WriteImage(sitk.Cast(cont_1mm, sitk.sitkFloat32), cont_path, useCompression=args.compress)
+            # 固定灰度离散化（仅用于 IBSI 纹理提取分支；Perc15/LAA-950 严禁在此离散图上计算）
             if disc_on:
-                final_img = discretize_hu(smoothed, args.bin_width, args.hu_floor)
+                final_img = discretize_hu(cont_1mm, args.bin_width, args.hu_floor)
             else:
-                final_img = smoothed
+                final_img = cont_1mm
             sitk.WriteImage(final_img, out_path, useCompression=args.compress)
             shape = final_img.GetSize()
             new_spacing = final_img.GetSpacing()

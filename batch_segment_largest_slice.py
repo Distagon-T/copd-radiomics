@@ -138,8 +138,13 @@ def process_patient(patient_folder_path, patient_name, output_base_dir):
     try:
         _snapshot("processing")  # 开工前先记录选中输入
 
-        # 💡 引擎 1：提取全量大器官 (肺叶、主动脉、主气管、整体心脏)
+        # 💡 引擎 1：提取全量大器官 (肺叶、完整胸主动脉、主气管、整体心脏)
         totalsegmentator(nifti_path, patient_output_dir, device="gpu")
+        full_aorta_path = os.path.join(patient_output_dir, "aorta.nii.gz")
+        full_aorta_bak = os.path.join(patient_output_dir, "_total_full_aorta.nii.gz")
+        if os.path.isfile(full_aorta_path):
+            import shutil as _shutil
+            _shutil.copy2(full_aorta_path, full_aorta_bak)
         _snapshot("processing")  # 引擎1完成，记录掩膜
 
         # 💡 引擎 2：提取肺部微观结构 (肺血管网、支气管树)
@@ -153,6 +158,8 @@ def process_patient(patient_folder_path, patient_name, output_base_dir):
         # 💡 引擎 3：提取高精心血管结构 (心肌、四腔室、肺动脉)
         print("   -> 正在追加提取高精心血管与肺动脉...")
         totalsegmentator(nifti_path, patient_output_dir, task="heartchambers_highres")
+        if os.path.isfile(full_aorta_bak):
+            os.replace(full_aorta_bak, full_aorta_path)
         _snapshot("processing")  # 引擎3完成，记录掩膜
 
         # 🧹 暴力清理：移除所有无关脏器，让目录极其干净

@@ -53,8 +53,13 @@ def batch_process_ct(input_dir, output_base_dir):
         try:
             patient_start = time.time()
             
-            # 💡 引擎 1：提取全量大器官 (肺叶、主动脉、主气管、整体心脏)
+            # 💡 引擎 1：提取全量大器官 (肺叶、完整胸主动脉、主气管、整体心脏)
             totalsegmentator(ct_path, patient_output_dir, device="gpu")
+            full_aorta_path = os.path.join(patient_output_dir, "aorta.nii.gz")
+            full_aorta_bak = os.path.join(patient_output_dir, "_total_full_aorta.nii.gz")
+            if os.path.isfile(full_aorta_path):
+                import shutil as _shutil
+                _shutil.copy2(full_aorta_path, full_aorta_bak)
             
             # 💡 引擎 2：提取肺部微观结构 (肺血管网、支气管树)
             print("   -> 正在追加提取肺微观树状网络...")
@@ -63,6 +68,8 @@ def batch_process_ct(input_dir, output_base_dir):
             # 💡 引擎 3：提取高精心血管结构 (心肌、四腔室、消失的肺动脉！)
             print("   -> 正在追加提取高精心血管与肺动脉...")
             totalsegmentator(ct_path, patient_output_dir, task="heartchambers_highres")
+            if os.path.isfile(full_aorta_bak):
+                os.replace(full_aorta_bak, full_aorta_path)
             
             # 🧹 暴力清理：移除所有无关脏器，让目录极其干净
             print("   -> 正在清理无用器官文件...")

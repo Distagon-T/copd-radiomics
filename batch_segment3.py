@@ -69,9 +69,13 @@ def batch_process_ct(input_dir, output_base_dir):
                 shutil.rmtree(patient_output_dir)
             os.makedirs(patient_output_dir, exist_ok=True)
             
-            # 🚀 引擎 1：大众模型 (提取 5大肺叶、主气管、主动脉、肺静脉、整体心脏)
+            # 🚀 引擎 1：大众模型 (提取 5大肺叶、主气管、完整胸主动脉、肺静脉、整体心脏)
             print("   -> 正在全速运行 [引擎 1/3]：基础大器官与整体心脏提取...")
             totalsegmentator(ct_path, patient_output_dir)
+            full_aorta_path = os.path.join(patient_output_dir, "aorta.nii.gz")
+            full_aorta_bak = os.path.join(patient_output_dir, "_total_full_aorta.nii.gz")
+            if os.path.isfile(full_aorta_path):
+                shutil.copy2(full_aorta_path, full_aorta_bak)
             
             # 🚀 引擎 2：微观模型 (提取 肺血管网、支气管树)
             print("   -> 正在追加运行 [引擎 2/3]：肺微观树状网络提取 (Task 258)...")
@@ -80,6 +84,8 @@ def batch_process_ct(input_dir, output_base_dir):
             # 🚀 引擎 3：授权模型 (提取 心肌、四腔室、肺动脉)
             print("   -> 正在追加运行 [引擎 3/3]：高精心血管与肺动脉提取 (需 License)...")
             totalsegmentator(ct_path, patient_output_dir, task="heartchambers_highres")
+            if os.path.isfile(full_aorta_bak):
+                os.replace(full_aorta_bak, full_aorta_path)
             
             patient_time = time.time() - patient_start
             print(f"   ✅ {patient_id} 三擎提取全量成功！耗时: {patient_time/60:.2f} 分钟")
