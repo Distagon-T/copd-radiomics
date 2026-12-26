@@ -108,4 +108,6 @@ SingleScan_TriDim_CT_Submission_2026/**/*.py[cod]
 SingleScan_TriDim_CT_Submission_2026/**/.pytest_cache/
 SingleScan_TriDim_CT_Submission_2026/**/Thumbs.db
 SingleScan_TriDim_CT_Submission_2026/**/.DS_Store
+# 含真实医院 PatientID / AccessionNumber / 原始放射科报告文本的主数据大表仅本地收纳，严禁推送公网 GitHub
+SingleScan_TriDim_CT_Submission_2026/01_data/MASTER_1589_PatientID_*
 

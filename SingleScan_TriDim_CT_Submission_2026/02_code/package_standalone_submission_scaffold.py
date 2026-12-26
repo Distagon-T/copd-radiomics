@@ -114,6 +114,7 @@ def main():
         (ROOT / "Analysis" / "build_topjournal_manuscript_and_docx.py", PKG / "02_code" / "build_topjournal_manuscript_and_docx.py"),
         (ROOT / "Analysis" / "build_topjournal_presentation_ppt.py", PKG / "02_code" / "build_topjournal_presentation_ppt.py"),
         (ROOT / "Analysis" / "build_topjournal_explainer_video.py", PKG / "02_code" / "build_topjournal_explainer_video.py"),
+        (ROOT / "Analysis" / "build_master_patient_dicom_feature_clinical_table.py", PKG / "02_code" / "build_master_patient_dicom_feature_clinical_table.py"),
         (ROOT / "Analysis" / "package_standalone_submission_scaffold.py", PKG / "02_code" / "package_standalone_submission_scaffold.py"),
         (ROOT / "tests" / "test_declared_features_and_cohort848_loader.py", PKG / "02_code" / "tests" / "test_declared_features_and_cohort848_loader.py"),
     ]
@@ -217,7 +218,10 @@ def main():
 ```text
 SingleScan_TriDim_CT_Submission_2026/
 ├── README.md                                                        # 本独立投稿包总索引与一键复现说明（100% 由实算 CSV/JSON 自动渲染）
-├── 01_data/                                                         # 17 份脱敏统计数据、CONSORT QC 明细与出版汇总表 (CSV/JSON)
+├── 01_data/                                                         # 18 份脱敏统计数据、数据字典、CONSORT QC 明细与本地实名主大表
+│   ├── MASTER_1589_Column_Dictionary.csv                            # 全量主大表 2,387 字段结构说明与覆盖率数据字典（可公开随仓库同步）
+│   ├── MASTER_1589_PatientID_DICOM_AllFeatures_Clinical.csv         # [本地院内专用，.gitignore防泄露] 1,589×2,387 实名PatientID+全量DICOM+全特征+临床大表
+│   ├── MASTER_1589_PatientID_DICOM_CleanBio129_Clinical.xlsx        # [本地院内专用，.gitignore防泄露] 4-Sheet 临床/PI 阅览版 Excel (1,589×332)
 │   ├── consort_qc_flow_summary.json                                 # 四级自动化影像/分割 QC 门禁汇总 (1,589 → {cqc['n_final_clean_total']:,} 例清洁平扫 CT)
 │   ├── table_s1_consort_qc_exclusions.csv                           # 附表 S1：{cqc['n_excluded_total']} 例自动化 QC 剔除扫描的 SHA-256 脱敏原因明细
 │   ├── clean_anatomical_and_continuous_hu_1589_anonymized.csv       # 1,589 例 SHA-256 脱敏连续 HU 与三维解剖指标
@@ -247,6 +251,7 @@ SingleScan_TriDim_CT_Submission_2026/
 │   ├── build_topjournal_manuscript_and_docx.py                      # 纯顶刊投稿版论文 (MD + 9 图 Word .docx，33 篇 PubMed 核销文献 1:1 校验)
 │   ├── build_topjournal_presentation_ppt.py                         # 18 页纯顶刊投稿版宽屏汇报 PPTX 自动构建
 │   ├── build_topjournal_explainer_video.py                          # 双场景 1080p 视频生成 (9 幕零错读中文汇报版 + 6 幕英文顶刊 Video Abstract)
+│   ├── build_master_patient_dicom_feature_clinical_table.py         # 全量 1,589 例 PatientID ↔ DICOM ↔ 计算特征 ↔ 临床指标主大表与字典生成器
 │   └── tests/test_declared_features_and_cohort848_loader.py         # 34 项核心物理算子、零内缩冠脉沟 CAC、否定词解析与数据一致性单元测试
 ├── 03_figures/                                                      # 11 幅 300-DPI 顶刊出版级影像组学核心图件（含中英双版列线图与气道图谱）
 │   ├── Fig0_CONSORT_Cohort_and_QC_Flowchart.png                     # 图 0：四级自动化影像/分割 QC 门禁与多批次内部验证 CONSORT 流程图
